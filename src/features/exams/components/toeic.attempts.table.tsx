@@ -20,6 +20,7 @@ import { DataTable, type DataTableColumn } from '@/components/data.table'
 import { TableRowActions, renderTableDate } from '@/components/table.row.actions'
 import { CustomSelect } from '@/components/custom.select'
 import { toast } from '@/store/toast.store'
+import { resolveMediaUrl } from '@/lib/media.utils'
 
 interface ToeicAttemptsTableProps {
   onViewLearnerProfile?: (userId: string) => void
@@ -120,17 +121,19 @@ export function ToeicAttemptsTable({ onViewLearnerProfile }: ToeicAttemptsTableP
         sortable: true,
         render: (item) => (
           <div className="flex items-center gap-3">
-            {item.learner_avatar_url ? (
-              <img
-                src={item.learner_avatar_url}
-                alt={item.learner_name}
-                className="w-9 h-9 rounded-full object-cover ring-1 ring-slate-200 dark:ring-slate-700"
-              />
-            ) : (
-              <div className="w-9 h-9 rounded-full bg-gradient-to-tr from-blue-600 to-indigo-600 flex items-center justify-center text-white font-bold text-xs uppercase shadow-2xs">
-                {item.learner_name.slice(0, 2)}
-              </div>
-            )}
+            <div className="relative w-9 h-9 rounded-full bg-gradient-to-tr from-blue-600 to-indigo-600 flex items-center justify-center text-white font-bold text-xs uppercase shadow-2xs overflow-hidden shrink-0">
+              <span>{item.learner_name.slice(0, 2)}</span>
+              {item.learner_avatar_url ? (
+                <img
+                  src={resolveMediaUrl(item.learner_avatar_url)}
+                  alt={item.learner_name}
+                  className="absolute inset-0 w-full h-full rounded-full object-cover ring-1 ring-slate-200 dark:ring-slate-700"
+                  onError={(e) => {
+                    e.currentTarget.style.display = 'none'
+                  }}
+                />
+              ) : null}
+            </div>
             <div className="min-w-0">
               <button
                 type="button"

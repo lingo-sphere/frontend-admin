@@ -81,8 +81,12 @@ export function useNotificationAdminMutations() {
   })
 
   const triggerDailyReminders = useMutation({
-    mutationFn: (userIds?: string[]) =>
-      notificationService.triggerDailyReminders(userIds),
+    mutationFn: (params?: { userIds?: string[]; customMessage?: { title?: string; content?: string }; channels?: string[] } | string[]) => {
+      if (Array.isArray(params)) {
+        return notificationService.triggerDailyReminders(params)
+      }
+      return notificationService.triggerDailyReminders(params?.userIds, params?.customMessage, params?.channels)
+    },
     onSuccess: invalidate,
   })
 

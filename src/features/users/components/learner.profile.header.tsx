@@ -1,6 +1,7 @@
 // Component hiển thị thông tin tiêu đề và hành động hồ sơ học viên.
 import { Crown, Mail, Calendar, Sparkles, RotateCcw } from 'lucide-react'
 import { Popconfirm } from '@/components/popconfirm'
+import { resolveMediaUrl } from '@/lib/media.utils'
 
 export interface UserProfileData {
   id: string
@@ -39,16 +40,18 @@ export function UserProfileHeader({ profileData, onOpenAiQuota, onResetData }: U
   return (
     <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs flex flex-col sm:flex-row items-center sm:items-start justify-between gap-6">
       <div className="flex flex-col sm:flex-row items-center sm:items-start gap-6">
-        <div className="w-20 h-20 rounded-2xl bg-gradient-to-tr from-indigo-500 to-violet-600 text-white flex items-center justify-center font-bold text-2xl shrink-0 overflow-hidden shadow-lg shadow-indigo-500/20">
+        <div className="relative w-20 h-20 rounded-2xl bg-gradient-to-tr from-indigo-500 to-violet-600 text-white flex items-center justify-center font-bold text-2xl shrink-0 overflow-hidden shadow-lg shadow-indigo-500/20">
+          <span>{name.slice(0, 2).toUpperCase()}</span>
           {profileData.avatar_url ? (
             <img
-              src={profileData.avatar_url}
+              src={resolveMediaUrl(profileData.avatar_url)}
               alt={name}
-              className="w-full h-full object-cover"
+              className="absolute inset-0 w-full h-full object-cover"
+              onError={(e) => {
+                e.currentTarget.style.display = 'none'
+              }}
             />
-          ) : (
-            name.slice(0, 2).toUpperCase()
-          )}
+          ) : null}
         </div>
 
         <div className="flex-1 text-center sm:text-left space-y-1.5">

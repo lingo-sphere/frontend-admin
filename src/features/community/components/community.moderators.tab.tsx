@@ -20,6 +20,7 @@ import {
   DEFAULT_MODERATOR_PERMISSIONS,
 } from '@/features/community/components/community.moderator.modal'
 import { toast } from '@/store/toast.store'
+import { resolveMediaUrl } from '@/lib/media.utils'
 
 interface CommunityModeratorsTabProps {
   moderators: AdminCommunityMember[]
@@ -103,12 +104,18 @@ export function CommunityModeratorsTab({
       width: '260px',
       render: (mod) => (
         <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-full bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 flex items-center justify-center font-bold text-xs overflow-hidden shrink-0">
+          <div className="relative w-9 h-9 rounded-full bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 flex items-center justify-center font-bold text-xs overflow-hidden shrink-0">
+            <span>{mod.user_name.charAt(0).toUpperCase()}</span>
             {mod.user_avatar ? (
-              <img src={mod.user_avatar} alt={mod.user_name} className="w-full h-full object-cover" />
-            ) : (
-              mod.user_name.charAt(0).toUpperCase()
-            )}
+              <img
+                src={resolveMediaUrl(mod.user_avatar)}
+                alt={mod.user_name}
+                className="absolute inset-0 w-full h-full object-cover"
+                onError={(e) => {
+                  e.currentTarget.style.display = 'none'
+                }}
+              />
+            ) : null}
           </div>
           <div>
             <div className="font-semibold text-xs text-slate-900 dark:text-slate-100">

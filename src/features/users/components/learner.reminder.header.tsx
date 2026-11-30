@@ -1,6 +1,7 @@
 // Component hiển thị tiêu đề và các thao tác tác vụ nhanh trên trang lịch sử nhắc nhở của học viên.
 
 import { ArrowLeft, RotateCw, Unlock, BookOpen, ShieldAlert } from 'lucide-react'
+import { resolveMediaUrl } from '@/lib/media.utils'
 
 interface LearnerReminderHeaderProps {
   displayName: string
@@ -44,12 +45,18 @@ export function LearnerReminderHeader({
             <ArrowLeft className="w-5 h-5" />
           </button>
 
-          <div className="w-14 h-14 rounded-2xl bg-gradient-to-tr from-indigo-500 to-purple-600 text-white flex items-center justify-center font-bold text-xl uppercase shadow-md shrink-0 overflow-hidden">
+          <div className="relative w-14 h-14 rounded-2xl bg-gradient-to-tr from-indigo-500 to-purple-600 text-white flex items-center justify-center font-bold text-xl uppercase shadow-md shrink-0 overflow-hidden">
+            <span>{displayName.charAt(0)}</span>
             {avatarUrl ? (
-              <img src={avatarUrl} alt={displayName} className="w-full h-full object-cover" />
-            ) : (
-              displayName.charAt(0)
-            )}
+              <img
+                src={resolveMediaUrl(avatarUrl)}
+                alt={displayName}
+                className="absolute inset-0 w-full h-full object-cover"
+                onError={(e) => {
+                  e.currentTarget.style.display = 'none'
+                }}
+              />
+            ) : null}
           </div>
 
           <div className="space-y-1">

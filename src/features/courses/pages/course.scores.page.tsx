@@ -21,6 +21,7 @@ import { useCourseStudentScores } from '@/features/courses/hooks/use.course.stud
 import { DataTable, type DataTableColumn } from '@/components/data.table'
 import { StatCard } from '@/components/stat.card'
 import type { StudentProgressItem } from '@/features/progress/services/progress.service'
+import { resolveMediaUrl } from '@/lib/media.utils'
 
 interface CourseScoresPageProps {
   courseId: string
@@ -85,16 +86,18 @@ export function CourseScoresPage({ courseId }: CourseScoresPageProps) {
 
           return (
             <div className="flex items-center gap-3 min-w-0 w-full">
-              <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-500 text-white flex items-center justify-center font-bold text-xs shrink-0 overflow-hidden shadow-xs">
+              <div className="relative w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-500 text-white flex items-center justify-center font-bold text-xs shrink-0 overflow-hidden shadow-xs">
+                <span>{initials}</span>
                 {avatarUrl ? (
                   <img
-                    src={avatarUrl}
+                    src={resolveMediaUrl(avatarUrl)}
                     alt=""
-                    className="w-full h-full object-cover"
+                    className="absolute inset-0 w-full h-full object-cover"
+                    onError={(e) => {
+                      e.currentTarget.style.display = 'none'
+                    }}
                   />
-                ) : (
-                  <span>{initials}</span>
-                )}
+                ) : null}
               </div>
               <div className="min-w-0 flex-1">
                 <div

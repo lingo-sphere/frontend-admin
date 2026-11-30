@@ -6,6 +6,7 @@ import { Ban, VolumeX, ShieldAlert, CheckCircle, Clock, UserX, Search } from 'lu
 import type { AdminCommunityMember } from '@/features/community/types/community.admin.types'
 import { DataTable, type DataTableColumn } from '@/components/data.table'
 import { toast } from '@/store/toast.store'
+import { resolveMediaUrl } from '@/lib/media.utils'
 
 interface CommunitySanctionsTabProps {
   bannedMembers: AdminCommunityMember[]
@@ -83,12 +84,18 @@ export function CommunitySanctionsTab({
       width: '240px',
       render: (member) => (
         <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-full bg-slate-200 dark:bg-slate-700 flex items-center justify-center font-bold text-xs text-slate-700 dark:text-slate-200 overflow-hidden shrink-0">
+          <div className="relative w-9 h-9 rounded-full bg-slate-200 dark:bg-slate-700 flex items-center justify-center font-bold text-xs text-slate-700 dark:text-slate-200 overflow-hidden shrink-0">
+            <span>{member.user_name.charAt(0).toUpperCase()}</span>
             {member.user_avatar ? (
-              <img src={member.user_avatar} alt={member.user_name} className="w-full h-full object-cover" />
-            ) : (
-              member.user_name.charAt(0).toUpperCase()
-            )}
+              <img
+                src={resolveMediaUrl(member.user_avatar)}
+                alt={member.user_name}
+                className="absolute inset-0 w-full h-full object-cover"
+                onError={(e) => {
+                  e.currentTarget.style.display = 'none'
+                }}
+              />
+            ) : null}
           </div>
           <div>
             <div className="font-semibold text-xs text-slate-900 dark:text-slate-100">

@@ -94,13 +94,15 @@ export const notificationService = {
 
   async triggerDailyReminders(
     userIds?: string[],
-    customMessage?: { title?: string; content?: string }
-  ): Promise<{ message: string; sent_count?: number; email_sent_count?: number }> {
+    customMessage?: { title?: string; content?: string },
+    channels?: string[],
+  ): Promise<{ message: string; sent_count?: number; push_sent_count?: number; email_sent_count?: number; channels?: string[] }> {
     const payload: Record<string, unknown> = {}
     if (userIds && userIds.length > 0) payload.user_ids = userIds
     if (customMessage?.title) payload.title = customMessage.title
     if (customMessage?.content) payload.content = customMessage.content
-    return api.post<{ message: string; sent_count?: number; email_sent_count?: number }>(
+    if (channels && channels.length > 0) payload.channels = channels
+    return api.post<{ message: string; sent_count?: number; push_sent_count?: number; email_sent_count?: number; channels?: string[] }>(
       API_CONFIG.ENDPOINTS.NOTIFICATIONS.CRON_DAILY_REMINDERS,
       payload,
     )

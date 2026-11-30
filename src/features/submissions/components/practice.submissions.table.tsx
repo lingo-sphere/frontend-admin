@@ -16,6 +16,7 @@ import { practiceReviewService, type PracticeSkill, type PracticeSubmission } fr
 import { practiceScoreLabel, practiceDateLabel, practiceExerciseLabels } from '@/features/submissions/helpers/practice.submission.display'
 import { userService } from '@/features/users/services/user.service'
 import { SubmissionsTabHeader } from '@/features/submissions/components/submissions.tab.header'
+import { resolveMediaUrl } from '@/lib/media.utils'
 
 const { RangePicker } = DatePicker
 
@@ -108,12 +109,18 @@ export function PracticeSubmissionsTable({ skill, onOpenReview }: {
         const initials = (displayName.charAt(0) || 'H').toUpperCase()
         return (
           <div className="flex items-center gap-2.5 min-w-0 w-full">
-            <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-indigo-500 to-purple-600 flex items-center justify-center font-bold text-white text-[11px] shrink-0 shadow-2xs overflow-hidden">
+            <div className="relative w-8 h-8 rounded-xl bg-gradient-to-tr from-indigo-500 to-purple-600 flex items-center justify-center font-bold text-white text-[11px] shrink-0 shadow-2xs overflow-hidden">
+              <span>{initials}</span>
               {avatarSrc ? (
-                <img src={avatarSrc} alt={displayName} className="w-full h-full object-cover" />
-              ) : (
-                initials
-              )}
+                <img
+                  src={resolveMediaUrl(avatarSrc)}
+                  alt={displayName}
+                  className="absolute inset-0 w-full h-full object-cover"
+                  onError={(e) => {
+                    e.currentTarget.style.display = 'none'
+                  }}
+                />
+              ) : null}
             </div>
             <div className="min-w-0 flex-1">
               <Tooltip title={displayName} placement="topLeft" mouseEnterDelay={0.3}>

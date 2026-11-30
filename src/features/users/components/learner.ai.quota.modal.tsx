@@ -196,9 +196,9 @@ export function LearnerAiQuotaModal({
                     </label>
                     <input
                       type="number"
-                      min={256}
-                      max={16000}
-                      step={256}
+                      min={100}
+                      max={32000}
+                      step={1}
                       required
                       value={customContextTokens}
                       onChange={(e) => setCustomContextTokens(Number(e.target.value))}
