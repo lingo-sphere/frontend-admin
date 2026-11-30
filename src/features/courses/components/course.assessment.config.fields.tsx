@@ -1,232 +1,343 @@
-import { useQuery } from '@tanstack/react-query';
-import { api } from '@/services/api.client';
+// Component giao diện cấu hình tiêu chuẩn đánh giá Nói và Viết cho khóa học TOEIC 4 kỹ năng.
+import { useQuery } from '@tanstack/react-query'
+import { Input, InputNumber, Select, Card, Tag, Tooltip } from 'antd'
+import { Sparkles, Mic, PenTool, Scale, Info, Sliders } from 'lucide-react'
+import { api } from '@/services/api.client'
+
+const { TextArea } = Input
+
 export interface CourseAssessmentConfig {
-  comparison_group?: string;
-  measurement_profile_id?: string;
+  comparison_group?: string
+  measurement_profile_id?: string
   speaking?: {
-    exercise_type?: string;
-    grading_standard?: string;
-    cefr_level?: string;
-  };
+    exercise_type?: string
+    grading_standard?: string
+    cefr_level?: string
+  }
   writing?: {
-    exercise_type?: string;
-    grading_standard?: string;
-    writing_level?: string;
-    min_words?: number;
-    max_words?: number;
-    task_requirements?: string[];
-    keywords?: string[];
-    image_description?: string;
-  };
-  weights?: Record<string, number>;
-  minimum_scores?: Record<string, number>;
+    exercise_type?: string
+    grading_standard?: string
+    writing_level?: string
+    min_words?: number
+    max_words?: number
+    task_requirements?: string[]
+    keywords?: string[]
+    image_description?: string
+  }
+  weights?: Record<string, number>
+  minimum_scores?: Record<string, number>
+}
+
+const SPEAKING_TYPES = [
+  { value: 'OPINION_RESPONSE', label: 'Nêu quan điểm (Express an Opinion)' },
+  { value: 'READ_ALOUD', label: 'Đọc thành tiếng (Read Aloud)' },
+  { value: 'DESCRIBE_PICTURE', label: 'Mô tả tranh (Describe a Picture)' },
+  { value: 'ANSWER_QUESTION', label: 'Trả lời câu hỏi (Respond to Questions)' },
+  { value: 'RESPOND_USING_INFORMATION', label: 'Trả lời theo thông tin cho sẵn (Propose a Solution)' },
+]
+
+const WRITING_TYPES = [
+  { value: 'EXPRESS_OPINION', label: 'Viết bài nêu quan điểm (Write an Opinion Essay)' },
+  { value: 'WRITE_EMAIL', label: 'Trả lời email (Respond to an Email)' },
+  { value: 'DESCRIBE_PICTURE', label: 'Viết câu theo tranh (Write a Sentence Based on Picture)' },
+  { value: 'SENTENCE_COMPLETION', label: 'Hoàn thành câu (Sentence Completion)' },
+]
+
+const CEFR_LEVELS = [
+  { value: 'A1', label: 'A1 - Căn bản' },
+  { value: 'A2', label: 'A2 - Sơ cấp' },
+  { value: 'B1', label: 'B1 - Trung cấp (Target 550-650)' },
+  { value: 'B2', label: 'B2 - Khá (Target 700-800)' },
+  { value: 'C1', label: 'C1 - Cao cấp (Target 850-950)' },
+  { value: 'C2', label: 'C2 - Thành thạo (Target 990)' },
+]
+
+const SKILL_COLORS: Record<string, { bg: string; text: string; badge: string }> = {
+  LISTENING: { bg: 'bg-blue-50/60 dark:bg-blue-950/20', text: 'text-blue-700 dark:text-blue-300', badge: 'blue' },
+  READING: { bg: 'bg-cyan-50/60 dark:bg-cyan-950/20', text: 'text-cyan-700 dark:text-cyan-300', badge: 'cyan' },
+  SPEAKING: { bg: 'bg-amber-50/60 dark:bg-amber-950/20', text: 'text-amber-700 dark:text-amber-300', badge: 'gold' },
+  WRITING: { bg: 'bg-emerald-50/60 dark:bg-emerald-950/20', text: 'text-emerald-700 dark:text-emerald-300', badge: 'green' },
 }
 
 export function CourseAssessmentConfigFields({
   value = {},
   onChange,
 }: {
-  value?: CourseAssessmentConfig;
-  onChange: (value: CourseAssessmentConfig) => void;
+  value?: CourseAssessmentConfig
+  onChange: (val: CourseAssessmentConfig) => void
 }) {
-  const profiles = useQuery({ queryKey: ['measurement-profiles'], queryFn: () => api.get<Array<{ _id: string; name: string; version: string; comparison_group: string }>>('/progress/measurement-profiles') });
-  const inputClass =
-    "w-full rounded-lg border border-slate-300 bg-white p-2 text-xs dark:border-slate-700 dark:bg-slate-900";
-  const speakingTypes = [
-    ["OPINION_RESPONSE", "Nêu quan điểm"],
-    ["READ_ALOUD", "Đọc thành tiếng"],
-    ["DESCRIBE_PICTURE", "Mô tả tranh"],
-    ["ANSWER_QUESTION", "Trả lời câu hỏi"],
-    ["RESPOND_USING_INFORMATION", "Trả lời theo thông tin cho sẵn"],
-  ];
-  const writingTypes = [
-    ["EXPRESS_OPINION", "Viết bài nêu quan điểm"],
-    ["WRITE_EMAIL", "Trả lời email"],
-    ["DESCRIBE_PICTURE", "Viết câu theo tranh"],
-    ["SENTENCE_COMPLETION", "Hoàn thành câu"],
-  ];
+  const profiles = useQuery({
+    queryKey: ['measurement-profiles'],
+    queryFn: () =>
+      api.get<Array<{ _id: string; name: string; version: string; comparison_group: string }>>(
+        '/progress/measurement-profiles'
+      ),
+  })
+
+  const measurementProfileOptions = [
+    { value: '', label: 'Chỉ theo dõi điểm nội bộ (Chưa kích hoạt hiệu chuẩn)' },
+    ...(profiles.data?.map((p) => ({
+      value: p._id,
+      label: `${p.name} · Phiên bản: ${p.version}`,
+    })) || []),
+  ]
+
+  const isWritingSentence = value.writing?.exercise_type === 'SENTENCE_COMPLETION'
+
   return (
-    <div className="space-y-3 rounded-xl border border-slate-200 p-3 dark:border-slate-800">
-      <p className="text-xs font-semibold">Cấu hình đánh giá Nói / Viết</p>
-      <label className="block text-xs">Nhóm đề tương đương để đo tiến bộ
-        <input className={inputClass} value={value.comparison_group || ''} onChange={event => onChange({ ...value, comparison_group: event.target.value })} placeholder="Chỉ dùng cùng mã khi cấu trúc, độ khó và điều kiện làm bài tương đương" />
-      </label>
-      <label className="block text-xs">Hiệu chuẩn ước tính TOEIC
-        <select className={inputClass} value={value.measurement_profile_id || ''} onChange={event => { const selected = profiles.data?.find(profile => profile._id === event.target.value); onChange({ ...value, measurement_profile_id: event.target.value || undefined, comparison_group: selected?.comparison_group || value.comparison_group }) }}>
-          <option value="">Chỉ theo dõi điểm nội bộ; chưa có hiệu chuẩn</option>
-          {profiles.data?.map(profile => <option key={profile._id} value={profile._id}>{profile.name} · {profile.version}</option>)}
-        </select>
-      </label>
-      <p className="text-xs text-slate-500">Hiệu chuẩn chỉ áp dụng nếu khớp cấu trúc, thời lượng và rubric của bài. Mỗi phiên thi giữ nguyên phiên bản đã chọn.</p>
-      <div className="grid gap-3 md:grid-cols-2">
-        <div className="space-y-2">
-          <label className="block text-xs">
-            Dạng Speaking
-            <select
-              className={inputClass}
-              value={value.speaking?.exercise_type || "OPINION_RESPONSE"}
-              onChange={(e) =>
-                onChange({
-                  ...value,
-                  speaking: {
-                    ...value.speaking,
-                    exercise_type: e.target.value,
-                  },
-                })
-              }
-            >
-              {speakingTypes.map(([key, label]) => (
-                <option key={key} value={key}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="block text-xs">
-            Chuẩn chấm Speaking
-            <select
-              className={inputClass}
-              value={value.speaking?.grading_standard || "PRACTICAL"}
-              onChange={(e) =>
-                onChange({
-                  ...value,
-                  speaking: {
-                    ...value.speaking,
-                    grading_standard: e.target.value,
-                  },
-                })
-              }
-            >
-              <option value="PRACTICAL">Luyện tập thực tế (0–100)</option>
-              <option value="TOEIC">
-                Tham chiếu rubric TOEIC theo nhiệm vụ
-              </option>
-            </select>
-          </label>
-          <label className="block text-xs">
-            Trình độ mục tiêu
-            <select
-              className={inputClass}
-              value={value.speaking?.cefr_level || "B1"}
-              onChange={(e) =>
-                onChange({
-                  ...value,
-                  speaking: { ...value.speaking, cefr_level: e.target.value },
-                })
-              }
-            >
-              {["A1", "A2", "B1", "B2", "C1", "C2"].map((level) => (
-                <option key={level}>{level}</option>
-              ))}
-            </select>
-          </label>
-        </div>
-        <div className="space-y-2">
-          <label className="block text-xs">
-            Dạng Writing
-            <select
-              className={inputClass}
-              value={value.writing?.exercise_type || "EXPRESS_OPINION"}
-              onChange={(e) =>
-                onChange({
-                  ...value,
-                  writing: {
-                    ...value.writing,
-                    exercise_type: e.target.value,
-                    ...(e.target.value === "SENTENCE_COMPLETION"
-                      ? { grading_standard: "PRACTICAL" }
-                      : {}),
-                  },
-                })
-              }
-            >
-              {writingTypes.map(([key, label]) => (
-                <option key={key} value={key}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="block text-xs">
-            Chuẩn chấm Writing
-            <select
-              className={inputClass}
-              value={value.writing?.grading_standard || "PRACTICAL"}
-              onChange={(e) =>
-                onChange({
-                  ...value,
-                  writing: {
-                    ...value.writing,
-                    grading_standard: e.target.value,
-                  },
-                })
-              }
-            >
-              <option value="PRACTICAL">Luyện tập thực tế (0–100)</option>
-              <option
-                value="TOEIC"
-                disabled={
-                  value.writing?.exercise_type === "SENTENCE_COMPLETION"
-                }
-              >
-                Tham chiếu rubric TOEIC theo nhiệm vụ
-              </option>
-            </select>
-          </label>
-          <label className="block text-xs">
-            Trình độ mục tiêu
-            <select
-              className={inputClass}
-              value={value.writing?.writing_level || "B1"}
-              onChange={(e) =>
-                onChange({
-                  ...value,
-                  writing: { ...value.writing, writing_level: e.target.value },
-                })
-              }
-            >
-              {["A1", "A2", "B1", "B2", "C1", "C2"].map((level) => (
-                <option key={level}>{level}</option>
-              ))}
-            </select>
-          </label>
-          <div className="grid grid-cols-2 gap-2">
-            {(["min_words", "max_words"] as const).map((field) => (
-              <label key={field} className="text-xs">
-                {field === "min_words" ? "Số từ tối thiểu" : "Số từ tối đa"}
-                <input
-                  className={inputClass}
-                  type="number"
-                  min={0}
-                  max={10000}
-                  value={value.writing?.[field] ?? ""}
-                  onChange={(e) =>
-                    onChange({
-                      ...value,
-                      writing: {
-                        ...value.writing,
-                        [field]:
-                          e.target.value === ""
-                            ? undefined
-                            : Number(e.target.value),
-                      },
-                    })
-                  }
-                />
-              </label>
-            ))}
+    <div className="rounded-2xl border border-slate-200/90 bg-white/90 dark:border-slate-800 dark:bg-slate-900/90 p-4 sm:p-5 space-y-5 shadow-xs">
+      <div className="flex items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
+        <div className="flex items-center gap-2.5">
+          <div className="p-1.5 rounded-xl bg-indigo-50 text-indigo-600 dark:bg-indigo-950/50 dark:text-indigo-400">
+            <Sliders className="w-4 h-4" />
           </div>
-          <label className="block text-xs">
-            Yêu cầu nội dung Writing (mỗi dòng một ý)
-            <textarea
-              className={inputClass}
-              value={value.writing?.task_requirements?.join("\n") || ""}
+          <div>
+            <h5 className="text-xs font-bold text-slate-800 dark:text-slate-100 uppercase tracking-wider">
+              Cấu hình đánh giá Nói / Viết (Assessment Rubric)
+            </h5>
+            <p className="text-[11px] text-slate-500 dark:text-slate-400">
+              Thiết lập tiêu chuẩn chấm điểm AI, nhóm đề tương đương và phân bổ trọng số 4 kỹ năng
+            </p>
+          </div>
+        </div>
+        <Tag color="purple" className="m-0 font-semibold text-[10px] uppercase">
+          AI Evaluator
+        </Tag>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="space-y-1.5">
+          <label className="text-xs font-bold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
+            <span>Nhóm đề tương đương để đo tiến bộ</span>
+            <Tooltip title="Chỉ dùng cùng mã khi cấu trúc, độ khó và điều kiện làm bài tương đương để AI theo dõi mức độ tiến bộ của học viên">
+              <Info className="w-3.5 h-3.5 text-slate-400 cursor-pointer" />
+            </Tooltip>
+          </label>
+          <Input
+            value={value.comparison_group || ''}
+            onChange={(e) => onChange({ ...value, comparison_group: e.target.value })}
+            placeholder="Ví dụ: TOEIC_SW_SET_A, PROGRESSION_LEVEL_1..."
+            size="middle"
+            className="rounded-xl text-xs"
+          />
+          <p className="text-[11px] text-slate-400">Dùng mã định danh đồng bộ giữa các bài kiểm tra cùng cấp độ</p>
+        </div>
+
+        <div className="space-y-1.5">
+          <label className="text-xs font-bold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
+            <span>Hiệu chuẩn ước tính TOEIC</span>
+            <Tooltip title="Hiệu chuẩn chỉ áp dụng nếu bài thi khớp với cấu trúc, thời lượng và rubric chuẩn">
+              <Info className="w-3.5 h-3.5 text-slate-400 cursor-pointer" />
+            </Tooltip>
+          </label>
+          <Select
+            value={value.measurement_profile_id || ''}
+            onChange={(selectedId) => {
+              const selected = profiles.data?.find((p) => p._id === selectedId)
+              onChange({
+                ...value,
+                measurement_profile_id: selectedId || undefined,
+                comparison_group: selected?.comparison_group || value.comparison_group,
+              })
+            }}
+            options={measurementProfileOptions}
+            size="middle"
+            className="w-full text-xs"
+          />
+          <p className="text-[11px] text-slate-400">Mỗi phiên thi của học viên sẽ giữ nguyên phiên bản hiệu chuẩn đã chọn</p>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
+        <div className="rounded-xl border border-amber-200/80 bg-amber-50/20 dark:border-amber-900/40 dark:bg-amber-950/10 p-4 space-y-3.5">
+          <div className="flex items-center justify-between border-b border-amber-100 dark:border-amber-900/40 pb-2">
+            <span className="text-xs font-extrabold text-amber-800 dark:text-amber-200 flex items-center gap-1.5">
+              <Mic className="w-4 h-4 text-amber-600" />
+              Tiêu chuẩn kỹ năng Nói (Speaking)
+            </span>
+            <Tag color="gold" className="m-0 text-[10px] font-bold">
+              Speaking
+            </Tag>
+          </div>
+
+          <div className="space-y-1.5">
+            <label className="text-xs font-bold text-slate-700 dark:text-slate-300">Dạng bài Nói (Speaking Task)</label>
+            <Select
+              value={value.speaking?.exercise_type || 'OPINION_RESPONSE'}
+              onChange={(exercise_type) =>
+                onChange({
+                  ...value,
+                  speaking: { ...value.speaking, exercise_type },
+                })
+              }
+              options={SPEAKING_TYPES}
+              className="w-full text-xs"
+              size="middle"
+            />
+          </div>
+
+          <div className="space-y-1.5">
+            <label className="text-xs font-bold text-slate-700 dark:text-slate-300">Chuẩn chấm điểm Speaking</label>
+            <Select
+              value={value.speaking?.grading_standard || 'PRACTICAL'}
+              onChange={(grading_standard) =>
+                onChange({
+                  ...value,
+                  speaking: { ...value.speaking, grading_standard },
+                })
+              }
+              options={[
+                { value: 'PRACTICAL', label: 'Luyện tập thực tế (Thang điểm 0–100)' },
+                { value: 'TOEIC', label: 'Tham chiếu Rubric TOEIC theo nhiệm vụ bài thi' },
+              ]}
+              className="w-full text-xs"
+              size="middle"
+            />
+          </div>
+
+          <div className="space-y-1.5">
+            <label className="text-xs font-bold text-slate-700 dark:text-slate-300">Trình độ mục tiêu</label>
+            <Select
+              value={value.speaking?.cefr_level || 'B1'}
+              onChange={(cefr_level) =>
+                onChange({
+                  ...value,
+                  speaking: { ...value.speaking, cefr_level },
+                })
+              }
+              options={CEFR_LEVELS}
+              className="w-full text-xs"
+              size="middle"
+            />
+          </div>
+        </div>
+
+        <div className="rounded-xl border border-emerald-200/80 bg-emerald-50/20 dark:border-emerald-900/40 dark:bg-emerald-950/10 p-4 space-y-3.5">
+          <div className="flex items-center justify-between border-b border-emerald-100 dark:border-emerald-900/40 pb-2">
+            <span className="text-xs font-extrabold text-emerald-800 dark:text-emerald-200 flex items-center gap-1.5">
+              <PenTool className="w-4 h-4 text-emerald-600" />
+              Tiêu chuẩn kỹ năng Viết (Writing)
+            </span>
+            <Tag color="green" className="m-0 text-[10px] font-bold">
+              Writing
+            </Tag>
+          </div>
+
+          <div className="space-y-1.5">
+            <label className="text-xs font-bold text-slate-700 dark:text-slate-300">Dạng bài Viết (Writing Task)</label>
+            <Select
+              value={value.writing?.exercise_type || 'EXPRESS_OPINION'}
+              onChange={(exercise_type) =>
+                onChange({
+                  ...value,
+                  writing: {
+                    ...value.writing,
+                    exercise_type,
+                    ...(exercise_type === 'SENTENCE_COMPLETION' ? { grading_standard: 'PRACTICAL' } : {}),
+                  },
+                })
+              }
+              options={WRITING_TYPES}
+              className="w-full text-xs"
+              size="middle"
+            />
+          </div>
+
+          <div className="space-y-1.5">
+            <label className="text-xs font-bold text-slate-700 dark:text-slate-300">Chuẩn chấm điểm Writing</label>
+            <Select
+              value={value.writing?.grading_standard || 'PRACTICAL'}
+              onChange={(grading_standard) =>
+                onChange({
+                  ...value,
+                  writing: { ...value.writing, grading_standard },
+                })
+              }
+              options={[
+                { value: 'PRACTICAL', label: 'Luyện tập thực tế (Thang điểm 0–100)' },
+                {
+                  value: 'TOEIC',
+                  label: 'Tham chiếu Rubric TOEIC theo nhiệm vụ bài thi',
+                  disabled: isWritingSentence,
+                },
+              ]}
+              className="w-full text-xs"
+              size="middle"
+            />
+          </div>
+
+          <div className="space-y-1.5">
+            <label className="text-xs font-bold text-slate-700 dark:text-slate-300">Trình độ mục tiêu</label>
+            <Select
+              value={value.writing?.writing_level || 'B1'}
+              onChange={(writing_level) =>
+                onChange({
+                  ...value,
+                  writing: { ...value.writing, writing_level },
+                })
+              }
+              options={CEFR_LEVELS}
+              className="w-full text-xs"
+              size="middle"
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-3 pt-0.5">
+            <div className="space-y-1">
+              <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">Số từ tối thiểu</label>
+              <InputNumber
+                min={0}
+                max={10000}
+                value={value.writing?.min_words ?? null}
+                onChange={(min_words) =>
+                  onChange({
+                    ...value,
+                    writing: {
+                      ...value.writing,
+                      min_words: min_words === null ? undefined : Number(min_words),
+                    },
+                  })
+                }
+                placeholder="Ví dụ: 80"
+                className="w-full"
+                size="middle"
+              />
+            </div>
+            <div className="space-y-1">
+              <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">Số từ tối đa</label>
+              <InputNumber
+                min={0}
+                max={10000}
+                value={value.writing?.max_words ?? null}
+                onChange={(max_words) =>
+                  onChange({
+                    ...value,
+                    writing: {
+                      ...value.writing,
+                      max_words: max_words === null ? undefined : Number(max_words),
+                    },
+                  })
+                }
+                placeholder="Ví dụ: 300"
+                className="w-full"
+                size="middle"
+              />
+            </div>
+          </div>
+
+          <div className="space-y-1 pt-1">
+            <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+              Yêu cầu nội dung Writing (mỗi dòng một ý)
+            </label>
+            <TextArea
+              autoSize={{ minRows: 2, maxRows: 4 }}
+              value={value.writing?.task_requirements?.join('\n') || ''}
               onChange={(e) =>
                 onChange({
                   ...value,
                   writing: {
                     ...value.writing,
-                    task_requirements: e.target.value.split("\n"),
+                    task_requirements: e.target.value.split('\n'),
                   },
                 })
               }
@@ -235,25 +346,27 @@ export function CourseAssessmentConfigFields({
                   ...value,
                   writing: {
                     ...value.writing,
-                    task_requirements: value.writing?.task_requirements
-                      ?.map((x) => x.trim())
-                      .filter(Boolean),
+                    task_requirements: value.writing?.task_requirements?.map((x) => x.trim()).filter(Boolean),
                   },
                 })
               }
+              placeholder="Nhập từng tiêu chí nội dung bắt buộc..."
+              className="rounded-xl text-xs"
             />
-          </label>
-          <label className="block text-xs">
-            Từ khóa bắt buộc (phân cách bằng dấu phẩy)
-            <input
-              className={inputClass}
-              value={value.writing?.keywords?.join(",") || ""}
+          </div>
+
+          <div className="space-y-1">
+            <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+              Từ khóa bắt buộc (phân cách bằng dấu phẩy)
+            </label>
+            <Input
+              value={value.writing?.keywords?.join(',') || ''}
               onChange={(e) =>
                 onChange({
                   ...value,
                   writing: {
                     ...value.writing,
-                    keywords: e.target.value.split(","),
+                    keywords: e.target.value.split(','),
                   },
                 })
               }
@@ -262,19 +375,23 @@ export function CourseAssessmentConfigFields({
                   ...value,
                   writing: {
                     ...value.writing,
-                    keywords: value.writing?.keywords
-                      ?.map((x) => x.trim())
-                      .filter(Boolean),
+                    keywords: value.writing?.keywords?.map((x) => x.trim()).filter(Boolean),
                   },
                 })
               }
+              placeholder="Ví dụ: however, in addition, because..."
+              className="rounded-xl text-xs"
+              size="middle"
             />
-          </label>
-          <label className="block text-xs">
-            Mô tả nội dung tranh dùng để đối chiếu (nếu có)
-            <textarea
-              className={inputClass}
-              value={value.writing?.image_description || ""}
+          </div>
+
+          <div className="space-y-1">
+            <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+              Mô tả nội dung tranh dùng để đối chiếu (nếu có)
+            </label>
+            <TextArea
+              autoSize={{ minRows: 2, maxRows: 3 }}
+              value={value.writing?.image_description || ''}
               onChange={(e) =>
                 onChange({
                   ...value,
@@ -284,64 +401,98 @@ export function CourseAssessmentConfigFields({
                   },
                 })
               }
+              placeholder="Mô tả bối cảnh hình ảnh để hỗ trợ AI chấm bài viết tranh chính xác..."
+              className="rounded-xl text-xs"
             />
-          </label>
+          </div>
         </div>
       </div>
-      <p className="text-xs text-slate-500">
-        Mỗi kỹ năng có trọng số bằng nhau theo mặc định. Điểm tổng là đánh giá
-        nội bộ khóa học. Với bài Nghe/Đọc, cần phân loại kỹ năng cho từng câu
-        hỏi.
-      </p>
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        {["LISTENING", "READING", "SPEAKING", "WRITING"].map((skill) => (
-          <div key={skill} className="space-y-2">
-            <p className="text-xs font-semibold">{skill}</p>
-            <label className="block text-xs">
-              Trọng số
-              <input
-                className={inputClass}
-                type="number"
-                min={1}
-                max={100}
-                value={value.weights?.[skill] ?? 25}
-                onChange={(e) =>
-                  onChange({
-                    ...value,
-                    weights: {
-                      LISTENING: 25,
-                      READING: 25,
-                      SPEAKING: 25,
-                      WRITING: 25,
-                      ...value.weights,
-                      [skill]: Number(e.target.value),
-                    },
-                  })
-                }
-              />
-            </label>
-            <label className="block text-xs">
-              Điểm tối thiểu
-              <input
-                className={inputClass}
-                type="number"
-                min={0}
-                max={100}
-                value={value.minimum_scores?.[skill] ?? 0}
-                onChange={(e) =>
-                  onChange({
-                    ...value,
-                    minimum_scores: {
-                      ...value.minimum_scores,
-                      [skill]: Number(e.target.value),
-                    },
-                  })
-                }
-              />
-            </label>
+
+      <div className="rounded-xl border border-slate-200/80 bg-slate-50/50 dark:border-slate-800 dark:bg-slate-900/50 p-4 space-y-3">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200/60 dark:border-slate-800 pb-2">
+          <div className="flex items-center gap-1.5">
+            <Scale className="w-4 h-4 text-indigo-600" />
+            <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
+              Phân bổ trọng số & Điểm sàn 4 kỹ năng
+            </span>
           </div>
-        ))}
+          <p className="text-[11px] text-slate-500">
+            Mỗi kỹ năng có trọng số mặc định 25%. Tổng điểm là đánh giá nội bộ khóa học.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          {(['LISTENING', 'READING', 'SPEAKING', 'WRITING'] as const).map((skill) => {
+            const currentWeight = value.weights?.[skill] ?? 25
+            const currentMinScore = value.minimum_scores?.[skill] ?? 0
+            const colorCfg = SKILL_COLORS[skill]
+
+            return (
+              <div
+                key={skill}
+                className={`rounded-xl border border-slate-200/80 dark:border-slate-800 p-3 space-y-2.5 ${colorCfg.bg}`}
+              >
+                <div className="flex items-center justify-between">
+                  <span className={`text-xs font-black ${colorCfg.text}`}>{skill}</span>
+                  <Tag color={colorCfg.badge} className="m-0 text-[10px] font-bold">
+                    {currentWeight}%
+                  </Tag>
+                </div>
+
+                <div className="space-y-1">
+                  <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-400 block">
+                    Trọng số (%)
+                  </label>
+                  <InputNumber
+                    min={1}
+                    max={100}
+                    value={currentWeight}
+                    addonAfter="%"
+                    size="small"
+                    className="w-full text-xs"
+                    onChange={(val) =>
+                      onChange({
+                        ...value,
+                        weights: {
+                          LISTENING: 25,
+                          READING: 25,
+                          SPEAKING: 25,
+                          WRITING: 25,
+                          ...value.weights,
+                          [skill]: Number(val || 25),
+                        },
+                      })
+                    }
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-400 block">
+                    Điểm sàn tối thiểu
+                  </label>
+                  <InputNumber
+                    min={0}
+                    max={100}
+                    value={currentMinScore}
+                    addonAfter="pts"
+                    size="small"
+                    className="w-full text-xs"
+                    onChange={(val) =>
+                      onChange({
+                        ...value,
+                        minimum_scores: {
+                          ...value.minimum_scores,
+                          [skill]: Number(val || 0),
+                        },
+                      })
+                    }
+                  />
+                </div>
+              </div>
+            )
+          })}
+        </div>
       </div>
     </div>
-  );
+  )
 }
