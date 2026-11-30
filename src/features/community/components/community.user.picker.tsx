@@ -5,6 +5,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Search, X, Loader2, ShieldCheck, GraduationCap, User, CheckSquare, Square } from 'lucide-react'
 import { userService } from '@/features/users/services/user.service'
 import type { UserProfile } from '@/features/users/schemas/user.schema'
+import { resolveMediaUrl } from '@/lib/media.utils'
 
 interface CommunityUserPickerProps {
   selectedUser?: UserProfile | null
@@ -164,12 +165,18 @@ export function CommunityUserPicker({
     return (
       <div className={`flex items-center justify-between p-3 rounded-2xl border ${activeBgColor}`}>
         <div className="flex items-center gap-3 min-w-0">
-          <div className="w-10 h-10 rounded-full bg-slate-200 dark:bg-slate-700 flex items-center justify-center font-bold text-xs text-slate-700 dark:text-slate-200 overflow-hidden shrink-0">
+          <div className="relative w-10 h-10 rounded-full bg-slate-200 dark:bg-slate-700 flex items-center justify-center font-bold text-xs text-slate-700 dark:text-slate-200 overflow-hidden shrink-0">
+            <span>{(selectedUser.full_name || 'U').charAt(0).toUpperCase()}</span>
             {selectedUser.avatar_url ? (
-              <img src={selectedUser.avatar_url} alt="" className="w-full h-full object-cover" />
-            ) : (
-              (selectedUser.full_name || 'U').charAt(0).toUpperCase()
-            )}
+              <img
+                src={resolveMediaUrl(selectedUser.avatar_url)}
+                alt=""
+                className="absolute inset-0 w-full h-full object-cover"
+                onError={(e) => {
+                  e.currentTarget.style.display = 'none'
+                }}
+              />
+            ) : null}
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-2">
@@ -334,12 +341,18 @@ export function CommunityUserPicker({
                         />
                       )}
 
-                      <div className="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 flex items-center justify-center text-xs font-bold shrink-0 overflow-hidden">
+                      <div className="relative w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 flex items-center justify-center text-xs font-bold shrink-0 overflow-hidden">
+                        <span>{(u.full_name || 'U').charAt(0).toUpperCase()}</span>
                         {u.avatar_url ? (
-                          <img src={u.avatar_url} alt="" className="w-full h-full object-cover" />
-                        ) : (
-                          (u.full_name || 'U').charAt(0).toUpperCase()
-                        )}
+                          <img
+                            src={resolveMediaUrl(u.avatar_url)}
+                            alt=""
+                            className="absolute inset-0 w-full h-full object-cover"
+                            onError={(e) => {
+                              e.currentTarget.style.display = 'none'
+                            }}
+                          />
+                        ) : null}
                       </div>
                       <div className="min-w-0">
                         <div className="flex items-center gap-1.5">

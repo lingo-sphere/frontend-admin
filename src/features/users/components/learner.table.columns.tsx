@@ -4,6 +4,7 @@ import { Button, Tooltip } from 'antd'
 import type { User } from '@/features/users/types/learner.types'
 import type { DataTableColumn } from '@/components/data.table'
 import { TableRowActions, ActionPopconfirmButton } from '@/components/table.row.actions'
+import { resolveMediaUrl } from '@/lib/media.utils'
 
 interface GetLearnerColumnsOptions {
   isVi?: boolean
@@ -37,16 +38,18 @@ export function getLearnerColumns({
             className="flex items-center gap-3 cursor-pointer"
             onClick={() => handleView(u.user_id)}
           >
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-indigo-500 to-violet-600 border border-slate-200 dark:border-slate-700 flex items-center justify-center font-bold text-white text-xs shrink-0">
+            <div className="relative w-9 h-9 rounded-xl bg-gradient-to-tr from-indigo-500 to-violet-600 border border-slate-200 dark:border-slate-700 flex items-center justify-center font-bold text-white text-xs shrink-0 overflow-hidden">
+              <span>{name.slice(0, 2).toUpperCase()}</span>
               {u.avatar_url ? (
                 <img
-                  src={u.avatar_url}
+                  src={resolveMediaUrl(u.avatar_url)}
                   alt={name}
-                  className="w-full h-full rounded-xl object-cover"
+                  className="absolute inset-0 w-full h-full rounded-xl object-cover"
+                  onError={(e) => {
+                    e.currentTarget.style.display = 'none'
+                  }}
                 />
-              ) : (
-                name.slice(0, 2).toUpperCase()
-              )}
+              ) : null}
             </div>
             <div className="min-w-0 flex-1">
               <p className="font-semibold text-slate-900 dark:text-slate-100 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors truncate" title={name}>

@@ -2,6 +2,7 @@
 
 import { Search, CheckSquare, Square, Loader2 } from 'lucide-react'
 import type { UserProfile } from '@/features/users/schemas/user.schema'
+import { resolveMediaUrl } from '@/lib/media.utils'
 
 interface CreateNotificationLearnerPickerProps {
   filteredLearners: UserProfile[]
@@ -92,16 +93,18 @@ export function CreateNotificationLearnerPicker({
                     onClick={(e) => e.stopPropagation()}
                     className="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500 border-slate-300 dark:border-slate-700 cursor-pointer shrink-0"
                   />
-                  <div className="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 flex items-center justify-center text-xs font-bold shrink-0 overflow-hidden">
+                  <div className="relative w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 flex items-center justify-center text-xs font-bold shrink-0 overflow-hidden">
+                    <span>{(learner.full_name || 'U').charAt(0).toUpperCase()}</span>
                     {learner.avatar_url ? (
                       <img
-                        src={learner.avatar_url}
+                        src={resolveMediaUrl(learner.avatar_url)}
                         alt={learner.full_name}
-                        className="w-full h-full object-cover"
+                        className="absolute inset-0 w-full h-full object-cover"
+                        onError={(e) => {
+                          e.currentTarget.style.display = 'none'
+                        }}
                       />
-                    ) : (
-                      (learner.full_name || 'U').charAt(0).toUpperCase()
-                    )}
+                    ) : null}
                   </div>
                   <div className="min-w-0">
                     <div className="flex items-center gap-1.5">

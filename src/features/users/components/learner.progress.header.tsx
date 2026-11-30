@@ -8,6 +8,7 @@ import {
   Award,
   BookOpen,
 } from "lucide-react";
+import { resolveMediaUrl } from "@/lib/media.utils";
 
 interface LearnerProgressHeaderProps {
   displayName: string;
@@ -54,16 +55,18 @@ export function LearnerProgressHeader({
           </button>
 
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-11 h-11 rounded-full bg-gradient-to-tr from-indigo-500 to-purple-600 text-white flex items-center justify-center font-bold text-sm shadow-md shadow-indigo-500/20 shrink-0 overflow-hidden">
+            <div className="relative w-11 h-11 rounded-full bg-gradient-to-tr from-indigo-500 to-purple-600 text-white flex items-center justify-center font-bold text-sm shadow-md shadow-indigo-500/20 shrink-0 overflow-hidden">
+              <span>{displayName.charAt(0).toUpperCase()}</span>
               {avatarUrl ? (
                 <img
-                  src={avatarUrl}
+                  src={resolveMediaUrl(avatarUrl)}
                   alt={displayName}
-                  className="w-full h-full object-cover"
+                  className="absolute inset-0 w-full h-full object-cover"
+                  onError={(e) => {
+                    e.currentTarget.style.display = 'none'
+                  }}
                 />
-              ) : (
-                displayName.charAt(0).toUpperCase()
-              )}
+              ) : null}
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap">

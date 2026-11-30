@@ -253,16 +253,18 @@ export function PlacementAttemptDetailModal({
                     Học Viên Thực Hiện
                   </div>
                   <div className="flex items-center gap-3">
-                    <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-indigo-500 to-purple-600 text-white font-bold flex items-center justify-center text-sm shrink-0 shadow-xs">
+                    <div className="relative w-12 h-12 rounded-2xl bg-gradient-to-tr from-indigo-500 to-purple-600 text-white font-bold flex items-center justify-center text-sm shrink-0 shadow-xs overflow-hidden">
+                      <span>{learner?.full_name?.slice(0, 2).toUpperCase()}</span>
                       {learner?.avatar_url ? (
                         <img
-                          src={learner.avatar_url}
+                          src={resolveMediaUrl(learner.avatar_url)}
                           alt={learner.full_name}
-                          className="w-full h-full rounded-2xl object-cover"
+                          className="absolute inset-0 w-full h-full rounded-2xl object-cover"
+                          onError={(e) => {
+                            e.currentTarget.style.display = 'none'
+                          }}
                         />
-                      ) : (
-                        learner?.full_name?.slice(0, 2).toUpperCase()
-                      )}
+                      ) : null}
                     </div>
                     <div className="min-w-0">
                       <p className="font-bold text-sm text-slate-900 dark:text-slate-100 truncate">

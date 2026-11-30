@@ -13,6 +13,7 @@ import { StatCard } from '@/components/stat.card'
 import { type CourseSimple } from '@/features/courses/hooks/use.course.learners.data'
 import { progressService, type CourseTestSession } from '@/features/progress/services/progress.service'
 import { userService } from '@/features/users/services/user.service'
+import { resolveMediaUrl } from '@/lib/media.utils'
 
 const { RangePicker } = DatePicker
 
@@ -129,12 +130,18 @@ export function CourseTestSessionsTab({
         const initials = (displayName.charAt(0) || 'H').toUpperCase()
         return (
           <div className="flex items-center gap-2.5 min-w-0 w-full">
-            <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-indigo-500 to-purple-600 flex items-center justify-center font-bold text-white text-[11px] shrink-0 shadow-2xs overflow-hidden">
+            <div className="relative w-8 h-8 rounded-xl bg-gradient-to-tr from-indigo-500 to-purple-600 flex items-center justify-center font-bold text-white text-[11px] shrink-0 shadow-2xs overflow-hidden">
+              <span>{initials}</span>
               {avatarSrc ? (
-                <img src={avatarSrc} alt={displayName} className="w-full h-full object-cover" />
-              ) : (
-                initials
-              )}
+                <img
+                  src={resolveMediaUrl(avatarSrc)}
+                  alt={displayName}
+                  className="absolute inset-0 w-full h-full object-cover"
+                  onError={(e) => {
+                    e.currentTarget.style.display = 'none'
+                  }}
+                />
+              ) : null}
             </div>
             <div className="min-w-0 flex-1">
               <Tooltip title={displayName} placement="topLeft" mouseEnterDelay={0.3}>

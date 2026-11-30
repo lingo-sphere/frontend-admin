@@ -21,6 +21,7 @@ import { TableTextCell } from '@/components/table.text.cell'
 import { TableRowActions, renderTableDate } from '@/components/table.row.actions'
 import { CustomSelect } from '@/components/custom.select'
 import { toast } from '@/store/toast.store'
+import { resolveMediaUrl } from '@/lib/media.utils'
 
 interface PlacementAttemptsTableProps {
   onViewLearnerProfile?: (userId: string) => void
@@ -116,16 +117,18 @@ export function PlacementAttemptsTable({ onViewLearnerProfile }: PlacementAttemp
             className="flex items-center gap-3 cursor-pointer group"
             onClick={() => onViewLearnerProfile?.(item.user_id)}
           >
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-indigo-500 to-purple-600 flex items-center justify-center font-bold text-white text-xs shrink-0 shadow-2xs">
+            <div className="relative w-9 h-9 rounded-xl bg-gradient-to-tr from-indigo-500 to-purple-600 flex items-center justify-center font-bold text-white text-xs shrink-0 shadow-2xs overflow-hidden">
+              <span>{item.learner_name.slice(0, 2).toUpperCase()}</span>
               {item.learner_avatar_url ? (
                 <img
-                  src={item.learner_avatar_url}
+                  src={resolveMediaUrl(item.learner_avatar_url)}
                   alt={item.learner_name}
-                  className="w-full h-full rounded-xl object-cover"
+                  className="absolute inset-0 w-full h-full rounded-xl object-cover"
+                  onError={(e) => {
+                    e.currentTarget.style.display = 'none'
+                  }}
                 />
-              ) : (
-                item.learner_name.slice(0, 2).toUpperCase()
-              )}
+              ) : null}
             </div>
             <div className="min-w-0 flex-1">
               <p

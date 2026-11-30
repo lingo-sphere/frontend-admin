@@ -1,4 +1,4 @@
-// Component hiển thị dòng thời gian timeline chi tiết các email nhắc nhở, cảnh báo vắng và khóa chương gửi cho học viên.
+// Component hiển thị dòng thời gian timeline chi tiết các thông báo nhắc nhở, cảnh báo và khóa chương của học viên.
 
 import {
   Clock,
@@ -10,6 +10,8 @@ import {
   CheckCircle2,
   XCircle,
   Inbox,
+  Smartphone,
+  Bell,
 } from 'lucide-react'
 import type { ReminderTimelineItem } from '@/features/notifications/services/notification.service'
 import type { ReminderFilterCategory } from '@/features/users/hooks/use.learner.reminder.history'
@@ -33,6 +35,29 @@ function formatTimelineDate(dateStr: string): string {
     })
   } catch {
     return dateStr
+  }
+}
+
+function getChannelBadge(channel: string) {
+  switch (channel) {
+    case 'PUSH':
+      return {
+        label: 'Push Di Động',
+        icon: Smartphone,
+        className: 'text-sky-600 dark:text-sky-400 bg-sky-50 dark:bg-sky-950/50 border-sky-200 dark:border-sky-800',
+      }
+    case 'IN_APP':
+      return {
+        label: 'Chuông Web',
+        icon: Bell,
+        className: 'text-violet-600 dark:text-violet-400 bg-violet-50 dark:bg-violet-950/50 border-violet-200 dark:border-violet-800',
+      }
+    default:
+      return {
+        label: 'Email',
+        icon: Mail,
+        className: 'text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/50 border-amber-200 dark:border-amber-800',
+      }
   }
 }
 
@@ -162,10 +187,16 @@ export function LearnerReminderTimeline({
                           Vi phạm {item.violation_count}/5
                         </span>
                       )}
-                      <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-                        <Mail className="w-3 h-3" />
-                        {item.channel}
-                      </span>
+                      {(() => {
+                        const chBadge = getChannelBadge(item.channel)
+                        const ChIcon = chBadge.icon
+                        return (
+                          <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold border ${chBadge.className}`}>
+                            <ChIcon className="w-3 h-3" />
+                            {chBadge.label}
+                          </span>
+                        )
+                      })()}
                     </div>
 
                     <div className="flex items-center gap-2">

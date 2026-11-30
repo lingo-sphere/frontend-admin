@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { UserCheck, X } from 'lucide-react'
 import type { CourseFormData } from '@/features/courses/components/course.basic.info.tab'
+import { resolveMediaUrl } from '@/lib/media.utils'
 
 interface CourseInstructorCardProps {
   formData: CourseFormData
@@ -35,7 +36,7 @@ export function CourseInstructorCard({ formData, isVi }: CourseInstructorCardPro
                 title={isVi ? 'Bấm vào ảnh để phóng to xem' : 'Click to zoom avatar'}
               >
                 <img
-                  src={formData.author_avatar}
+                  src={resolveMediaUrl(formData.author_avatar)}
                   alt={formData.author_name || 'Avatar'}
                   className="h-16 w-16 rounded-2xl object-cover border border-slate-200 shadow-xs group-hover:opacity-90 transition-all dark:border-slate-800 bg-slate-100 dark:bg-slate-900"
                 />
@@ -98,7 +99,7 @@ export function CourseInstructorCard({ formData, isVi }: CourseInstructorCardPro
             </div>
             <div className="p-2 flex items-center justify-center bg-black/40 rounded-2xl mt-1">
               <img
-                src={formData.author_avatar}
+                src={resolveMediaUrl(formData.author_avatar)}
                 alt={formData.author_name || 'Avatar'}
                 className="max-h-[70vh] max-w-full rounded-2xl object-contain shadow-md"
               />

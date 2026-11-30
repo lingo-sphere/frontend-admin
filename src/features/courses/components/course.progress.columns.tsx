@@ -4,6 +4,7 @@ import { BookOpen, TrendingUp, BarChart3, Mail, Clock, ShieldAlert, AlertTriangl
 import type { DataTableColumn } from '@/components/data.table'
 import type { StudentProgressItem } from '@/features/progress/services/progress.service'
 import type { UserProfile } from '@/types/api.types'
+import { resolveMediaUrl } from '@/lib/media.utils'
 
 interface CreateCourseProgressColumnsParams {
   isVi: boolean
@@ -56,16 +57,18 @@ export function createCourseProgressColumns({
 
         return (
           <div className="flex items-center justify-start gap-2.5 w-full">
-            <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-indigo-500 to-purple-600 text-white flex items-center justify-center font-bold text-xs uppercase shadow-xs shrink-0 overflow-hidden">
+            <div className="relative w-8 h-8 rounded-full bg-gradient-to-tr from-indigo-500 to-purple-600 text-white flex items-center justify-center font-bold text-xs uppercase shadow-xs shrink-0 overflow-hidden">
+              <span>{initials}</span>
               {avatarSrc ? (
                 <img
-                  src={avatarSrc}
+                  src={resolveMediaUrl(avatarSrc)}
                   alt={displayName}
-                  className="w-full h-full object-cover"
+                  className="absolute inset-0 w-full h-full object-cover"
+                  onError={(e) => {
+                    e.currentTarget.style.display = 'none'
+                  }}
                 />
-              ) : (
-                initials
-              )}
+              ) : null}
             </div>
             <div className="min-w-0 text-left">
               <div className="font-bold text-slate-900 dark:text-slate-100 truncate text-xs" title={displayName}>

@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { ChevronDown, User as UserIcon, Shield, LogOut } from 'lucide-react'
 import type { UserProfile, AuthUser } from '@/types/api.types'
 import { usePreventScrollChain } from '@/hooks/use.prevent.scroll.chain'
+import { resolveMediaUrl } from '@/lib/media.utils'
 
 interface TopbarUserMenuProps {
   userDropdownRef: RefObject<HTMLDivElement | null>
@@ -33,7 +34,7 @@ export function TopbarUserMenu({
   onTriggerLogout,
 }: TopbarUserMenuProps) {
   const { t } = useTranslation()
-  const avatarUrl = profile?.avatar_url
+  const avatarUrl = profile?.avatar_url ? resolveMediaUrl(profile.avatar_url) : ''
   const fullName = profile?.full_name || user?.full_name || profile?.email || user?.email || ''
   const email = profile?.email || user?.email || ''
   const role = (profile?.role || user?.role || '').toUpperCase()
