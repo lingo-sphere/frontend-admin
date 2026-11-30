@@ -127,9 +127,9 @@ export function AiQuotaSettingsCard() {
               <div className="pt-1">
                 <input
                   type="number"
-                  min={256}
-                  max={16000}
-                  step={256}
+                  min={100}
+                  max={32000}
+                  step={1}
                   required
                   disabled={isLoading || isSaving}
                   value={limits.context_token_limit}
