@@ -126,7 +126,7 @@ export function useLearnerProgressDetail({ courseId, userId }: UseLearnerProgres
       feedback: string
       teacherGrading?: TeacherGrading
       keepAi?: boolean
-      revision?: number
+      revision: number
     }) => {
       return progressService.reviewSubmission(submissionId, {
         teacher_score: score,
@@ -150,18 +150,19 @@ export function useLearnerProgressDetail({ courseId, userId }: UseLearnerProgres
   const handleOpenReview = useCallback((sub: SkillSubmissionItem) => {
     setSelectedSubmission(sub)
     setEditScore(sub.teacher_score ?? sub.ai_score ?? 0)
-    setEditFeedback(sub.teacher_feedback || '')
+    const notes = (sub.teacher_grading as Record<string, unknown> | undefined)?.teacher_notes
+    setEditFeedback(typeof notes === 'string' ? notes : sub.teacher_feedback || '')
   }, [])
 
   const handleSaveReview = useCallback(
-    async (overrideScore?: number, teacherGrading?: TeacherGrading, keepAi?: boolean) => {
+    async (overrideScore?: number, teacherGrading?: TeacherGrading, keepAi?: boolean, feedbackOverride?: string) => {
       if (!selectedSubmission) return
       if (!['AI_GRADED', 'TEACHER_REVIEWED', 'GRADING_FAILED'].includes(selectedSubmission.status)) return
       const scoreToSave = overrideScore !== undefined ? overrideScore : editScore
       await reviewMutation.mutateAsync({
         submissionId: selectedSubmission._id,
         score: scoreToSave,
-        feedback: editFeedback,
+        feedback: feedbackOverride ?? editFeedback,
         teacherGrading,
         keepAi,
         revision: Number(selectedSubmission.review_revision || 0),

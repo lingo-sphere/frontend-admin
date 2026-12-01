@@ -5,13 +5,14 @@ import { Mic, PenTool, GraduationCap } from 'lucide-react'
 import { AdminTabs, type AdminTabItem } from '@/components/admin.tabs'
 
 export interface SubmissionsTabHeaderProps {
-  activeTab: 'speaking' | 'writing' | 'courses'
+  activeTab: 'pending' | 'speaking' | 'writing' | 'courses'
 }
 
 export function SubmissionsTabHeader({ activeTab }: SubmissionsTabHeaderProps) {
   const navigate = useNavigate()
 
   const items: AdminTabItem[] = [
+    { key: 'pending', label: 'Cần xử lý', icon: <GraduationCap className="w-4 h-4" /> },
     {
       key: 'speaking',
       label: 'Bài luyện Speaking',
@@ -30,7 +31,9 @@ export function SubmissionsTabHeader({ activeTab }: SubmissionsTabHeaderProps) {
   ]
 
   const handleChange = (key: string) => {
-    if (key === 'speaking') {
+    if (key === 'pending') {
+      navigate('/submissions')
+    } else if (key === 'speaking') {
       navigate('/submissions/practice/speaking')
     } else if (key === 'writing') {
       navigate('/submissions/practice/writing')

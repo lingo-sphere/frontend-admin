@@ -1,3 +1,4 @@
+import { quickOutcomes, selectQuickOutcome } from '@/features/submissions/helpers/teacher.quick.feedback'
 // Component biểu mẫu cho giáo viên nhập điểm và đánh giá theo rubric bài tập.
 import { type TeacherRubric, type TeacherDraft, type ScorePolicy } from '@/features/submissions/helpers/teacher.grading'
 export function TeacherRubricEditor({ rubric, value, onChange, calculated, pending, error }: { rubric: TeacherRubric; value: TeacherDraft; onChange: (value: TeacherDraft) => void; calculated?: { raw: number; overall: number; score_policy?: ScorePolicy } | null; pending?: boolean; error?: string | null }) {
@@ -6,12 +7,19 @@ export function TeacherRubricEditor({ rubric, value, onChange, calculated, pendi
     <legend className="px-1 text-sm font-semibold">Phiếu chấm của giáo viên</legend>
     <p className="text-sm leading-6 text-slate-600 dark:text-slate-300">{rubric.description}</p>
     <p className="break-all text-xs text-slate-500">Rubric đã lưu: {rubric.version}</p>
+    {!!Object.keys(value.aiFeedback || {}).length && <fieldset className="space-y-3 rounded-lg border border-blue-200 p-3 dark:border-blue-900">
+      <legend className="px-1 text-sm font-medium">Kiểm duyệt nhận xét AI</legend>
+      <p className="text-xs text-slate-500">Đã điền theo kết quả AI. Đối chiếu bài gốc, bỏ chọn nhận xét sai hoặc sửa nội dung trước khi lưu. Điểm và dẫn chứng bên dưới cũng có thể chỉnh lại.</p>
+      {Object.entries(value.aiFeedback || {}).map(([key, comment]) => <div key={key} className="space-y-1">
+        <label className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" className="h-4 w-4 accent-indigo-600" checked={value.selectedAiFeedback?.includes(key) || false} onChange={event => onChange({ ...value, selectedAiFeedback: event.target.checked ? [...(value.selectedAiFeedback || []), key] : (value.selectedAiFeedback || []).filter(item => item !== key) })} />{rubric.criteria.find(c => c.key === key)?.label || key} · AI đề xuất</label>
+        {value.selectedAiFeedback?.includes(key) && <textarea aria-label={`Sửa nhận xét AI: ${rubric.criteria.find(c => c.key === key)?.label || key}`} maxLength={3000} value={comment} onChange={event => onChange({ ...value, aiFeedback: { ...value.aiFeedback, [key]: event.target.value } })} className="min-h-16 w-full rounded border bg-transparent p-2 text-sm" />}
+      </div>)}
+    </fieldset>}
     {rubric.task_policy && <div className="space-y-3 rounded-lg border border-slate-200 p-3 dark:border-slate-700">
+      <div role="group" aria-label="Kết luận nhanh" className="flex flex-wrap gap-2">{quickOutcomes.map(item => <button type="button" key={item.value} aria-pressed={value.outcome === item.value} onClick={() => onChange(selectQuickOutcome(rubric, value, item.value))} className={`min-h-11 rounded-lg border px-3 text-sm ${value.outcome === item.value ? 'border-indigo-600 bg-indigo-50 text-indigo-800 dark:bg-indigo-950 dark:text-indigo-200' : 'border-slate-300 dark:border-slate-600'}`}>{item.label}</button>)}</div>
       <label className="block text-sm">Mức đáp ứng đề
         <select className="mt-1 min-h-11 w-full rounded border bg-white p-2 dark:bg-slate-900" value={value.outcome} onChange={event => {
-          const outcome = event.target.value as TeacherDraft['outcome']
-          const missing = outcome === 'OFF_TOPIC' || outcome === 'UNGRADABLE'
-          onChange({ ...value, outcome, ...(missing ? { scores: { ...value.scores, task_achievement: '0' }, requirements: Object.fromEntries(rubric.task_policy!.requirements.map(r => [r.id, { status: 'MISSING', evidence: '' }])) } : {}) })
+          onChange(selectQuickOutcome(rubric, value, event.target.value as TeacherDraft['outcome']))
         }}><option value="">Chọn kết luận</option><option value="ON_TASK">Đáp ứng đầy đủ nhiệm vụ</option><option value="PARTIAL">Đáp ứng một phần</option><option value="OFF_TOPIC">Hoàn toàn lệch đề — điểm bài 0</option><option value="UNGRADABLE">Không có nội dung có thể chấm</option></select>
       </label>
       <label className="block text-sm">Căn cứ kết luận (ít nhất 10 ký tự)
@@ -28,6 +36,13 @@ export function TeacherRubricEditor({ rubric, value, onChange, calculated, pendi
       </div> })}
       <p className="text-sm text-slate-600 dark:text-slate-300">{speaking ? 'Nghe audio gốc để xác nhận từng mục tiêu; trích dẫn của giáo viên là minh chứng nghe thủ công. Bài không thực hiện nhiệm vụ nhận 0; bài tự do đạt một phần tối đa 79 theo band nội bộ. Hội thoại được giới hạn theo mức hoàn thành từng lượt (đầy đủ, một phần hoặc chưa thực hiện); bài đọc/nhại được giới hạn theo mức hoàn thành văn bản ở tiêu chí đáp ứng đề.' : 'Bài hoàn toàn lệch đề nhận 0 điểm bài làm; điểm ngôn ngữ vẫn được giữ để hướng dẫn học. Đáp ứng đầy đủ: tiêu chí đáp ứng đề từ 80; đáp ứng một phần: lớn hơn 0 và dưới 80.'}</p>
     </div>}
+    {!!rubric.quick_feedback?.length && <fieldset className="space-y-2 rounded-lg border border-slate-200 p-3 dark:border-slate-700">
+      <legend className="px-1 text-sm font-medium">Nhận định chọn nhanh</legend>
+      <p className="text-xs text-slate-500">Chọn các lỗi đã xác nhận từ bài gốc. Các lựa chọn tạo nhận xét, không tự trừ điểm.</p>
+      <div className="grid gap-2 sm:grid-cols-2">{rubric.quick_feedback.map(item => <label key={item.code} className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-slate-700">
+        <input type="checkbox" checked={value.feedbackTags?.includes(item.code) || false} onChange={event => onChange({ ...value, feedbackTags: event.target.checked ? [...(value.feedbackTags || []), item.code] : (value.feedbackTags || []).filter(code => code !== item.code) })} className="h-4 w-4 accent-indigo-600" />{item.label}
+      </label>)}</div>
+    </fieldset>}
     <div className="grid gap-4 xl:grid-cols-2">{rubric.criteria.map(c => <label key={c.key} className="block text-sm">
       <span className="mb-1 flex justify-between gap-2"><span>{c.label}</span><span className="text-slate-500">{!c.applicable ? 'Không áp dụng' : rubric.aggregation === 'WEIGHTED' ? `${Number(c.weight.toFixed(2))}%` : 'Chẩn đoán /100'}</span></span>
       {c.applicable && <><input aria-label={`Điểm giáo viên: ${c.label}`} type="number" min={0} max={100} step={1} value={value.scores[c.key] || ''}

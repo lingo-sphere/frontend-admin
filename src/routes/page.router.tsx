@@ -1,3 +1,4 @@
+import { GradingWorkQueuePage } from '@/features/submissions/pages/grading.work.queue.page'
 // Điều hướng trang và kiểm soát quyền truy cập các tính năng Quản trị Admin.
 
 import { PracticeSpeakingSubmissionsPage, PracticeWritingSubmissionsPage } from '@/features/submissions/pages/practice.submissions.page'
@@ -74,7 +75,7 @@ const pageMap: Record<string, React.ComponentType> = {
   courses: CoursesPage,
   'courses-list': CoursesPage,
   'course-learners': CourseLearnersPage,
-  submissions: SubmissionsPage,
+  submissions: GradingWorkQueuePage,
   'course-submissions': SubmissionsPage,
   'practice-speaking-submissions': PracticeSpeakingSubmissionsPage,
   'practice-writing-submissions': PracticeWritingSubmissionsPage,
@@ -234,7 +235,7 @@ export function PageRouter() {
 
   if (activeNavItem.startsWith('course-submissions:')) {
     const courseId = activeNavItem.split(':')[1]
-    return <Navigate replace to={`/submissions?courseId=${encodeURIComponent(courseId)}`} />
+    return <Navigate replace to={`/submissions/courses?courseId=${encodeURIComponent(courseId)}`} />
   }
 
   if (

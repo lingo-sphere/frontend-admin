@@ -54,6 +54,14 @@ export function useCourseLearnersData({
     queryKey: ['course-learners', 'courses', isTeacher, currentUserId],
     queryFn: async () => {
       let loadedCourses: CourseSimple[] = []
+      const allCourses = async () => {
+        const first = await courseService.getAllCourses({ current: 1, pageSize: 100 })
+        const rows = [...first.result]
+        for (let current = 2; current <= first.meta.pages; current++) {
+          rows.push(...(await courseService.getAllCourses({ current, pageSize: 100 })).result)
+        }
+        return rows
+      }
 
       if (isTeacher) {
         try {
@@ -72,8 +80,7 @@ export function useCourseLearnersData({
         }
 
         if (loadedCourses.length === 0) {
-          const allRes = await courseService.getAllCourses({ pageSize: 100 })
-          const rawList: Course[] = allRes.result
+          const rawList: Course[] = await allCourses()
           loadedCourses = rawList
             .filter((c: Course) => c.author_id === currentUserId)
             .map((c: Course) => ({
@@ -85,8 +92,7 @@ export function useCourseLearnersData({
             }))
         }
       } else {
-        const allRes = await courseService.getAllCourses({ pageSize: 100 })
-        const rawList: Course[] = allRes.result
+        const rawList: Course[] = await allCourses()
         loadedCourses = rawList.map((c: Course) => ({
           id: c._id,
           title: c.title,
