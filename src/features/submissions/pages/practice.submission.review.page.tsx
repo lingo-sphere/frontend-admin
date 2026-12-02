@@ -1,3 +1,7 @@
+import { GradingComparison } from '@/features/submissions/components/grading.comparison'
+import { teacherDraftFromAi } from '@/features/submissions/helpers/teacher.ai.draft'
+import { composeTeacherFeedback } from '@/features/submissions/helpers/teacher.quick.feedback'
+import { useAuthStore } from '@/features/auth/store/auth.store'
 // Trang chi tiết xem bài làm và xử lý chấm điểm, phúc khảo bài luyện tập hỗ trợ đa ngôn ngữ.
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -135,6 +139,7 @@ export function PracticeSubmissionReviewPage({
   } = useQuery({
     queryKey: ['practice-submission-detail', skill, id],
     queryFn: () => practiceReviewService.detail(skill, id),
+    refetchInterval: query => ['REQUESTED', 'CLAIMED'].includes(query.state.data?.review?.status || '') ? 15000 : false,
   })
 
   return (
@@ -203,6 +208,7 @@ export function PracticeSubmissionReviewPage({
           item={item}
           skill={skill}
           onDecisionSuccess={() => {
+            void client.invalidateQueries({ queryKey: ['grading-work-queue'] })
             void client.invalidateQueries({ queryKey: ['practice-submissions'] })
             void client.invalidateQueries({ queryKey: ['practice-submission-detail', skill, id] })
           }}
@@ -224,15 +230,20 @@ function PracticeReviewContent({
   const { i18n } = useTranslation()
   const isVi = i18n.language === 'vi'
 
+  const actor = useAuthStore(state => state.user || state.profile)
+  const ownsClaim = item.review?.status === 'CLAIMED' && item.review.claimed_by === actor?.user_id
+  const claim = useMutation({ mutationFn: (release: boolean) => practiceReviewService.claim(item.skill, item.id, release, item.revision),
+    onSuccess: onDecisionSuccess, onError: (error: Error) => toast.error(error.message) })
   const manual = item.record_type === 'GRADING_REQUEST'
-  const [decision, setDecision] = useState<'KEEP' | 'ADJUST'>(manual ? 'ADJUST' : 'KEEP')
-  const [teacherDraft, setTeacherDraft] = useState(emptyTeacherDraft)
+  const [decision, setDecision] = useState<'KEEP' | 'ADJUST'>(item.teacher_rubric ? 'ADJUST' : manual ? 'ADJUST' : 'KEEP')
+  const [teacherDraft, setTeacherDraft] = useState(() => teacherDraftFromAi(item.teacher_rubric, item.ai_evaluation, item.review?.teacher_grading as unknown as Record<string, unknown> | undefined))
   const preview = useTeacherGrade(item.teacher_rubric, teacherDraft, item.task_snapshot || {}, item.content || '')
   const teacherGrade = preview.pending ? null : preview.grade
   const [score, setScore] = useState(
     String(item.grading_standard === 'TOEIC' ? item.raw_score ?? 0 : item.overall_score ?? 0)
   )
-  const [feedback, setFeedback] = useState('')
+  const [feedback, setFeedback] = useState(() => { const notes = (item.review?.teacher_grading as unknown as Record<string, unknown> | undefined)?.teacher_notes; return typeof notes === 'string' ? notes : '' })
+  const finalFeedback = decision === 'ADJUST' ? composeTeacherFeedback(item.teacher_rubric, teacherDraft, feedback) : feedback.trim()
   const [audioUnavailable, setAudioUnavailable] = useState(false)
 
   const mutation = useMutation({
@@ -240,8 +251,8 @@ function PracticeReviewContent({
       practiceReviewService.decide(item.skill, item.id, {
         expected_revision: item.revision,
         decision,
-        ...(decision === 'ADJUST' ? teacherGrade ? { teacher_grading: teacherGrade.input, score: teacherGrade.raw } : { score: Number(score) } : {}),
-        feedback: feedback.trim(),
+        ...(decision === 'ADJUST' ? teacherGrade ? { teacher_grading: { ...teacherGrade.input, teacher_notes: feedback }, score: teacherGrade.raw } : { score: Number(score) } : {}),
+        feedback: finalFeedback,
       }),
     onSuccess: () => {
       toast.success(isVi ? 'Đã lưu đánh giá và thông báo cho học viên' : 'Evaluation saved and learner notified')
@@ -259,8 +270,9 @@ function PracticeReviewContent({
   const max = item.grading_standard === 'TOEIC' ? item.max_score || 5 : 100
 
   const valid =
-    feedback.trim().length >= 10 &&
-    feedback.trim().length <= 5000 &&
+    ownsClaim &&
+    finalFeedback.length >= 10 &&
+    finalFeedback.length <= 5000 &&
     (skill !== 'WRITING' || Boolean(item.content?.trim())) &&
     (!manual || item.status === 'FAILED') &&
     (decision === 'KEEP' ? item.overall_score != null : item.teacher_rubric ? Boolean(teacherGrade) : !manual &&
@@ -272,6 +284,12 @@ function PracticeReviewContent({
 
   return (
     <div className="space-y-6">
+      <section className="rounded-xl border border-indigo-200 p-4 text-sm space-y-3">
+        <p>{item.review?.status === 'CLAIMED' ? `Đang được ${item.review.claimed_name || item.review.claimed_by} xử lý. Đóng trang vẫn giữ quyền nhận chấm.` : item.review?.status === 'RESOLVED' ? 'Lượt xử lý đã hoàn tất. Bạn đang xem kết quả và lịch sử.' : item.review?.status === 'REQUESTED' ? 'Yêu cầu đang chờ giáo viên nhận chấm.' : 'Bài chưa có yêu cầu hỗ trợ hoặc phúc khảo; điểm AI vẫn được dùng để luyện tập.'}</p>
+        {item.review?.status === 'REQUESTED' && <Button type="primary" loading={claim.isPending} onClick={() => claim.mutate(false)}>Nhận chấm</Button>}
+        {item.review?.status === 'CLAIMED' && (ownsClaim || actor?.role === 'ADMIN') && <Button loading={claim.isPending} onClick={() => claim.mutate(true)}>Trả về hàng đợi</Button>}
+      </section>
+      <GradingComparison aiScore={item.ai_score} teacherScore={teacherGrade?.overall ?? (item.review?.status === 'RESOLVED' || decision === 'KEEP' ? item.overall_score : null)} />
       <WritingTaskAssessmentSummary evaluation={item.ai_evaluation} title={isVi ? 'Đánh giá AI ban đầu' : 'Initial AI Evaluation'} />
       <WritingTaskAssessmentSummary evaluation={item.review?.teacher_grading as unknown as Record<string, unknown>} title={isVi ? 'Đánh giá giáo viên hiện tại' : 'Current Teacher Grading'} />
       {manual && (
@@ -620,6 +638,7 @@ function PracticeReviewContent({
               </div>
 
               {decision === 'ADJUST' && item.teacher_rubric && <TeacherRubricEditor rubric={item.teacher_rubric} value={teacherDraft} onChange={setTeacherDraft} calculated={preview.grade} pending={preview.pending} error={preview.error} />}
+              {decision === 'ADJUST' && finalFeedback && <section aria-label="Nhận xét sẽ lưu" className="rounded-lg bg-slate-50 p-3 text-sm dark:bg-slate-800"><p className="font-medium">Nhận xét sẽ lưu</p><p className="whitespace-pre-wrap">{finalFeedback}</p><p className="mt-2 text-xs text-slate-500">Ô bên dưới dùng để thêm ghi chú riêng, có thể để trống khi nhận xét đã đủ.</p></section>}
               {decision === 'ADJUST' && !item.teacher_rubric && <p className="text-sm text-amber-700">{isVi ? `Không có đủ rubric/đề gốc đã lưu. ${manual ? 'Chưa thể chấm thủ công; cần khôi phục dữ liệu gốc.' : 'Bài cũ chỉ hỗ trợ điều chỉnh điểm tổng và phải ghi rõ căn cứ.'}` : 'Insufficient rubric/prompt snapshot saved.'}</p>}
               {decision === 'ADJUST' && !item.teacher_rubric && !manual && (
                 <div>
@@ -642,10 +661,10 @@ function PracticeReviewContent({
               <div>
                 <div className="flex items-center justify-between mb-1.5">
                   <label className="font-semibold text-slate-700 dark:text-slate-300">
-                    {isVi ? 'Nhận xét & Phản hồi cho học viên' : 'Feedback for Learner'}
+                    {decision === 'ADJUST' && item.teacher_rubric ? (isVi ? 'Ghi chú thêm (không bắt buộc khi đã chọn nhận xét)' : 'Additional notes (optional with selected feedback)') : (isVi ? 'Nhận xét & Phản hồi cho học viên' : 'Feedback for Learner')}
                   </label>
-                  <span className={`text-[11px] ${feedback.trim().length < 10 ? 'text-amber-500' : 'text-slate-400'}`}>
-                    {feedback.trim().length}/5000 ({isVi ? 'tối thiểu 10 ký tự' : 'min 10 chars'})
+                  <span className={`text-[11px] ${finalFeedback.length < 10 ? 'text-amber-500' : 'text-slate-400'}`}>
+                    {finalFeedback.length}/5000 ({isVi ? 'tối thiểu 10 ký tự' : 'min 10 chars'})
                   </span>
                 </div>
                 <textarea

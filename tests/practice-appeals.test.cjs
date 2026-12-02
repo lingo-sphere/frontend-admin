@@ -39,6 +39,7 @@ async function fixture(skill) {
       const req = route.request(), path = new URL(req.url()).pathname;
       if (!['xhr', 'fetch'].includes(req.resourceType()) || path.includes('/_next/') || req.headers().rsc || path.startsWith('/src/') || path.startsWith('/node_modules/') || path.startsWith('/@')) return route.continue();
       const respond = data => route.fulfill({ contentType: 'application/json', body: JSON.stringify({ data }) });
+      if (path.includes('/practice/grading-jobs/')) return respond([]);
       if (path.endsWith('/auth/me')) return respond(user);
       if (path.endsWith('/users/profile')) return respond(admin ? user : { profile: user });
       if (path.endsWith('/ai/quota')) return respond({ is_premium: false, chat: { remaining: 5, limit: 5, used: 0 } });
@@ -54,8 +55,14 @@ async function fixture(skill) {
         return respond(row());
       }
       if (path.includes(`/admin/submissions/${skill}`)) {
+        if (path.endsWith('/claim')) {
+          const body = req.postDataJSON();
+          assert.equal(body.release, false); assert.equal(state.review?.status, 'REQUESTED');
+          state.review = { ...state.review, status: 'CLAIMED', claimed_by: user.user_id, claimed_name: 'Practice Teacher' };
+          state.revision++; return respond(row());
+        }
         if (path.endsWith('/review')) {
-          const body = req.postDataJSON(); assert.equal(body.expected_revision, state.revision);
+          const body = req.postDataJSON(); assert.equal(body.expected_revision, state.revision); assert.equal(state.review?.status, 'CLAIMED'); assert.equal(state.review.claimed_by, user.user_id);
           assert.equal(body.score, 0); state.score = 0; state.decisions++; state.revision++;
           state.review = { ...state.review, status: 'RESOLVED', feedback: body.feedback, reviewer_name: 'Practice Teacher', reviewed_at: new Date().toISOString() };
           return respond(row());
@@ -95,13 +102,15 @@ for (const skill of ['SPEAKING', 'WRITING']) test(`${skill}: learner appeal surv
     const adminContext = await f.context(true), admin = await adminContext.newPage();
     admin.on('pageerror', error => errors.push(error.message));
     await admin.goto(`${adminUrl}/submissions/practice/${skill.toLowerCase()}`);
-    await admin.getByRole('button', { name: 'Xem & chấm bài' }).waitFor();
+    await admin.getByRole('button', { name: 'Xem và chấm bài' }).waitFor();
     assert.equal(await admin.getByRole('combobox', { name: /khóa học/i }).count(), 0);
-    await admin.getByRole('button', { name: 'Xem & chấm bài' }).click();
+    await admin.getByRole('button', { name: 'Xem và chấm bài' }).click();
+    await admin.getByRole('button', { name: 'Nhận chấm', exact: true }).click();
+    await admin.getByRole('button', { name: 'Trả về hàng đợi', exact: true }).waitFor();
     await admin.getByRole('combobox', { name: 'Quyết định phúc khảo' }).selectOption('ADJUST');
     await admin.getByRole('spinbutton', { name: 'Điểm sau phúc khảo' }).fill('0');
     await admin.getByRole('textbox', { name: 'Nhận xét phúc khảo' }).fill('Bài trả lời chưa đúng trọng tâm yêu cầu của đề.');
-    await admin.getByRole('button', { name: 'Lưu quyết định', exact: true }).click();
+    await admin.getByRole('button', { name: 'Lưu quyết định chấm điểm', exact: true }).click();
     await admin.getByText('Đã lưu đánh giá và thông báo cho học viên', { exact: true }).waitFor();
     await page.reload();
     await page.getByText('Giáo viên đã kiểm tra bài', { exact: true }).waitFor();
@@ -115,18 +124,22 @@ for (const skill of ['SPEAKING', 'WRITING']) test(`${skill}: learner appeal surv
 for (const skill of ['SPEAKING', 'WRITING']) test(`${skill}: shared admin table preserves reviewing and saving an actual zero score`, { timeout: 90000, skip: !adminUrl }, async () => {
   const f = await fixture(skill);
   try {
+    f.state.review = { status: 'REQUESTED', requested_at: new Date().toISOString(), reason: 'Please review the score.' }; f.state.revision = 1;
     const context = await f.context(true), page = await context.newPage();
     const errors = []; page.on('pageerror', error => errors.push(error.message));
     await page.goto(`${adminUrl}/submissions/practice/${skill.toLowerCase()}`);
-    await page.getByRole('button', { name: 'Xem & chấm bài', exact: true }).waitFor();
+    await page.getByRole('button', { name: 'Xem và chấm bài', exact: true }).waitFor();
     await page.getByRole('cell', { name: 'learner@example.test', exact: true }).waitFor();
-    await page.getByRole('button', { name: 'Xem & chấm bài', exact: true }).click();
-    const dialog = page.getByRole('dialog');
+    await page.getByRole('button', { name: 'Xem và chấm bài', exact: true }).click();
+    await page.getByRole('button', { name: 'Nhận chấm', exact: true }).click();
+    await page.getByRole('button', { name: 'Trả về hàng đợi', exact: true }).waitFor();
+    const dialog = page;
     await dialog.getByRole('combobox', { name: 'Quyết định phúc khảo' }).selectOption('ADJUST');
     await dialog.getByRole('spinbutton', { name: 'Điểm sau phúc khảo' }).fill('0');
     await dialog.getByRole('textbox', { name: 'Nhận xét phúc khảo' }).fill('Bài trả lời chưa đúng trọng tâm yêu cầu của đề.');
-    await dialog.getByRole('button', { name: 'Lưu quyết định', exact: true }).click();
-    await dialog.waitFor({ state: 'hidden' });
+    await dialog.getByRole('button', { name: 'Lưu quyết định chấm điểm', exact: true }).click();
+    await page.getByText('Đã lưu đánh giá và thông báo cho học viên', { exact: true }).waitFor();
+    await page.getByRole('button', { name: 'Quay lại danh sách', exact: true }).click();
     await page.getByRole('cell', { name: '0/100', exact: true }).waitFor();
     await page.reload();
     await page.getByRole('cell', { name: '0/100', exact: true }).waitFor();
