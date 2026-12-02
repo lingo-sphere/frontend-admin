@@ -219,6 +219,7 @@ export function PracticeSubmissionsTable({ skill, onOpenReview }: {
             </Tooltip>
           )
         }
+        if (item.review?.status === 'CLAIMED') return <span className="text-xs text-indigo-700">Đang chấm: {item.review.claimed_name || item.review.claimed_by}</span>
         if (item.review?.status === 'REQUESTED') {
           return (
             <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-400 border border-amber-200 dark:border-amber-800 whitespace-nowrap">

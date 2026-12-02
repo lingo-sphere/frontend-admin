@@ -57,7 +57,7 @@ export function navItemToPath(navItem: string): string {
   }
   if (navItem.startsWith('course-submissions:')) {
     const id = navItem.split(':')[1]
-    return `/submissions?courseId=${encodeURIComponent(id)}`
+    return `/submissions/courses?courseId=${encodeURIComponent(id)}`
   }
   if (navItem.startsWith('course-edit:') || navItem.startsWith('course-form:')) {
     const id = navItem.split(':')[1]

@@ -4,7 +4,8 @@ import type { TeacherRubric, TeacherGrading } from '@/features/submissions/helpe
 
 export type PracticeSkill = "SPEAKING" | "WRITING";
 export interface PracticeReview {
-  status: "REQUESTED" | "RESOLVED";
+  status: "REQUESTED" | "CLAIMED" | "RESOLVED";
+  claimed_by?: string; claimed_name?: string; claimed_at?: string;
   reason?: string;
   requested_at?: string;
   reviewer_id?: string;
@@ -70,6 +71,7 @@ export interface PracticeSubmissionList {
   limit: number;
 }
 export const practiceReviewService = {
+  claim: (skill: PracticeSkill, id: string, release = false, expected_revision?: number) => api.post<PracticeSubmission>(`/practice/admin/submissions/${skill}/${id}/claim`, { release, expected_revision }),
   list: (skill: PracticeSkill, params: Record<string, unknown>) =>
     api.get<PracticeSubmissionList>(
       `/practice/admin/submissions/${skill}`,

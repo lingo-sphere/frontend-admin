@@ -1,9 +1,13 @@
+import { GradingComparison } from '@/features/submissions/components/grading.comparison';
+import { teacherDraftFromAi } from '@/features/submissions/helpers/teacher.ai.draft';
+import { composeTeacherFeedback } from '@/features/submissions/helpers/teacher.quick.feedback';
+import { useAuthStore } from '@/features/auth/store/auth.store';
 // Dialog chấm điểm và viết nhận xét phúc khảo bài nộp của học viên.
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { WritingTaskAssessmentSummary } from '@/features/submissions/components/writing.task.assessment';
 import { useTeacherGrade } from '@/features/submissions/hooks/use.teacher.grade';
 import { TeacherRubricEditor } from "@/features/submissions/components/teacher.rubric.editor";
-import { emptyTeacherDraft, type TeacherRubric, type TeacherGrading } from "@/features/submissions/helpers/teacher.grading";
+import { type TeacherRubric, type TeacherGrading } from "@/features/submissions/helpers/teacher.grading";
 import {
   X,
   Volume2,
@@ -31,7 +35,7 @@ interface CourseSubmissionReviewDialogProps {
   onScoreChange: (score: number) => void;
   onFeedbackChange: (feedback: string) => void;
   onClose: () => void;
-  onSaveReview: (overrideScore?: number, teacherGrading?: TeacherGrading, keepAi?: boolean) => void;
+  onSaveReview: (overrideScore?: number, teacherGrading?: TeacherGrading, keepAi?: boolean, feedbackOverride?: string) => void;
 }
 
 export function CourseSubmissionReviewDialog({
@@ -44,24 +48,42 @@ export function CourseSubmissionReviewDialog({
   onClose,
   onSaveReview,
 }: CourseSubmissionReviewDialogProps) {
+  const userId = useAuthStore(state => state.user?.user_id || state.profile?.user_id);
+  const ownerId = String(submission.teacher_claimed_by || (submission.status === 'TEACHER_REVIEWED' ? submission.teacher_id : '') || '');
+  const ownedByAnother = Boolean(ownerId && ownerId !== userId);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const previous = document.activeElement as HTMLElement | null;
+    dialogRef.current?.focus();
+    return () => previous?.focus();
+  }, []);
   const [audioError, setAudioError] = useState(false);
   const isSpeaking = submission.skill === "SPEAKING";
   const rubric = submission.teacher_rubric as TeacherRubric | undefined;
-  const [draft, setDraft] = useState(emptyTeacherDraft);
+  const [draft, setDraft] = useState(() => teacherDraftFromAi(rubric, submission.ai_evaluation as Record<string, unknown> | undefined, submission.teacher_grading as Record<string, unknown> | undefined));
   const preview = useTeacherGrade(rubric, draft, (submission.task_snapshot || {}) as Record<string, unknown>, submission.essay_text || '');
   const grade = preview.pending ? null : preview.grade;
-  const manual = submission.status === 'GRADING_FAILED';
+  const manual = ['GRADING_FAILED', 'REVIEW_REQUIRED', 'TEACHER_GRADING'].includes(submission.status);
   const hasEvidence = isSpeaking ? Boolean(submission.audio_url) && !audioError : Boolean(submission.essay_text?.trim());
-  const canReview = hasEvidence && ['AI_GRADED', 'TEACHER_REVIEWED', 'GRADING_FAILED'].includes(submission.status);
+  const canReview = !ownedByAnother && (!submission.session_id || !['GRADING_FAILED', 'REVIEW_REQUIRED'].includes(submission.status)) && hasEvidence && ['AI_GRADED', 'TEACHER_REVIEWED', 'GRADING_FAILED', 'REVIEW_REQUIRED', 'TEACHER_GRADING'].includes(submission.status);
   const originalEvaluation = submission.ai_evaluation as { raw_score?: number } | undefined;
   const aiLabel = submission.ai_score == null ? 'Chưa có điểm' : rubric?.standard === 'TOEIC' && typeof originalEvaluation?.raw_score === 'number' ? `${originalEvaluation.raw_score}/${rubric.max_score}` : `${submission.ai_score}/100${rubric?.standard === 'TOEIC' ? ' (tỷ lệ nội bộ)' : ''}`;
   const savedGrade = submission.teacher_grading as { raw_score: number; max_score: number; rubric_snapshot: TeacherRubric; criteria_scores: Record<string, number | null> } | undefined;
   const history = Array.isArray(submission.review_history) ? submission.review_history as Array<Record<string, unknown>> : [];
-  const canSave = canReview && (rubric ? Boolean(grade) && editFeedback.trim().length >= 10 : !manual);
+  const finalFeedback = composeTeacherFeedback(rubric, draft, editFeedback);
+  const canSave = canReview && (rubric ? Boolean(grade) && finalFeedback.length >= 10 && finalFeedback.length <= 5000 : !manual);
 
   return (
     <div className="fixed inset-0 z-60 flex items-center justify-center bg-black/30 dark:bg-black/45 backdrop-blur-[2px] p-4 animate-in fade-in duration-150">
-      <div className="w-full max-w-2xl rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 shadow-2xl p-6 space-y-5 ring-1 ring-black/5 dark:ring-white/10 max-h-[90vh] overflow-y-auto animate-in zoom-in-95 duration-150">
+      <div ref={dialogRef} role="dialog" aria-modal="true" aria-label="Chấm bài kiểm tra khóa học" tabIndex={-1}
+        onKeyDown={event => {
+          if (event.key === 'Escape' && !isSubmitting) onClose();
+          if (event.key !== 'Tab') return;
+          const controls = Array.from(dialogRef.current?.querySelectorAll<HTMLElement>('button:not(:disabled), textarea, input, select, audio[controls], [tabindex="0"]') || []).filter(el => el.getClientRects().length);
+          const first = controls[0], last = controls[controls.length - 1];
+          if (event.shiftKey && (document.activeElement === first || document.activeElement === dialogRef.current)) { event.preventDefault(); last?.focus(); }
+          else if (!event.shiftKey && (document.activeElement === last || document.activeElement === dialogRef.current)) { event.preventDefault(); first?.focus(); }
+        }} className="w-full max-w-2xl rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 shadow-2xl p-6 space-y-5 ring-1 ring-black/5 dark:ring-white/10 max-h-[90vh] overflow-y-auto animate-in zoom-in-95 duration-150">
         <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
           <div className="flex items-center gap-2.5">
             <div className="w-9 h-9 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
@@ -84,14 +106,24 @@ export function CourseSubmissionReviewDialog({
           <button
             type="button"
             onClick={onClose}
+            disabled={isSubmitting}
+            aria-label="Đóng phiếu chấm"
             className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
+        {!!submission.task_snapshot && <section className="rounded-xl border border-slate-200 p-3 text-sm space-y-2"><h4 className="font-semibold">Đề bài gốc</h4>{Boolean((submission.task_snapshot as Record<string, unknown>).prompt_file_url) && <a className="block text-indigo-600 underline" href={resolveMediaUrl(String((submission.task_snapshot as Record<string, unknown>).prompt_file_url))} target="_blank" rel="noopener noreferrer">Mở hình ảnh / tư liệu đề bài</a>}<p className="whitespace-pre-wrap">{String((submission.task_snapshot as Record<string, unknown>).task_prompt || '')}</p>{['instruction', 'source_text', 'reference_text', 'task_requirements'].map(key => {
+          const value = (submission.task_snapshot as Record<string, unknown>)[key];
+          return value ? <p key={key} className="whitespace-pre-wrap">{Array.isArray(value) ? value.map(item => typeof item === 'object' ? JSON.stringify(item) : String(item)).join('\n') : String(value)}</p> : null;
+        })}</section>}
+        {!!submission.late_ai_evaluation && <details className="rounded-xl border border-amber-200 p-3 text-sm"><summary>Kết quả AI về muộn — chỉ tham khảo</summary><p>Giáo viên quyết định điểm chính thức từ bài làm và rubric.</p><p>Điểm AI tham khảo: {String((submission.late_ai_evaluation as Record<string, unknown>).overall_score ?? '—')}/100</p><p className="whitespace-pre-wrap">{String((submission.late_ai_evaluation as Record<string, unknown>).detailed_feedback || '')}</p><WritingTaskAssessmentSummary evaluation={submission.late_ai_evaluation as Record<string, unknown>} title="Nhận xét AI về muộn" /></details>}
         <WritingTaskAssessmentSummary evaluation={submission.ai_evaluation as Record<string, unknown> | undefined} title="Đánh giá AI ban đầu" />
+        <GradingComparison aiScore={submission.ai_score} teacherScore={grade?.overall ?? submission.teacher_score} />
         <WritingTaskAssessmentSummary evaluation={submission.teacher_grading as Record<string, unknown> | undefined} title="Đánh giá giáo viên đã lưu" />
+        {submission.status === 'TEACHER_GRADING' && <p className="text-sm text-slate-500">Bạn đã nhận chấm bài này. Đóng phiếu vẫn giữ bài trong danh sách bạn đang chấm; chọn “Trả về hàng đợi” khi cần chuyển cho giáo viên khác.</p>}
+        {ownedByAnother && <p role="status" className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">Bài thuộc quyền chấm của giáo viên {String(submission.teacher_claimed_name || submission.teacher_name || ownerId)}. Bạn chỉ được xem, không thể lưu điểm.</p>}
         {manual && <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">AI chưa chấm được bài này. Nhập đủ phiếu chấm và nhận xét để ghi điểm giáo viên; điểm AI vẫn được giữ là chưa có.</p>}
         <div className="space-y-3">
           <span className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider flex items-center gap-1.5">
@@ -244,6 +276,7 @@ export function CourseSubmissionReviewDialog({
 
           <div className="p-4 rounded-2xl bg-indigo-50/40 dark:bg-indigo-950/20 border border-indigo-200/70 dark:border-indigo-900/40 space-y-3.5">
             {rubric && <TeacherRubricEditor rubric={rubric} value={draft} onChange={setDraft} calculated={preview.grade} pending={preview.pending} error={preview.error} />}
+            {rubric && finalFeedback && <section aria-label="Nhận xét sẽ lưu" className="rounded-lg bg-slate-50 p-3 text-sm dark:bg-slate-800"><p className="font-medium">Nhận xét sẽ lưu</p><p className="whitespace-pre-wrap">{finalFeedback}</p><p className="mt-2 text-xs text-slate-500">Có thể thêm ghi chú riêng ở ô nhận xét bên dưới.</p></section>}
             {!rubric && <p className="text-sm text-amber-700">Thiếu rubric/đề gốc. Bài cũ chỉ hỗ trợ điều chỉnh điểm tổng; bài AI lỗi chưa thể chấm thủ công.</p>}
             {!rubric && !manual && <div>
               <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
@@ -279,15 +312,18 @@ export function CourseSubmissionReviewDialog({
 
             <div>
               <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                Lời phê & Nhận xét của Giáo Viên gửi cho học viên:
+                {rubric ? 'Ghi chú thêm cho học viên (không bắt buộc khi đã chọn nhận xét)' : 'Nhận xét của giáo viên gửi cho học viên'}
               </label>
               <textarea
                 rows={3}
+                aria-label="Nhận xét của giáo viên"
+                maxLength={5000}
                 value={editFeedback}
                 onChange={(e) => onFeedbackChange(e.target.value)}
-                placeholder="Nhập nhận xét chi tiết: khen ngợi điểm mạnh, chỉ rõ lỗi ngữ pháp/phát âm cụ thể và hướng dẫn bài tập rèn luyện thêm..."
+                placeholder="Bổ sung ví dụ sửa lỗi, điểm mạnh hoặc hướng luyện tập..."
                 className="w-full px-3.5 py-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-800 dark:text-slate-200 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 resize-none leading-relaxed shadow-2xs"
               />
+              {finalFeedback.length > 5000 && <p role="alert" className="mt-1 text-xs text-red-600">Tổng nhận xét vượt 5000 ký tự. Hãy rút gọn ghi chú hoặc bỏ bớt nhận định.</p>}
             </div>
           </div>
         </div>
@@ -302,7 +338,7 @@ export function CourseSubmissionReviewDialog({
         <div className="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-slate-800">
           <button
             type="button"
-            onClick={() => { if (canReview && submission.ai_score != null) onSaveReview(submission.ai_score, undefined, true); }}
+            onClick={() => { if (canReview && submission.ai_score != null) onSaveReview(submission.ai_score, grade ? { ...grade.input, teacher_notes: editFeedback } : undefined, true, finalFeedback || editFeedback); }}
             disabled={isSubmitting || !canReview || submission.ai_score == null}
             className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-purple-300 bg-purple-50 text-purple-700 hover:bg-purple-100 text-xs font-bold transition-colors cursor-pointer"
           >
@@ -316,11 +352,11 @@ export function CourseSubmissionReviewDialog({
               onClick={onClose}
               className="px-3 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800 transition-colors cursor-pointer"
             >
-              Hủy
+              {submission.status === 'TEACHER_GRADING' ? 'Đóng phiếu' : 'Hủy'}
             </button>
             <button
               type="button"
-              onClick={() => onSaveReview(grade?.overall, grade?.input)}
+              onClick={() => onSaveReview(grade?.overall, grade ? { ...grade.input, teacher_notes: editFeedback } : undefined, false, finalFeedback)}
               disabled={isSubmitting || !canSave}
               className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shadow-md transition-all cursor-pointer disabled:opacity-50"
             >

@@ -164,7 +164,7 @@ export function CoursesPage() {
       canDelete: can('DELETE', '/courses/:id'),
       onEdit: handleEditCourse,
       onDelete: handleDeleteCourse,
-      onViewSubmissions: (course) => navigate(`/submissions?courseId=${encodeURIComponent(course.id)}`),
+      onViewSubmissions: (course) => navigate(`/submissions/courses?courseId=${encodeURIComponent(course.id)}`),
       onViewStudentScores: (course) => navigate(`/courses/${course.id}/scores`),
     })
   }, [isVi, can, navigate])
@@ -194,7 +194,7 @@ export function CoursesPage() {
             canDelete={can('DELETE', '/courses/:id')}
             onEdit={handleEditCourse}
             onDelete={handleDeleteCourse}
-            onViewSubmissions={(c) => navigate(`/submissions?courseId=${encodeURIComponent(c.id)}`)}
+            onViewSubmissions={(c) => navigate(`/submissions/courses?courseId=${encodeURIComponent(c.id)}`)}
             onViewScores={(c) => navigate(`/courses/${c.id}/scores`)}
           />
         )}

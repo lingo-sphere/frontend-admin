@@ -38,6 +38,12 @@ export type {
 }
 
 export const progressService = {
+  gradingQueue(courseId: string): Promise<SkillSubmissionItem[]> {
+    return api.get(`/progress/teacher/courses/${encodeURIComponent(courseId)}/grading-queue`, undefined, SkillSubmissionListSchema)
+  },
+  claimSubmission(id: string, release = false, expectedRevision?: number): Promise<SkillSubmissionItem> {
+    return api.post(`/progress/teacher/submissions/${encodeURIComponent(id)}/claim`, { release, expected_revision: expectedRevision }, SkillSubmissionItemSchema)
+  },
   getCourseTestSessions(courseId: string): Promise<CourseTestSession[]> {
     return api.get(`/progress/teacher/courses/${courseId}/test-sessions`, undefined, CourseTestSessionListSchema)
   },
@@ -118,7 +124,7 @@ export const progressService = {
 
   async reviewSubmission(
     submissionId: string,
-    data: { teacher_score: number; teacher_feedback?: string; expected_revision?: number; teacher_grading?: TeacherGrading; decision?: 'KEEP_AI' | 'ADJUST' }
+    data: { teacher_score: number; teacher_feedback?: string; expected_revision: number; teacher_grading?: TeacherGrading; decision?: 'KEEP_AI' | 'ADJUST' }
   ): Promise<SkillSubmissionItem> {
     return api.post<SkillSubmissionItem>(
       `/progress/teacher/submissions/${submissionId}/review`,
