@@ -1,9 +1,10 @@
 // Trang quản trị các bộ thẻ từ vựng công khai trong giao diện Admin.
 import { useState, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Search, Plus, RotateCcw, Layers3 } from 'lucide-react'
+import { Search, Plus, RotateCcw, Layers3, Layers, Globe } from 'lucide-react'
 import { useReloadAnimation } from '@/hooks/use.reload.animation'
 import { toast } from '@/store/toast.store'
+import { AdminTabs } from '@/components/admin.tabs'
 import type { FlashcardDeck } from '@/features/vocabulary/data/vocabulary.data'
 import { PublicDeckCard } from '@/features/vocabulary/components/public.deck.card'
 import { CreatePublicDeckModal } from '@/features/vocabulary/components/create.public.deck.modal'
@@ -27,6 +28,7 @@ export function PublicDecksPage() {
   const { mutateAsync: createDeckMutate } = useCreatePublicDeckMutation()
   const deleteDeckMutation = useDeleteDeckMutation()
 
+  const [activeTab, setActiveTab] = useState<'system' | 'user'>('system')
   const [searchQuery, setSearchQuery] = useState('')
   const [currentPage, setCurrentPage] = useState(1)
   const [pageSize, setPageSize] = useState(9)
@@ -81,13 +83,23 @@ export function PublicDecksPage() {
     }
   }
 
+  const systemDecks = useMemo(
+    () => decks.filter((d: FlashcardDeck) => (d.creator_type || 'SYSTEM').toUpperCase() === 'SYSTEM'),
+    [decks]
+  )
+  const userPublicDecks = useMemo(
+    () => decks.filter((d: FlashcardDeck) => (d.creator_type || 'SYSTEM').toUpperCase() !== 'SYSTEM'),
+    [decks]
+  )
+
   const filteredDecks = useMemo(() => {
-    return decks.filter(
+    const baseDecks = activeTab === 'system' ? systemDecks : userPublicDecks
+    return baseDecks.filter(
       (d: FlashcardDeck) =>
         (d.title || d.name || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
         (d.description && d.description.toLowerCase().includes(searchQuery.toLowerCase()))
     )
-  }, [decks, searchQuery])
+  }, [activeTab, systemDecks, userPublicDecks, searchQuery])
 
   const totalPages = Math.ceil(filteredDecks.length / pageSize) || 1
 
@@ -129,6 +141,28 @@ export function PublicDecksPage() {
           </button>
         </div>
       </div>
+
+      <AdminTabs
+        activeKey={activeTab}
+        onChange={(k) => {
+          setActiveTab(k as 'system' | 'user')
+          setCurrentPage(1)
+        }}
+        items={[
+          {
+            key: 'system',
+            label: isVi ? 'Bộ thẻ của hệ thống' : 'System Decks',
+            count: systemDecks.length,
+            icon: Layers,
+          },
+          {
+            key: 'user',
+            label: isVi ? 'Bộ thẻ của user public' : 'User Public Decks',
+            count: userPublicDecks.length,
+            icon: Globe,
+          },
+        ]}
+      />
 
       <div className="relative max-w-md">
         <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />

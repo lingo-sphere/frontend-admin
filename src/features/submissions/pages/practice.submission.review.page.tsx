@@ -9,7 +9,6 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Button, Image, Spin } from 'antd'
 import {
   ChevronLeft,
-  RotateCcw,
   Sparkles,
   AlertCircle,
   FileText,
@@ -144,38 +143,24 @@ export function PracticeSubmissionReviewPage({
 
   return (
     <div className="space-y-6 animate-in fade-in duration-200">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <button
-            type="button"
-            onClick={() => navigate(`/submissions/practice/${skill.toLowerCase()}`)}
-            className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/80 transition-colors shadow-2xs cursor-pointer"
-          >
-            <ChevronLeft className="w-4 h-4" />
-            <span>{isVi ? 'Quay lại danh sách' : 'Back to list'}</span>
-          </button>
-          <div className="h-5 w-px bg-slate-200 dark:bg-slate-800" />
-          <div>
-            <h1 className="text-lg font-bold text-slate-900 dark:text-white">
-              {isVi ? 'Chi tiết bài nộp & Chấm điểm — Luyện tập ' : 'Submission Details & Grading — Practice '}{skill === 'SPEAKING' ? 'Speaking' : 'Writing'}
-            </h1>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              {item ? (item.title || `${isVi ? 'Bài luyện tập' : 'Practice exercise'} ${item.skill}`) : (isVi ? 'Đang tải thông tin bài nộp…' : 'Loading submission…')}
-            </p>
-          </div>
+      <header className="space-y-3">
+        <button
+          type="button"
+          onClick={() => navigate(`/submissions/practice/${skill.toLowerCase()}`)}
+          className="inline-flex min-h-10 items-center gap-1.5 rounded-lg py-2 pr-2 text-sm font-medium text-slate-500 transition-colors hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-indigo-500 dark:text-slate-400 dark:hover:text-white cursor-pointer"
+        >
+          <ChevronLeft className="w-4 h-4" />
+          <span>{isVi ? 'Quay lại danh sách' : 'Back to list'}</span>
+        </button>
+        <div className="min-w-0 space-y-1">
+          <h1 className="text-lg font-bold leading-snug text-slate-900 dark:text-white sm:text-xl">
+            {isVi ? 'Chi tiết bài nộp & Chấm điểm — Luyện tập ' : 'Submission Details & Grading — Practice '}{skill === 'SPEAKING' ? 'Speaking' : 'Writing'}
+          </h1>
+          <p className="break-words text-sm leading-relaxed text-slate-500 dark:text-slate-400">
+            {item ? (item.title || `${isVi ? 'Bài luyện tập' : 'Practice exercise'} ${item.skill}`) : (isVi ? 'Đang tải thông tin bài nộp…' : 'Loading submission…')}
+          </p>
         </div>
-
-        <div className="flex items-center gap-2 self-start sm:self-auto">
-          <Button
-            size="small"
-            icon={<RotateCcw className="w-3.5 h-3.5" />}
-            onClick={() => { void refetch() }}
-            className="rounded-xl text-xs font-semibold"
-          >
-            {isVi ? 'Tải lại' : 'Reload'}
-          </Button>
-        </div>
-      </div>
+      </header>
 
       {isLoading && (
         <div className="flex flex-col items-center justify-center p-12 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800">
@@ -615,33 +600,72 @@ function PracticeReviewContent({
             </div>
           </div>
 
-          <div className="rounded-2xl border border-indigo-200 dark:border-indigo-900 bg-white dark:bg-slate-900 p-5 space-y-4 shadow-sm">
-            <div className="flex items-center gap-2 text-indigo-700 dark:text-indigo-400 font-bold text-sm border-b border-slate-100 dark:border-slate-800/80 pb-3">
-              <Award className="w-4 h-4 text-indigo-600" />
-              <span>{isVi ? 'Quyết định của giáo viên' : 'Teacher Evaluation Decision'}</span>
-            </div>
-
-            <div className="space-y-4 text-xs">
-              <div>
-                <label className="font-semibold text-slate-700 dark:text-slate-300 block mb-1.5">
-                  {isVi ? 'Quyết định điểm số' : 'Score Decision'}
-                </label>
-                <select
-                  aria-label={isVi ? 'Quyết định phúc khảo' : 'Grading decision'}
-                  value={decision}
-                  onChange={(event) => setDecision(event.target.value as 'KEEP' | 'ADJUST')}
-                  className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 p-2.5 text-slate-900 dark:text-white font-medium focus:outline-hidden focus:ring-2 focus:ring-indigo-500/20"
-                >
-                  {!manual && <option value="KEEP">{isVi ? 'Giữ nguyên điểm số hiện tại' : 'Keep current score'}</option>}
-                  <option value="ADJUST">{isVi ? 'Điều chỉnh sang điểm mới' : 'Adjust to new score'}</option>
-                </select>
+          {Array.isArray(item.review_history) && item.review_history.length > 0 && (
+            <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-3 shadow-2xs">
+              <div className="flex items-center gap-2 text-slate-900 dark:text-white font-bold text-sm border-b border-slate-100 dark:border-slate-800/80 pb-3">
+                <History className="w-4 h-4 text-slate-500" />
+                <span>{isVi ? 'Lịch sử đánh giá' : 'Evaluation History'} ({item.review_history.length})</span>
               </div>
+              <div className="space-y-2.5">
+                {item.review_history.map((entry) => (
+                  <div
+                    key={entry.revision}
+                    className="p-3 rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/40 text-xs space-y-1"
+                  >
+                    <div className="flex items-center justify-between text-slate-500">
+                      <span className="font-semibold text-slate-700 dark:text-slate-300">
+                        {entry.reviewer_name || (isVi ? 'Giáo viên' : 'Teacher')}
+                      </span>
+                      <span className="font-mono text-[11px]">
+                        {practiceDateLabel(entry.reviewed_at)}
+                      </span>
+                    </div>
+                    <div className="font-mono font-bold text-slate-800 dark:text-slate-200">
+                      {practiceHistoryScoreLabel(entry, item)}
+                    </div>
+                    {entry.feedback && (
+                      <p className="text-slate-600 dark:text-slate-400 italic pt-1">
+                        "{entry.feedback}"
+                      </p>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
 
+      {/* Khung Quyết định của giáo viên: 1 frame rộng toàn chiều ngang nối tiếp xuống dưới */}
+      <div className="rounded-2xl border border-indigo-200 dark:border-indigo-900 bg-white dark:bg-slate-900 p-6 space-y-5 shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800/80 pb-4">
+          <div className="flex items-center gap-2 text-indigo-700 dark:text-indigo-400 font-bold text-base">
+            <Award className="w-5 h-5 text-indigo-600" />
+            <span>{isVi ? 'Quyết định của giáo viên' : 'Teacher Evaluation Decision'}</span>
+          </div>
+
+          <div className="w-full sm:w-auto sm:min-w-[280px]">
+            <label className="sr-only">
+              {isVi ? 'Quyết định điểm số' : 'Score Decision'}
+            </label>
+            <select
+              aria-label={isVi ? 'Quyết định phúc khảo' : 'Grading decision'}
+              value={decision}
+              onChange={(event) => setDecision(event.target.value as 'KEEP' | 'ADJUST')}
+              className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-xs text-slate-900 dark:text-white font-semibold focus:outline-hidden focus:ring-2 focus:ring-indigo-500/20"
+            >
+              {!manual && <option value="KEEP">{isVi ? 'Giữ nguyên điểm số hiện tại' : 'Keep current score'}</option>}
+              <option value="ADJUST">{isVi ? 'Điều chỉnh sang điểm mới' : 'Adjust to new score'}</option>
+            </select>
+          </div>
+        </div>
+
+        <div className="space-y-5 text-xs">
               {decision === 'ADJUST' && item.teacher_rubric && <TeacherRubricEditor rubric={item.teacher_rubric} value={teacherDraft} onChange={setTeacherDraft} calculated={preview.grade} pending={preview.pending} error={preview.error} />}
-              {decision === 'ADJUST' && finalFeedback && <section aria-label="Nhận xét sẽ lưu" className="rounded-lg bg-slate-50 p-3 text-sm dark:bg-slate-800"><p className="font-medium">Nhận xét sẽ lưu</p><p className="whitespace-pre-wrap">{finalFeedback}</p><p className="mt-2 text-xs text-slate-500">Ô bên dưới dùng để thêm ghi chú riêng, có thể để trống khi nhận xét đã đủ.</p></section>}
+              {decision === 'ADJUST' && finalFeedback && <section aria-label="Nhận xét sẽ lưu" className="rounded-xl bg-slate-50 p-4 text-sm dark:bg-slate-800"><p className="font-semibold mb-1">Nhận xét sẽ lưu</p><p className="whitespace-pre-wrap leading-relaxed">{finalFeedback}</p><p className="mt-2 text-xs text-slate-500">Ô bên dưới dùng để thêm ghi chú riêng, có thể để trống khi nhận xét đã đủ.</p></section>}
               {decision === 'ADJUST' && !item.teacher_rubric && <p className="text-sm text-amber-700">{isVi ? `Không có đủ rubric/đề gốc đã lưu. ${manual ? 'Chưa thể chấm thủ công; cần khôi phục dữ liệu gốc.' : 'Bài cũ chỉ hỗ trợ điều chỉnh điểm tổng và phải ghi rõ căn cứ.'}` : 'Insufficient rubric/prompt snapshot saved.'}</p>}
               {decision === 'ADJUST' && !item.teacher_rubric && !manual && (
-                <div>
+                <div className="max-w-sm">
                   <label className="font-semibold text-slate-700 dark:text-slate-300 block mb-1.5">
                     {isVi ? `Điểm số sau điều chỉnh (0–${max})` : `Adjusted Score (0–${max})`}
                   </label>
@@ -678,72 +702,38 @@ function PracticeReviewContent({
                 />
               </div>
 
-              <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/60 dark:border-slate-700/60 text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
-                {isVi
-                  ? 'Điểm AI gốc và phiếu giáo viên được lưu riêng trong lịch sử. Quyết định không cộng thêm lượt làm hoặc điểm thưởng, không thay đổi kết quả ôn tập đã ghi nhận.'
-                  : 'Original AI score and teacher rubric evaluation are kept separately in history.'}
-              </div>
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-1">
+                <div className="flex-1 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/60 dark:border-slate-700/60 text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
+                  {isVi
+                    ? 'Điểm AI gốc và phiếu giáo viên được lưu riêng trong lịch sử. Quyết định không cộng thêm lượt làm hoặc điểm thưởng, không thay đổi kết quả ôn tập đã ghi nhận.'
+                    : 'Original AI score and teacher rubric evaluation are kept separately in history.'}
+                </div>
 
-              <button
-                type="button"
-                disabled={
-                  !valid ||
-                  audioUnavailable ||
-                  mutation.isPending ||
-                  (item.skill === 'SPEAKING' &&
-                    !item.audio_url &&
-                    !item.dialogue_turns_results?.some(
-                      (turn) => turn.audio_url || turn.recording_media_id || turn.audio_data
-                    ))
-                }
-                onClick={() => mutation.mutate()}
-                className="w-full py-2.5 px-4 rounded-xl font-semibold text-xs text-white bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-xs cursor-pointer flex items-center justify-center gap-2"
-              >
-                {mutation.isPending ? (
-                  <>
-                    <Spin size="small" />
-                    <span>{isVi ? 'Đang lưu quyết định…' : 'Saving decision…'}</span>
-                  </>
-                ) : (
-                  <span>{isVi ? 'Lưu quyết định chấm điểm' : 'Save Grading Decision'}</span>
-                )}
-              </button>
-            </div>
-          </div>
-
-          {Array.isArray(item.review_history) && item.review_history.length > 0 && (
-            <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-3 shadow-2xs">
-              <div className="flex items-center gap-2 text-slate-900 dark:text-white font-bold text-sm border-b border-slate-100 dark:border-slate-800/80 pb-3">
-                <History className="w-4 h-4 text-slate-500" />
-                <span>{isVi ? 'Lịch sử đánh giá' : 'Evaluation History'} ({item.review_history.length})</span>
+                <button
+                  type="button"
+                  disabled={
+                    !valid ||
+                    audioUnavailable ||
+                    mutation.isPending ||
+                    (item.skill === 'SPEAKING' &&
+                      !item.audio_url &&
+                      !item.dialogue_turns_results?.some(
+                        (turn) => turn.audio_url || turn.recording_media_id || turn.audio_data
+                      ))
+                  }
+                  onClick={() => mutation.mutate()}
+                  className="w-full sm:w-auto sm:min-w-[220px] py-3 px-6 rounded-xl font-semibold text-xs text-white bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-xs cursor-pointer flex items-center justify-center gap-2 shrink-0"
+                >
+                  {mutation.isPending ? (
+                    <>
+                      <Spin size="small" />
+                      <span>{isVi ? 'Đang lưu quyết định…' : 'Saving decision…'}</span>
+                    </>
+                  ) : (
+                    <span>{isVi ? 'Lưu quyết định chấm điểm' : 'Save Grading Decision'}</span>
+                  )}
+                </button>
               </div>
-              <div className="space-y-2.5">
-                {item.review_history.map((entry) => (
-                  <div
-                    key={entry.revision}
-                    className="p-3 rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/40 text-xs space-y-1"
-                  >
-                    <div className="flex items-center justify-between text-slate-500">
-                      <span className="font-semibold text-slate-700 dark:text-slate-300">
-                        {entry.reviewer_name || (isVi ? 'Giáo viên' : 'Teacher')}
-                      </span>
-                      <span className="font-mono text-[11px]">
-                        {practiceDateLabel(entry.reviewed_at)}
-                      </span>
-                    </div>
-                    <div className="font-mono font-bold text-slate-800 dark:text-slate-200">
-                      {practiceHistoryScoreLabel(entry, item)}
-                    </div>
-                    {entry.feedback && (
-                      <p className="text-slate-600 dark:text-slate-400 italic pt-1">
-                        "{entry.feedback}"
-                      </p>
-                    )}
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
         </div>
       </div>
     </div>

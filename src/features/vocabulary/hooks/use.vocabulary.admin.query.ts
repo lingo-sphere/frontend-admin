@@ -180,7 +180,9 @@ export function useVocabularyDecksQuery(options?: { enabled?: boolean }) {
         _id: d._id,
         name: d.name || d.title || 'Bộ thẻ',
         title: d.title || d.name || 'Bộ thẻ',
-        creator_name: 'LingoSphere Master',
+        creator_id: d.creator_id || undefined,
+        creator_type: d.creator_type || (d.is_system === false ? 'USER' : 'SYSTEM'),
+        creator_name: d.creator_name || ((d.creator_type || '').toUpperCase() === 'USER' ? 'Người dùng' : 'LingoSphere Master'),
         name_vi: d.name_vi || d.title || d.name,
         name_en: d.title || d.name,
         description: d.description || '',
@@ -292,7 +294,9 @@ export function usePublicDecksQuery(options?: { enabled?: boolean }) {
         _id: d._id,
         name: d.name || d.title || 'Bộ thẻ',
         title: d.title || d.name || 'Bộ thẻ',
-        creator_name: 'LingoSphere Master',
+        creator_id: d.creator_id || undefined,
+        creator_type: d.creator_type || (d.is_system === false ? 'USER' : 'SYSTEM'),
+        creator_name: d.creator_name || ((d.creator_type || '').toUpperCase() === 'USER' ? 'Người dùng' : 'LingoSphere Master'),
         name_vi: d.name_vi || d.title || d.name,
         name_en: d.title || d.name,
         description: d.description || '',
@@ -386,6 +390,38 @@ export function useCreatePublicDeckMutation() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: vocabAdminKeys.publicDecks() })
       queryClient.invalidateQueries({ queryKey: vocabAdminKeys.decks() })
+    },
+  })
+}
+
+export function useVocabularyContributionsQuery(params?: { q?: string; page?: number; limit?: number }) {
+  return useQuery({
+    queryKey: vocabAdminKeys.contributions(params as Record<string, unknown>),
+    queryFn: () => vocabularyService.listContributions(params),
+    placeholderData: keepPreviousData,
+    staleTime: 30 * 1000,
+    refetchOnWindowFocus: false,
+  })
+}
+
+export function useApproveContributionMutation() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (id: string) => vocabularyService.approveContribution(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: vocabAdminKeys.all })
+    },
+  })
+}
+
+export function useRejectContributionMutation() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (id: string) => vocabularyService.rejectContribution(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: vocabAdminKeys.all })
     },
   })
 }

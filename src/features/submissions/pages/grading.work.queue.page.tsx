@@ -8,7 +8,6 @@ import {
   progressService,
   type SkillSubmissionItem
 } from '@/features/progress/services/progress.service'
-import { SubmissionsTabHeader } from '@/features/submissions/components/submissions.tab.header'
 import { CourseSubmissionReviewDialog } from '@/features/submissions/components/course.submission.review.dialog'
 import type { TeacherGrading } from '@/features/submissions/helpers/teacher.grading'
 
@@ -167,7 +166,6 @@ export function GradingWorkQueuePage() {
   }
   return (
     <div className="space-y-5">
-      <SubmissionsTabHeader activeTab="pending" />
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-xl font-bold">Cần xử lý</h1>

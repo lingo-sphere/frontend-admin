@@ -265,4 +265,38 @@ export const vocabularyService = {
   async removeCardFromDeck(deckId: string, cardId: string): Promise<{ message: string }> {
     return api.delete<{ message: string }>(API_CONFIG.ENDPOINTS.VOCABULARY.REMOVE_CARD(deckId, cardId))
   },
+
+  async listContributions(params?: { q?: string; page?: number; limit?: number }): Promise<{
+    items: LexicalItem[]
+    total: number
+    page: number
+    limit: number
+    total_pages: number
+  }> {
+    return api.get('/vocabulary/contributions', params as Record<string, unknown>)
+  },
+
+  async approveContribution(id: string): Promise<LexicalItem> {
+    return api.post<LexicalItem>(`/vocabulary/contributions/${id}/approve`)
+  },
+
+  async rejectContribution(id: string): Promise<{ success: boolean; message: string }> {
+    return api.delete<{ success: boolean; message: string }>(`/vocabulary/contributions/${id}/reject`)
+  },
+
+  async bulkImportVocabulary(
+    items: Array<Record<string, unknown>>,
+    autoGenerateAudio = true
+  ): Promise<{
+    total: number
+    success: number
+    duplicate: number
+    failed: number
+    errors: Array<{ index: number; word: string; reason: string }>
+  }> {
+    return api.post('/vocabulary/bulk-import', {
+      items,
+      auto_generate_audio: autoGenerateAudio,
+    })
+  },
 }
