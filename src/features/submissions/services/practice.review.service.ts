@@ -33,7 +33,9 @@ export interface PracticeSubmission {
   grading_version?: string;
   grading_origin?: string;
   teacher_rubric?: TeacherRubric | null;
+  requires_teacher_grading?: boolean;
   revision: number;
+  can_claim?: boolean;
   review: PracticeReview | null;
   submitted_at?: string;
   created_at?: string;

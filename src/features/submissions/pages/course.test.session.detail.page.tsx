@@ -3,6 +3,7 @@ import { useMemo, useState, useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { Button, Image, Spin } from 'antd'
+import { SeekableAudioPlayer } from '@/features/submissions/components/seekable.audio.player'
 import {
   ChevronLeft,
   RotateCcw,
@@ -745,9 +746,7 @@ export function CourseTestSessionDetailPage({
                   {!!(q.audio_url || q.media_url) && (
                     <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 flex items-center gap-3">
                       <Volume2 className="w-4 h-4 text-slate-400 shrink-0" />
-                      <audio
-                        controls
-                        preload="metadata"
+                      <SeekableAudioPlayer
                         className="w-full h-8"
                         src={resolveMediaUrl(text(q.audio_url) || text(q.media_url))}
                       />

@@ -1,3 +1,5 @@
+import { TeacherReviewDecisionSelect } from '@/features/submissions/components/teacher.review.decision'
+import { SubmissionReviewSummary } from '@/features/submissions/components/submission.review.summary'
 import { GradingComparison } from '@/features/submissions/components/grading.comparison'
 import { teacherDraftFromAi } from '@/features/submissions/helpers/teacher.ai.draft'
 import { composeTeacherFeedback } from '@/features/submissions/helpers/teacher.quick.feedback'
@@ -36,7 +38,7 @@ import {
 import { WritingTaskAssessmentSummary } from '@/features/submissions/components/writing.task.assessment'
 import { useTeacherGrade } from '@/features/submissions/hooks/use.teacher.grade'
 import { TeacherRubricEditor } from '@/features/submissions/components/teacher.rubric.editor'
-import { emptyTeacherDraft } from '@/features/submissions/helpers/teacher.grading'
+import { SeekableAudioPlayer } from '@/features/submissions/components/seekable.audio.player'
 
 function PracticeMediaRenderer({
   value,
@@ -103,12 +105,9 @@ function PracticeMediaRenderer({
 
   return (
     <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/80">
-      <audio
-        key={source}
-        controls
+      <SeekableAudioPlayer
         src={source}
-        className="w-full h-8"
-        preload="metadata"
+        className="w-full h-9"
         onError={() => { setMediaError(true); onUnavailable?.() }}
       />
     </div>
@@ -189,7 +188,7 @@ export function PracticeSubmissionReviewPage({
 
       {item && (
         <PracticeReviewContent
-          key={`${item.id}:${item.revision}`}
+          key={`${item.record_type || 'ATTEMPT'}:${item.id}`}
           item={item}
           skill={skill}
           onDecisionSuccess={() => {
@@ -215,11 +214,21 @@ function PracticeReviewContent({
   const { i18n } = useTranslation()
   const isVi = i18n.language === 'vi'
 
-  const actor = useAuthStore(state => state.user || state.profile)
+  const authUser = useAuthStore(state => state.user)
+  const authProfile = useAuthStore(state => state.profile)
+  const actor = { user_id: authUser?.user_id || authProfile?.user_id, role: authUser?.role || authProfile?.role }
   const ownsClaim = item.review?.status === 'CLAIMED' && item.review.claimed_by === actor?.user_id
   const claim = useMutation({ mutationFn: (release: boolean) => practiceReviewService.claim(item.skill, item.id, release, item.revision),
     onSuccess: onDecisionSuccess, onError: (error: Error) => toast.error(error.message) })
   const manual = item.record_type === 'GRADING_REQUEST'
+  const requiresTeacherGrading = manual || item.requires_teacher_grading ||
+    item.task_snapshot?.task_policy_version === 'speaking-task-gate-v1' ||
+    item.task_snapshot?.grading_version === 'writing-v4' ||
+    item.grading_version === 'speaking-v4' || item.grading_version === 'writing-v4'
+
+  const canClaim = item.can_claim ?? (item.review?.status === 'REQUESTED' ||
+    (!manual && !item.review?.status && item.status === 'COMPLETED' &&
+      ['ADMIN', 'INSTRUCTOR'].includes(actor.role || '')))
   const [decision, setDecision] = useState<'KEEP' | 'ADJUST'>(item.teacher_rubric ? 'ADJUST' : manual ? 'ADJUST' : 'KEEP')
   const [teacherDraft, setTeacherDraft] = useState(() => teacherDraftFromAi(item.teacher_rubric, item.ai_evaluation, item.review?.teacher_grading as unknown as Record<string, unknown> | undefined))
   const preview = useTeacherGrade(item.teacher_rubric, teacherDraft, item.task_snapshot || {}, item.content || '')
@@ -254,26 +263,32 @@ function PracticeReviewContent({
     | undefined
   const max = item.grading_standard === 'TOEIC' ? item.max_score || 5 : 100
 
-  const valid =
-    ownsClaim &&
-    finalFeedback.length >= 10 &&
-    finalFeedback.length <= 5000 &&
-    (skill !== 'WRITING' || Boolean(item.content?.trim())) &&
-    (!manual || item.status === 'FAILED') &&
-    (decision === 'KEEP' ? item.overall_score != null : item.teacher_rubric ? Boolean(teacherGrade) : !manual &&
-      (score.trim() !== '' &&
-        Number.isFinite(Number(score)) &&
-        Number(score) >= 0 &&
-        Number(score) <= max &&
-        (item.grading_standard !== 'TOEIC' || Number.isInteger(Number(score)))))
+  const missingAudio = item.skill === 'SPEAKING' && !item.audio_url && !item.dialogue_turns_results?.some(turn => turn.audio_url || turn.recording_media_id || turn.audio_data)
+  const saveBlockers = [
+    !ownsClaim ? item.review?.status === 'CLAIMED' ? 'Bài đang được giáo viên khác nhận chấm.' : item.review?.status === 'RESOLVED' ? 'Lượt chấm này đã hoàn tất.' : 'Bạn cần bấm “Nhận chấm” trước khi lưu quyết định.' : null,
+    !finalFeedback.trim() ? 'Chưa có nhận xét để lưu. Hãy chọn nhận định hoặc nhập nhận xét.' : null,
+    finalFeedback.length > 5000 ? 'Tổng nhận xét vượt 5000 ký tự.' : null,
+    skill === 'WRITING' && !item.content?.trim() ? 'Thiếu bài viết gốc để chấm lại.' : null,
+    manual && item.status !== 'FAILED' ? 'Bài đang xử lý; chưa thể lưu điểm thủ công.' : null,
+    decision === 'KEEP' && item.overall_score == null ? 'Chưa có điểm hợp lệ để giữ nguyên.' : null,
+    decision === 'ADJUST' && requiresTeacherGrading && !item.teacher_rubric ? 'Phiếu chấm chi tiết chưa tải được. Hãy tải lại dữ liệu bài; không thể chỉ gửi điểm tổng cho bài này.' : null,
+    decision === 'ADJUST' && item.teacher_rubric && !teacherGrade ? preview.pending ? 'Đang kiểm tra phiếu điểm trên máy chủ…' : preview.error || 'Phiếu chấm chưa hợp lệ; hãy kiểm tra các mục được báo bên dưới phiếu.' : null,
+    decision === 'ADJUST' && !item.teacher_rubric && (manual || !score.trim() || !Number.isFinite(Number(score)) || Number(score) < 0 || Number(score) > max || (item.grading_standard === 'TOEIC' && !Number.isInteger(Number(score)))) ? `Chưa có điểm hợp lệ trong thang 0–${max}.` : null,
+    audioUnavailable || missingAudio ? 'Chưa truy cập được audio gốc để xác nhận bài nói.' : null,
+  ].filter((message): message is string => Boolean(message))
 
   return (
     <div className="space-y-6">
-      <section className="rounded-xl border border-indigo-200 p-4 text-sm space-y-3">
-        <p>{item.review?.status === 'CLAIMED' ? `Đang được ${item.review.claimed_name || item.review.claimed_by} xử lý. Đóng trang vẫn giữ quyền nhận chấm.` : item.review?.status === 'RESOLVED' ? 'Lượt xử lý đã hoàn tất. Bạn đang xem kết quả và lịch sử.' : item.review?.status === 'REQUESTED' ? 'Yêu cầu đang chờ giáo viên nhận chấm.' : 'Bài chưa có yêu cầu hỗ trợ hoặc phúc khảo; điểm AI vẫn được dùng để luyện tập.'}</p>
-        {item.review?.status === 'REQUESTED' && <Button type="primary" loading={claim.isPending} onClick={() => claim.mutate(false)}>Nhận chấm</Button>}
-        {item.review?.status === 'CLAIMED' && (ownsClaim || actor?.role === 'ADMIN') && <Button loading={claim.isPending} onClick={() => claim.mutate(true)}>Trả về hàng đợi</Button>}
-      </section>
+      <SubmissionReviewSummary
+        title={item.review?.reason ? (isVi ? 'Yêu cầu phúc khảo từ học viên' : 'Review request from learner') : undefined}
+        requestedAt={item.review?.reason && item.review.requested_at ? practiceDateLabel(item.review.requested_at) : undefined}
+        status={item.review?.status === 'CLAIMED' ? `Đang được ${item.review.claimed_name || item.review.claimed_by} xử lý. Đóng trang vẫn giữ quyền nhận chấm.` : item.review?.status === 'RESOLVED' ? 'Lượt xử lý đã hoàn tất. Bạn đang xem kết quả và lịch sử.' : item.review?.status === 'REQUESTED' ? 'Đang chờ giáo viên nhận chấm.' : canClaim ? 'Bài chưa có yêu cầu phúc khảo. Bạn có thể nhận chấm để kiểm tra lại kết quả.' : 'Bài chưa có yêu cầu hỗ trợ hoặc phúc khảo; điểm AI vẫn được dùng để luyện tập.'}
+        reason={item.review?.reason}
+        actions={<>
+          {canClaim && <Button type="primary" loading={claim.isPending} onClick={() => claim.mutate(false)}>Nhận chấm</Button>}
+          {item.review?.status === 'CLAIMED' && (ownsClaim || actor?.role === 'ADMIN') && <Button loading={claim.isPending} onClick={() => claim.mutate(true)}>Trả về hàng đợi</Button>}
+        </>}
+      />
       <GradingComparison aiScore={item.ai_score} teacherScore={teacherGrade?.overall ?? (item.review?.status === 'RESOLVED' || decision === 'KEEP' ? item.overall_score : null)} />
       <WritingTaskAssessmentSummary evaluation={item.ai_evaluation} title={isVi ? 'Đánh giá AI ban đầu' : 'Initial AI Evaluation'} />
       <WritingTaskAssessmentSummary evaluation={item.review?.teacher_grading as unknown as Record<string, unknown>} title={isVi ? 'Đánh giá giáo viên hiện tại' : 'Current Teacher Grading'} />
@@ -291,23 +306,6 @@ function PracticeReviewContent({
           <ul>{Object.entries(item.review.teacher_grading.criteria_scores).map(([key, value]) => <li key={key}>{item.review!.teacher_grading!.rubric_snapshot.criteria.find(c => c.key === key)?.label || key}: {value == null ? (isVi ? 'Không áp dụng' : 'N/A') : `${value}/100`}</li>)}</ul>
         </div>
       )}
-      {item.review?.reason && (
-        <div className="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-amber-900 dark:text-amber-200 flex items-start gap-3">
-          <AlertCircle className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
-          <div className="space-y-1 text-xs">
-            <div className="flex items-center gap-2">
-              <span className="font-bold uppercase tracking-wider text-[11px] text-amber-700 dark:text-amber-300">
-                {isVi ? 'Yêu cầu phúc khảo từ học viên' : 'Review request from learner'}
-              </span>
-              <span className="text-amber-600/80 dark:text-amber-400/80">
-                · {practiceDateLabel(item.review.requested_at)}
-              </span>
-            </div>
-            <p className="whitespace-pre-wrap leading-relaxed">{item.review.reason}</p>
-          </div>
-        </div>
-      )}
-
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         <div className="lg:col-span-8 space-y-6">
           <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-4 shadow-2xs">
@@ -339,6 +337,12 @@ function PracticeReviewContent({
                 </div>
               )}
 
+              {typeof task.source_text === 'string' && task.source_text && (
+                <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-800/50">
+                  <span className="mb-1 block font-semibold text-slate-500 dark:text-slate-400">{isVi ? 'Văn bản gốc cần đọc:' : 'Original source text:'}</span>
+                  <p className="whitespace-pre-wrap break-words leading-relaxed text-slate-900 dark:text-slate-100">{task.source_text}</p>
+                </div>
+              )}
               {typeof task.prompt_text_en === 'string' && task.prompt_text_en && (
                 <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/60 dark:border-slate-700/60">
                   <span className="font-semibold text-slate-500 dark:text-slate-400 block mb-1">{isVi ? 'Nội dung tiếng Anh:' : 'English Prompt Content:'}</span>
@@ -644,27 +648,27 @@ function PracticeReviewContent({
             <span>{isVi ? 'Quyết định của giáo viên' : 'Teacher Evaluation Decision'}</span>
           </div>
 
-          <div className="w-full sm:w-auto sm:min-w-[280px]">
-            <label className="sr-only">
-              {isVi ? 'Quyết định điểm số' : 'Score Decision'}
-            </label>
-            <select
-              aria-label={isVi ? 'Quyết định phúc khảo' : 'Grading decision'}
-              value={decision}
-              onChange={(event) => setDecision(event.target.value as 'KEEP' | 'ADJUST')}
-              className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-xs text-slate-900 dark:text-white font-semibold focus:outline-hidden focus:ring-2 focus:ring-indigo-500/20"
-            >
-              {!manual && <option value="KEEP">{isVi ? 'Giữ nguyên điểm số hiện tại' : 'Keep current score'}</option>}
-              <option value="ADJUST">{isVi ? 'Điều chỉnh sang điểm mới' : 'Adjust to new score'}</option>
-            </select>
-          </div>
+          <TeacherReviewDecisionSelect value={decision} onChange={setDecision} canKeep={!manual} disabled={!ownsClaim || decide.isPending} />
         </div>
 
+        {!ownsClaim && (
+          <div role="status" className="rounded-xl border border-amber-200 bg-amber-50/80 px-4 py-3 text-xs sm:text-sm font-medium text-amber-900 dark:border-amber-800/70 dark:bg-amber-950/30 dark:text-amber-200">
+            {item.review?.status === 'CLAIMED'
+              ? (isVi ? `Chế độ chỉ xem — Bài đang được ${item.review.claimed_name || item.review.claimed_by} nhận chấm.` : 'Read-only — This submission is claimed by another teacher.')
+              : item.review?.status === 'RESOLVED'
+                ? (isVi ? 'Chế độ chỉ xem — Lượt chấm này đã hoàn tất.' : 'Read-only — This review has already been resolved.')
+                : (isVi ? 'Chế độ chỉ xem — Bấm nút “Nhận chấm” ở phía trên để mở khóa biểu mẫu chấm điểm.' : 'Read-only — Click “Claim” above to unlock the grading form.')}
+          </div>
+        )}
+
         <div className="space-y-5 text-xs">
-              {decision === 'ADJUST' && item.teacher_rubric && <TeacherRubricEditor rubric={item.teacher_rubric} value={teacherDraft} onChange={setTeacherDraft} calculated={preview.grade} pending={preview.pending} error={preview.error} />}
+              {decision === 'ADJUST' && item.teacher_rubric && <TeacherRubricEditor rubric={item.teacher_rubric} value={teacherDraft} onChange={setTeacherDraft} calculated={preview.grade} pending={preview.pending} error={preview.error} disabled={!ownsClaim || decide.isPending} />}
               {decision === 'ADJUST' && finalFeedback && <section aria-label="Nhận xét sẽ lưu" className="rounded-xl bg-slate-50 p-4 text-sm dark:bg-slate-800"><p className="font-semibold mb-1">Nhận xét sẽ lưu</p><p className="whitespace-pre-wrap leading-relaxed">{finalFeedback}</p><p className="mt-2 text-xs text-slate-500">Ô bên dưới dùng để thêm ghi chú riêng, có thể để trống khi nhận xét đã đủ.</p></section>}
-              {decision === 'ADJUST' && !item.teacher_rubric && <p className="text-sm text-amber-700">{isVi ? `Không có đủ rubric/đề gốc đã lưu. ${manual ? 'Chưa thể chấm thủ công; cần khôi phục dữ liệu gốc.' : 'Bài cũ chỉ hỗ trợ điều chỉnh điểm tổng và phải ghi rõ căn cứ.'}` : 'Insufficient rubric/prompt snapshot saved.'}</p>}
-              {decision === 'ADJUST' && !item.teacher_rubric && !manual && (
+              {decision === 'ADJUST' && !item.teacher_rubric && <div role="alert" className="space-y-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-200">
+                <p>{requiresTeacherGrading ? 'Phiếu chấm chi tiết chưa tải được. Bài này cần điểm từng tiêu chí và kết luận mức thực hiện nhiệm vụ; kết luận có thể là đầy đủ, một phần hoặc chưa thực hiện.' : 'Bài cũ chưa có phiếu tiêu chí; chỉ hỗ trợ điều chỉnh điểm tổng kèm căn cứ.'}</p>
+                {requiresTeacherGrading && <Button size="small" onClick={onDecisionSuccess}>Tải lại dữ liệu bài</Button>}
+              </div>}
+              {decision === 'ADJUST' && !item.teacher_rubric && !requiresTeacherGrading && (
                 <div className="max-w-sm">
                   <label className="font-semibold text-slate-700 dark:text-slate-300 block mb-1.5">
                     {isVi ? `Điểm số sau điều chỉnh (0–${max})` : `Adjusted Score (0–${max})`}
@@ -676,8 +680,9 @@ function PracticeReviewContent({
                     max={max}
                     step={item.grading_standard === 'TOEIC' ? 1 : 0.1}
                     value={score}
+                    disabled={!ownsClaim || decide.isPending}
                     onChange={(event) => setScore(event.target.value)}
-                    className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 p-2.5 font-mono text-sm font-bold text-slate-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-indigo-500/20"
+                    className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 p-2.5 font-mono text-sm font-bold text-slate-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-indigo-500/20 disabled:opacity-60 disabled:cursor-not-allowed"
                   />
                 </div>
               )}
@@ -687,21 +692,26 @@ function PracticeReviewContent({
                   <label className="font-semibold text-slate-700 dark:text-slate-300">
                     {decision === 'ADJUST' && item.teacher_rubric ? (isVi ? 'Ghi chú thêm (không bắt buộc khi đã chọn nhận xét)' : 'Additional notes (optional with selected feedback)') : (isVi ? 'Nhận xét & Phản hồi cho học viên' : 'Feedback for Learner')}
                   </label>
-                  <span className={`text-[11px] ${finalFeedback.length < 10 ? 'text-amber-500' : 'text-slate-400'}`}>
-                    {finalFeedback.length}/5000 ({isVi ? 'tối thiểu 10 ký tự' : 'min 10 chars'})
+                  <span className="text-[11px] text-slate-400">
+                    {finalFeedback.length}/5000
                   </span>
                 </div>
                 <textarea
                   aria-label={isVi ? 'Nhận xét phúc khảo' : 'Review feedback'}
                   placeholder={isVi ? 'Giải thích quyết định, dẫn chứng cụ thể từ bài làm của học viên...' : 'Explain grading decision with evidence from submission...'}
                   value={feedback}
+                  disabled={!ownsClaim || decide.isPending}
                   maxLength={5000}
                   onChange={(event) => setFeedback(event.target.value)}
                   rows={4}
-                  className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 p-3 text-slate-900 dark:text-white leading-relaxed focus:outline-hidden focus:ring-2 focus:ring-indigo-500/20 resize-y"
+                  className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 p-3 text-slate-900 dark:text-white leading-relaxed focus:outline-hidden focus:ring-2 focus:ring-indigo-500/20 resize-y disabled:opacity-60 disabled:cursor-not-allowed"
                 />
               </div>
 
+              {saveBlockers.length > 0 && <div role="status" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-200">
+                <p className="font-medium">Chưa thể lưu quyết định:</p>
+                <ul className="mt-1 list-disc space-y-1 pl-5">{saveBlockers.map(message => <li key={message} className="whitespace-pre-line">{message}</li>)}</ul>
+              </div>}
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-1">
                 <div className="flex-1 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/60 dark:border-slate-700/60 text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
                   {isVi
@@ -711,16 +721,7 @@ function PracticeReviewContent({
 
                 <button
                   type="button"
-                  disabled={
-                    !valid ||
-                    audioUnavailable ||
-                    mutation.isPending ||
-                    (item.skill === 'SPEAKING' &&
-                      !item.audio_url &&
-                      !item.dialogue_turns_results?.some(
-                        (turn) => turn.audio_url || turn.recording_media_id || turn.audio_data
-                      ))
-                  }
+                  disabled={saveBlockers.length > 0 || mutation.isPending}
                   onClick={() => mutation.mutate()}
                   className="w-full sm:w-auto sm:min-w-[220px] py-3 px-6 rounded-xl font-semibold text-xs text-white bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-xs cursor-pointer flex items-center justify-center gap-2 shrink-0"
                 >
