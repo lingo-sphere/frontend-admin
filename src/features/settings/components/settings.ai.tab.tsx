@@ -1,3 +1,4 @@
+import { AiPerformanceLogsCard } from '@/features/settings/components/ai.performance.logs.card'
 // Quản trị cấu hình và điều phối mô hình trí tuệ nhân tạo (AI).
 
 import { useEffect, useState } from 'react'
@@ -112,6 +113,7 @@ export function SettingsAiTab() {
       />
 
       <AiQuotaSettingsCard />
+      <AiPerformanceLogsCard />
       <AiUsageLogsCard />
       <AzureSpeechLogsCard />
     </div>

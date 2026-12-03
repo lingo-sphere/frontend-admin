@@ -96,6 +96,7 @@ export const FlashcardDeckSchema = z.object({
   description: z.string().nullable().optional(),
   description_vi: z.string().nullable().optional(),
   creator_id: z.string().nullable().optional(),
+  creator_type: z.string().nullable().optional(),
   creator_name: z.string().nullable().optional(),
   topic_id: z.string().nullable().optional(),
   topic_name: z.string().nullable().optional(),

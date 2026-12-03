@@ -25,7 +25,6 @@ import {
   Activity,
   BarChart3,
   MessageCircle,
-  Layers3,
   Bell,
   Settings2,
   Shield,
@@ -127,7 +126,6 @@ export const navGroups: NavGroup[] = [
     label: 'CỘNG ĐỒNG',
     items: [
       { id: 'community', icon: MessageCircle, label: 'Cộng đồng' },
-      { id: 'public-decks', icon: Layers3, label: 'Bộ thẻ công khai' },
     ],
   },
   {

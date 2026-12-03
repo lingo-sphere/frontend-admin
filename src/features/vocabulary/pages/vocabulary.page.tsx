@@ -1,18 +1,18 @@
 // Trang quản trị kho từ vựng và bộ thẻ trong giao diện Admin.
 import { useState, useMemo, useCallback, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Plus, RotateCcw, BookOpen, Bookmark, Layers, FileSpreadsheet, Volume2 } from 'lucide-react'
+import { Plus, RotateCcw, BookOpen, Bookmark, Layers, FileSpreadsheet, UserCheck, Globe } from 'lucide-react'
 import { useReloadAnimation } from '@/hooks/use.reload.animation'
 import { useDebounce } from '@/hooks/use.debounce'
 import { DataTable } from '@/components/data.table'
 import { AdminTabs } from '@/components/admin.tabs'
 import { useNavigate } from 'react-router-dom'
 import { toast } from '@/store/toast.store'
-import type { LexicalItem, IpaSymbol, Topic, FlashcardDeck } from '@/features/vocabulary/data/vocabulary.data'
+import type { LexicalItem, Topic, FlashcardDeck } from '@/features/vocabulary/data/vocabulary.data'
 import { VocabularyFilterBar } from '@/features/vocabulary/components/vocabulary.filter.bar'
 import { VocabularyTopicsTab } from '@/features/vocabulary/components/vocabulary.topics.tab'
 import { VocabularyDecksTab } from '@/features/vocabulary/components/vocabulary.decks.tab'
-import { VocabularyIpaTab } from '@/features/vocabulary/components/vocabulary.ipa.tab'
+import { VocabularyContributionsTab } from '@/features/vocabulary/components/vocabulary.contributions.tab'
 import { VocabularyDetailModal } from '@/features/vocabulary/components/vocabulary.detail.modal'
 import { TopicFormModal } from '@/features/vocabulary/components/topic.form.modal'
 import { DeckFormModal } from '@/features/vocabulary/components/deck.form.modal'
@@ -22,13 +22,15 @@ import {
   useVocabularyWordsQuery,
   useVocabularyTopicsQuery,
   useVocabularyDecksQuery,
-  useVocabularyIpaSymbolsQuery,
   useDeleteWordMutation,
   useDeleteTopicMutation,
   useDeleteDeckMutation,
+  useVocabularyContributionsQuery,
+  useApproveContributionMutation,
+  useRejectContributionMutation,
 } from '@/features/vocabulary/hooks/use.vocabulary.admin.query'
 
-type VocabularyTabType = 'words' | 'topics' | 'decks' | 'ipa'
+type VocabularyTabType = 'words' | 'contributions' | 'topics' | 'decks' | 'user_decks'
 
 export function VocabularyPage() {
   const { i18n } = useTranslation()
@@ -38,6 +40,8 @@ export function VocabularyPage() {
   const [activeTab, setActiveTab] = useState<VocabularyTabType>('words')
   const [searchWord, setSearchWord] = useState<string>('')
   const debouncedSearch = useDebounce(searchWord, 300)
+  const [contributionsSearch, setContributionsSearch] = useState<string>('')
+  const debouncedContributionsSearch = useDebounce(contributionsSearch, 300)
   const [filterLevel, setFilterLevel] = useState<string>('ALL')
   const [currentPage, setCurrentPage] = useState<number>(1)
   const [pageSize, setPageSize] = useState<number>(10)
@@ -70,12 +74,21 @@ export function VocabularyPage() {
 
   const { data: topics = [], refetch: refetchTopics } = useVocabularyTopicsQuery()
   const { data: decks = [], refetch: refetchDecks } = useVocabularyDecksQuery({
-    enabled: activeTab === 'decks' || isDeckModalOpen || isCardsManagerOpen,
+    enabled: activeTab === 'decks' || activeTab === 'user_decks' || isDeckModalOpen || isCardsManagerOpen,
   })
-  const { refetch: refetchIpa } = useVocabularyIpaSymbolsQuery(undefined, {
-    enabled: activeTab === 'ipa',
-  })
-
+  const systemDecks = useMemo(
+    () => decks.filter((d) => (d.creator_type || 'SYSTEM').toUpperCase() === 'SYSTEM'),
+    [decks]
+  )
+  const userPublicDecks = useMemo(
+    () =>
+      decks.filter(
+        (d) =>
+          (d.creator_type || 'SYSTEM').toUpperCase() !== 'SYSTEM' &&
+          (d.visibility || '').toUpperCase() === 'PUBLIC'
+      ),
+    [decks]
+  )
   const { mutateAsync: deleteWordMutate } = useDeleteWordMutation()
   const deleteWordMutateRef = useRef(deleteWordMutate)
   deleteWordMutateRef.current = deleteWordMutate
@@ -83,24 +96,32 @@ export function VocabularyPage() {
   const { mutateAsync: deleteTopicMutate } = useDeleteTopicMutation()
   const { mutateAsync: deleteDeckMutate } = useDeleteDeckMutation()
 
+  const {
+    data: contributionsData,
+    isLoading: isContributionsLoading,
+    refetch: refetchContributions,
+  } = useVocabularyContributionsQuery({
+    q: debouncedContributionsSearch.trim() || undefined,
+    page: 1,
+    limit: 50,
+  })
+  const { mutateAsync: approveContributionMutate, isPending: isApproving } = useApproveContributionMutation()
+  const { mutateAsync: rejectContributionMutate, isPending: isRejecting } = useRejectContributionMutation()
+
   const words: LexicalItem[] = wordsResponse?.items || []
   const totalWords: number = wordsResponse?.total || 0
 
   const { isReloading: isRefreshing, trigger: handleRefresh } = useReloadAnimation(async () => {
     if (activeTab === 'words') {
       await refetchWords()
+    } else if (activeTab === 'contributions') {
+      await refetchContributions()
     } else if (activeTab === 'topics') {
       await refetchTopics()
-    } else if (activeTab === 'decks') {
+    } else if (activeTab === 'decks' || activeTab === 'user_decks') {
       await refetchDecks()
-    } else if (activeTab === 'ipa') {
-      await refetchIpa()
     }
   })
-
-  const handleEditIpaSymbol = (_symbol: IpaSymbol) => {
-    toast.info(isVi ? 'Vào chi tiết IPA để chỉnh sửa mô tả.' : 'Open IPA detail to edit description.')
-  }
 
   const handleDeleteWord = useCallback(async (wordId: string) => {
     try {
@@ -270,6 +291,12 @@ export function VocabularyPage() {
             icon: BookOpen,
           },
           {
+            key: 'contributions',
+            label: isVi ? 'Chờ duyệt' : 'Pending Review',
+            count: contributionsData?.total || 0,
+            icon: UserCheck,
+          },
+          {
             key: 'topics',
             label: isVi ? 'Chủ đề' : 'Topics',
             count: topics.length,
@@ -277,14 +304,15 @@ export function VocabularyPage() {
           },
           {
             key: 'decks',
-            label: isVi ? 'Bộ thẻ' : 'Decks',
-            count: decks.length > 0 ? decks.length : undefined,
+            label: isVi ? 'Bộ thẻ hệ thống' : 'System Decks',
+            count: systemDecks.length > 0 ? systemDecks.length : undefined,
             icon: Layers,
           },
           {
-            key: 'ipa',
-            label: isVi ? 'Bảng IPA' : 'IPA Chart',
-            icon: Volume2,
+            key: 'user_decks',
+            label: isVi ? 'Bộ thẻ user public' : 'User Public Decks',
+            count: userPublicDecks.length > 0 ? userPublicDecks.length : undefined,
+            icon: Globe,
           },
         ]}
       />
@@ -343,7 +371,7 @@ export function VocabularyPage() {
 
       {activeTab === 'decks' && (
         <VocabularyDecksTab
-          decks={decks}
+          decks={systemDecks}
           topics={topics}
           selectedTopicId={selectedTopicIdForDecks}
           onSelectTopicId={setSelectedTopicIdForDecks}
@@ -354,7 +382,48 @@ export function VocabularyPage() {
         />
       )}
 
-      {activeTab === 'ipa' && <VocabularyIpaTab onEditIpaSymbol={handleEditIpaSymbol} />}
+      {activeTab === 'user_decks' && (
+        <VocabularyDecksTab
+          decks={userPublicDecks}
+          topics={topics}
+          selectedTopicId={selectedTopicIdForDecks}
+          onSelectTopicId={setSelectedTopicIdForDecks}
+          onCreateDeck={handleCreateDeck}
+          onEditDeck={handleEditDeck}
+          onDeleteDeck={handleDeleteDeck}
+          onManageCards={handleManageCards}
+        />
+      )}
+
+      {activeTab === 'contributions' && (
+        <VocabularyContributionsTab
+          items={contributionsData?.items || []}
+          total={contributionsData?.total || 0}
+          isLoading={isContributionsLoading}
+          searchValue={contributionsSearch}
+          onSearchChange={setContributionsSearch}
+          onViewDetail={(id) => setDetailModalId(id)}
+          onEdit={handleEditWord}
+          isPendingAction={isApproving || isRejecting}
+          onApprove={async (id, word) => {
+            try {
+              await approveContributionMutate(id)
+              toast.success(`Đã duyệt từ "${word}" vào kho từ vựng chính thức!`)
+            } catch {
+              toast.error(`Duyệt từ "${word}" thất bại`)
+            }
+          }}
+          onReject={async (id, word) => {
+            if (!window.confirm(`Từ chối đưa "${word}" vào từ điển chung? (Từ vẫn được giữ riêng trong sổ tay của người tạo để họ tự học)`)) return
+            try {
+              await rejectContributionMutate(id)
+              toast.success(`Đã từ chối đưa "${word}" vào từ điển chung`)
+            } catch {
+              toast.error(`Từ chối từ "${word}" thất bại`)
+            }
+          }}
+        />
+      )}
     </div>
   )
 }

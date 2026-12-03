@@ -15,7 +15,6 @@ import { toast } from '@/store/toast.store'
 import { practiceReviewService, type PracticeSkill, type PracticeSubmission } from '@/features/submissions/services/practice.review.service'
 import { practiceScoreLabel, practiceDateLabel, practiceExerciseLabels } from '@/features/submissions/helpers/practice.submission.display'
 import { userService } from '@/features/users/services/user.service'
-import { SubmissionsTabHeader } from '@/features/submissions/components/submissions.tab.header'
 import { resolveMediaUrl } from '@/lib/media.utils'
 
 const { RangePicker } = DatePicker
@@ -315,7 +314,6 @@ export function PracticeSubmissionsTable({ skill, onOpenReview }: {
 
   return (
     <div className="space-y-6 animate-in fade-in duration-200">
-      <SubmissionsTabHeader activeTab={skill === 'SPEAKING' ? 'speaking' : 'writing'} />
 
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div className="flex items-start gap-3">

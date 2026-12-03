@@ -88,6 +88,8 @@ export interface FlashcardDeck {
   name_vi?: string
   description?: string
   description_vi?: string
+  creator_id?: string
+  creator_type?: string
   creator_name?: string
   topic_id?: string
   topic_name?: string
