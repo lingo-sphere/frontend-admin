@@ -41,6 +41,7 @@ function createStore<T>() {
 import { useSyncExternalStore } from 'react'
 import { authService, type LoginCredentials } from '@/features/auth/services/auth.service'
 import { userService } from '@/features/users/services/user.service'
+import { ApiRequestError } from '@/services/api.client'
 import { storage, STORAGE_KEYS } from '@/lib/storage'
 import type { AuthUser, PermissionItem, UserProfile } from '@/types/api.types'
 
@@ -74,7 +75,31 @@ const matchRoutePattern = (pattern: string, path: string): boolean => {
 }
 
 const getStoredToken = (): string | null => {
-  return storage.get<string>(STORAGE_KEYS.ACCESS_TOKEN) || storage.session.get<string>(STORAGE_KEYS.ACCESS_TOKEN)
+  return (
+    storage.get<string>(STORAGE_KEYS.ACCESS_TOKEN) ||
+    storage.session.get<string>(STORAGE_KEYS.ACCESS_TOKEN) ||
+    storage.cookie.get(STORAGE_KEYS.ACCESS_TOKEN)
+  )
+}
+
+const hasRefreshToken = (): boolean => {
+  return Boolean(
+    storage.cookie.get(STORAGE_KEYS.REFRESH_TOKEN) ||
+    storage.get<string>(STORAGE_KEYS.REFRESH_TOKEN) ||
+    storage.session.get<string>(STORAGE_KEYS.REFRESH_TOKEN),
+  )
+}
+
+const clearStoredAdminAuth = (): void => {
+  storage.remove(STORAGE_KEYS.ACCESS_TOKEN)
+  storage.remove(STORAGE_KEYS.REFRESH_TOKEN)
+  storage.remove(STORAGE_KEYS.USER)
+  storage.session.remove(STORAGE_KEYS.ACCESS_TOKEN)
+  storage.session.remove(STORAGE_KEYS.REFRESH_TOKEN)
+  storage.session.remove(STORAGE_KEYS.USER)
+  storage.cookie.remove(STORAGE_KEYS.ACCESS_TOKEN)
+  storage.cookie.remove(STORAGE_KEYS.REFRESH_TOKEN)
+  storage.cookie.remove(STORAGE_KEYS.USER)
 }
 
 const getStoredUser = (): AuthUser | null => {
@@ -206,6 +231,7 @@ export const authStore = createStore<AuthState>()((set, get) => ({
   },
 
   clearLocalSession: () => {
+    clearStoredAdminAuth()
     set({
       user: null,
       profile: null,
@@ -219,7 +245,9 @@ export const authStore = createStore<AuthState>()((set, get) => ({
 
   fetchCurrentUser: async () => {
     const token = get().token || getStoredToken()
-    if (!token) return
+    if (!token && !hasRefreshToken()) return
+
+    const cachedUser = getStoredUser()
 
     try {
       const user = await authService.getMe()
@@ -243,7 +271,9 @@ export const authStore = createStore<AuthState>()((set, get) => ({
           if (Array.isArray(freshPermissions)) {
             permissions = freshPermissions
           }
-        } catch {}
+        } catch {
+          void 0
+        }
       }
 
       const updatedUser: AuthUser = { ...user, permissions }
@@ -257,12 +287,23 @@ export const authStore = createStore<AuthState>()((set, get) => ({
       set({
         user: updatedUser,
         profile,
+        token: getStoredToken(),
         permissions,
         isAuthenticated: true,
       })
-    } catch (err) {
-      console.warn('Backend authentication failed or unavailable. Logging out admin:', err)
-      await get().logout()
+    } catch (err: unknown) {
+      const isAuthFailure =
+        err instanceof ApiRequestError && (err.status === 401 || err.status === 403)
+      if (isAuthFailure || (!getStoredToken() && !hasRefreshToken())) {
+        get().clearLocalSession()
+      } else if (cachedUser) {
+        set({
+          user: cachedUser,
+          token: getStoredToken(),
+          permissions: cachedUser.permissions || [],
+          isAuthenticated: true,
+        })
+      }
     }
   },
 
@@ -274,18 +315,25 @@ export const authStore = createStore<AuthState>()((set, get) => ({
 
   initAuth: async () => {
     const token = getStoredToken()
-    if (token) {
+    if (token || hasRefreshToken()) {
       set({ token })
       await get().fetchCurrentUser()
     } else {
-      await get().logout()
+      get().clearLocalSession()
     }
   },
 }))
 
 if (typeof window !== 'undefined') {
   window.addEventListener('lingosphere:unauthorized', () => {
-    authStore.getState().logout()
+    authStore.getState().clearLocalSession()
+  })
+  window.addEventListener('lingosphere:token_refreshed', (e: Event) => {
+    const customEvent = e as CustomEvent<{ accessToken?: string }>
+    const nextToken = customEvent.detail?.accessToken || getStoredToken()
+    if (nextToken) {
+      authStore.setState({ token: nextToken })
+    }
   })
 }
 
