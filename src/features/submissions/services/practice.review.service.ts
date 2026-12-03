@@ -16,6 +16,7 @@ export interface PracticeReview {
   teacher_grading?: { criteria_scores: Record<string, number | null>; raw_score: number; max_score: number; rubric_snapshot: TeacherRubric } | null;
 }
 export interface PracticeSubmission {
+  blind_required?: boolean;
   id: string;
   skill: PracticeSkill;
   user_id: string;

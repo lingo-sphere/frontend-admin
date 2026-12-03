@@ -5,7 +5,10 @@ import { teacherDraftFromAi } from '@/features/submissions/helpers/teacher.ai.dr
 import { composeTeacherFeedback } from '@/features/submissions/helpers/teacher.quick.feedback';
 import { useAuthStore } from '@/features/auth/store/auth.store';
 // Dialog chấm điểm và viết nhận xét phúc khảo bài nộp của học viên.
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { GradingWorkspace } from './grading.workspace';
+import { useQuery } from '@tanstack/react-query';
+import { api } from '@/services/api.client';
 import { WritingTaskAssessmentSummary } from '@/features/submissions/components/writing.task.assessment';
 import { useTeacherGrade } from '@/features/submissions/hooks/use.teacher.grade';
 import { TeacherRubricEditor } from "@/features/submissions/components/teacher.rubric.editor";
@@ -38,9 +41,45 @@ interface CourseSubmissionReviewDialogProps {
   onFeedbackChange: (feedback: string) => void;
   onClose: () => void;
   onSaveReview: (overrideScore?: number, teacherGrading?: TeacherGrading, keepAi?: boolean, feedbackOverride?: string) => void;
+  modeNavigation?: ReactNode;
+  readOnly?: boolean;
 }
 
-export function CourseSubmissionReviewDialog({
+export function CourseSubmissionReviewDialog(props: CourseSubmissionReviewDialogProps) {
+  const dialog = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const previous = document.activeElement as HTMLElement | null;
+    dialog.current?.focus();
+    return () => previous?.focus();
+  }, []);
+  return <div className="fixed inset-0 z-60 flex items-center justify-center bg-black/30 p-3 sm:p-5">
+    <div ref={dialog} role="dialog" aria-modal="true" aria-label="Chấm độc lập bài kiểm tra khóa học" tabIndex={-1}
+      onKeyDown={event => {
+        if (event.key === 'Escape') props.onClose();
+        if (event.key !== 'Tab') return;
+        const controls = Array.from(dialog.current?.querySelectorAll<HTMLElement>('button:not(:disabled), textarea, input, select, [tabindex="0"]') || []).filter(el => el.getClientRects().length);
+        const first = controls[0], last = controls[controls.length - 1];
+        if (event.shiftKey && (document.activeElement === first || document.activeElement === dialog.current)) { event.preventDefault(); last?.focus(); }
+        else if (!event.shiftKey && (document.activeElement === last || document.activeElement === dialog.current)) { event.preventDefault(); first?.focus(); }
+      }} className="max-h-[92vh] w-full max-w-5xl overflow-y-auto rounded-2xl border bg-white p-4 sm:p-6 dark:bg-slate-900">
+      <GradingWorkspace key={props.submission._id} endpoint={`/progress/teacher/independent/submissions/${props.submission._id}`}
+        title="Chấm bài kiểm tra khóa học" onClose={props.onClose}>
+        {navigation => <CourseAiReviewLoader {...props} modeNavigation={navigation} />}
+      </GradingWorkspace>
+    </div>
+  </div>;
+}
+
+function CourseAiReviewLoader(props: CourseSubmissionReviewDialogProps) {
+  const userId = useAuthStore(s => s.user?.user_id || s.profile?.user_id);
+  const query = useQuery({ queryKey: ['course-legacy-comparison', props.submission._id, userId],
+    queryFn: () => api.post<SkillSubmissionItem>(`/progress/teacher/independent/submissions/${props.submission._id}/legacy`, {}), retry: false });
+  if (query.isPending) return <div>{props.modeNavigation}<p role="status">Đang tải kết quả đối chiếu…</p></div>;
+  if (query.isError) return <div>{props.modeNavigation}<p role="alert">{query.error.message}</p></div>;
+  return <CourseAiSubmissionReviewDialog {...props} submission={query.data} readOnly />;
+}
+
+function CourseAiSubmissionReviewDialog({
   submission,
   editScore,
   editFeedback,
@@ -49,6 +88,8 @@ export function CourseSubmissionReviewDialog({
   onFeedbackChange,
   onClose,
   onSaveReview,
+  modeNavigation,
+  readOnly = true,
 }: CourseSubmissionReviewDialogProps) {
   const userId = useAuthStore(state => state.user?.user_id || state.profile?.user_id);
   const ownerId = String(submission.teacher_claimed_by || (submission.status === 'TEACHER_REVIEWED' ? submission.teacher_id : '') || '');
@@ -64,11 +105,11 @@ export function CourseSubmissionReviewDialog({
   const isSpeaking = submission.skill === "SPEAKING";
   const rubric = submission.teacher_rubric as TeacherRubric | undefined;
   const [draft, setDraft] = useState(() => teacherDraftFromAi(rubric, submission.ai_evaluation as Record<string, unknown> | undefined, submission.teacher_grading as Record<string, unknown> | undefined));
-  const preview = useTeacherGrade(rubric, draft, (submission.task_snapshot || {}) as Record<string, unknown>, submission.essay_text || '');
+  const preview = useTeacherGrade(readOnly ? null : rubric, draft, (submission.task_snapshot || {}) as Record<string, unknown>, submission.essay_text || '');
   const grade = preview.pending ? null : preview.grade;
   const manual = ['GRADING_FAILED', 'REVIEW_REQUIRED', 'TEACHER_GRADING'].includes(submission.status);
   const hasEvidence = isSpeaking ? Boolean(submission.audio_url) && !audioError : Boolean(submission.essay_text?.trim());
-  const canReview = !ownedByAnother && (!submission.session_id || !['GRADING_FAILED', 'REVIEW_REQUIRED'].includes(submission.status)) && hasEvidence && ['AI_GRADED', 'TEACHER_REVIEWED', 'GRADING_FAILED', 'REVIEW_REQUIRED', 'TEACHER_GRADING'].includes(submission.status);
+  const canReview = !readOnly && !ownedByAnother && (!submission.session_id || !['GRADING_FAILED', 'REVIEW_REQUIRED'].includes(submission.status)) && hasEvidence && ['AI_GRADED', 'TEACHER_REVIEWED', 'GRADING_FAILED', 'REVIEW_REQUIRED', 'TEACHER_GRADING'].includes(submission.status);
   const originalEvaluation = submission.ai_evaluation as { raw_score?: number } | undefined;
   const aiLabel = submission.ai_score == null ? 'Chưa có điểm' : rubric?.standard === 'TOEIC' && typeof originalEvaluation?.raw_score === 'number' ? `${originalEvaluation.raw_score}/${rubric.max_score}` : `${submission.ai_score}/100${rubric?.standard === 'TOEIC' ? ' (tỷ lệ nội bộ)' : ''}`;
   const savedGrade = submission.teacher_grading as { raw_score: number; max_score: number; rubric_snapshot: TeacherRubric; criteria_scores: Record<string, number | null> } | undefined;
@@ -78,8 +119,8 @@ export function CourseSubmissionReviewDialog({
   const canSave = decision === 'KEEP' ? canKeep && finalFeedback.length <= 5000 : canReview && (rubric ? Boolean(grade) && Boolean(finalFeedback.trim()) && finalFeedback.length <= 5000 : !manual);
 
   return (
-    <div className="fixed inset-0 z-60 flex items-center justify-center bg-black/30 dark:bg-black/45 backdrop-blur-[2px] p-4 animate-in fade-in duration-150">
-      <div ref={dialogRef} role="dialog" aria-modal="true" aria-label="Chấm bài kiểm tra khóa học" tabIndex={-1}
+    <div>
+      <div ref={dialogRef} tabIndex={-1}
         onKeyDown={event => {
           if (event.key === 'Escape' && !isSubmitting) onClose();
           if (event.key !== 'Tab') return;
@@ -117,6 +158,8 @@ export function CourseSubmissionReviewDialog({
             <X className="h-5 w-5" />
           </button>
         </div>
+        {modeNavigation}
+        {readOnly && <p className="rounded-lg border p-3 text-sm">Tab này chỉ dùng đối chiếu. Điểm học viên được chốt tự động từ các phiếu độc lập; không sửa qua phiếu phúc khảo cũ.</p>}
 
         {!!submission.task_snapshot && <section className="rounded-xl border border-slate-200 p-3 text-sm space-y-2"><h4 className="font-semibold">Đề bài gốc</h4>{Boolean((submission.task_snapshot as Record<string, unknown>).prompt_file_url) && <a className="block text-indigo-600 underline" href={resolveMediaUrl(String((submission.task_snapshot as Record<string, unknown>).prompt_file_url))} target="_blank" rel="noopener noreferrer">Mở hình ảnh / tư liệu đề bài</a>}<p className="whitespace-pre-wrap">{String((submission.task_snapshot as Record<string, unknown>).task_prompt || '')}</p>{['instruction', 'source_text', 'reference_text', 'task_requirements'].map(key => {
           const value = (submission.task_snapshot as Record<string, unknown>)[key];

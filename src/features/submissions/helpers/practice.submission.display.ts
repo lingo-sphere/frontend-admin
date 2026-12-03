@@ -2,6 +2,7 @@
 import type { PracticeSubmission } from '@/features/submissions/services/practice.review.service'
 
 export function practiceScoreLabel(item: PracticeSubmission, ai = false) {
+  if (item.blind_required) return 'Ẩn khi chấm độc lập'
   const toeic = item.grading_standard === 'TOEIC'
   const value = toeic ? (ai ? item.original_ai_raw_score : item.raw_score) : (ai ? item.ai_score : item.overall_score)
   return typeof value === 'number' ? `${value}/${toeic ? item.max_score ?? '—' : 100}` : 'Chưa có điểm'

@@ -2,7 +2,7 @@ import { selectQuickOutcome } from '@/features/submissions/helpers/teacher.quick
 // Component biểu mẫu cho giáo viên nhập điểm và đánh giá theo rubric bài tập.
 import { type TeacherRubric, type TeacherDraft, type ScorePolicy } from '@/features/submissions/helpers/teacher.grading'
 export function TeacherRubricEditor({ rubric, value, onChange, calculated, pending, error, disabled = false }: { rubric: TeacherRubric; value: TeacherDraft; onChange: (value: TeacherDraft) => void; calculated?: { raw: number; overall: number; score_policy?: ScorePolicy } | null; pending?: boolean; error?: string | null; disabled?: boolean }) {
-  const speaking = rubric.task_policy?.version === 'speaking-task-gate-v1'
+  const speaking = rubric.skill === 'SPEAKING' || rubric.task_policy?.version === 'speaking-task-gate-v1'
   return <fieldset disabled={disabled} className={`space-y-3 rounded-xl border border-indigo-200 p-4 dark:border-indigo-900 ${disabled ? 'opacity-75 select-none' : ''}`}>
     <legend className="px-1 text-sm font-semibold">Phiếu chấm của giáo viên</legend>
     <p className="text-sm leading-6 text-slate-600 dark:text-slate-300">{rubric.description}</p>
@@ -23,6 +23,15 @@ export function TeacherRubricEditor({ rubric, value, onChange, calculated, pendi
           onChange(selectQuickOutcome(rubric, value, event.target.value as TeacherDraft['outcome']))
         }}><option value="">Chọn kết luận</option><option value="ON_TASK">Đáp ứng đầy đủ nhiệm vụ</option><option value="PARTIAL">Đáp ứng một phần</option><option value="OFF_TOPIC">Hoàn toàn lệch đề — điểm bài 0</option><option value="UNGRADABLE">Không có nội dung có thể chấm</option></select>
       </label>
+      {speaking && rubric.task_policy.version === 'independent-task-v2' && value.outcome === 'UNGRADABLE' && <label className="block text-sm">Lý do không thể chấm
+        <select value={value.ungradableReason || ''} onChange={e => onChange({ ...value, ungradableReason: e.target.value })} className="mt-1 min-h-11 w-full rounded border bg-white p-2 dark:bg-slate-900">
+          <option value="">Chọn lý do</option><option value="EMPTY_OR_MEANINGLESS">Bài trống / không có nội dung có nghĩa</option><option value="TECHNICAL_AUDIO">Audio lỗi / quá nhỏ không nghe được — cần khôi phục</option>
+        </select>
+      </label>}
+      {rubric.task_policy.coverage_mode === 'REFERENCE_COVERAGE' && <label className="block text-sm">Độ bao phủ văn bản mẫu (0–100%)
+        <input type="number" min={0} max={100} step={1} value={value.referenceCoverage || ''} onChange={e => onChange({ ...value, referenceCoverage: e.target.value })} className="mt-1 min-h-11 w-full rounded border bg-transparent p-2" />
+        <span className="mt-1 block text-xs text-slate-500">Đối chiếu lời nghe được với văn bản gốc. Đây là mức hoàn thành nội dung, không phải điểm phát âm.</span>
+      </label>}
       <label className="block text-sm">Căn cứ kết luận
         <textarea maxLength={3000} value={value.reason} onChange={event => onChange({ ...value, reason: event.target.value })} className="mt-1 min-h-20 w-full rounded border bg-transparent p-2" />
       </label>

@@ -39,6 +39,7 @@ import { WritingTaskAssessmentSummary } from '@/features/submissions/components/
 import { useTeacherGrade } from '@/features/submissions/hooks/use.teacher.grade'
 import { TeacherRubricEditor } from '@/features/submissions/components/teacher.rubric.editor'
 import { SeekableAudioPlayer } from '@/features/submissions/components/seekable.audio.player'
+import { GradingWorkspace } from '@/features/submissions/components/grading.workspace'
 
 function PracticeMediaRenderer({
   value,
@@ -120,6 +121,17 @@ interface PracticeSubmissionReviewPageProps {
 }
 
 export function PracticeSubmissionReviewPage({
+  skill, id,
+}: PracticeSubmissionReviewPageProps) {
+  const navigate = useNavigate()
+  return <GradingWorkspace key={`${skill}:${id}`} endpoint={`/practice/admin/submissions/${skill}/${id}/independent`}
+    title={`Chấm bài luyện tập ${skill === 'SPEAKING' ? 'Speaking' : 'Writing'}`}
+    back={<button type="button" className="min-h-10 text-sm text-slate-600" onClick={() => navigate(`/submissions/practice/${skill.toLowerCase()}`)}>← Quay lại danh sách</button>}>
+    <PracticeAiReviewPage skill={skill} id={id} />
+  </GradingWorkspace>
+}
+
+function PracticeAiReviewPage({
   skill,
   id,
 }: PracticeSubmissionReviewPageProps) {
@@ -188,6 +200,7 @@ export function PracticeSubmissionReviewPage({
 
       {item && (
         <PracticeReviewContent
+          comparisonOnly
           key={`${item.record_type || 'ATTEMPT'}:${item.id}`}
           item={item}
           skill={skill}
@@ -206,10 +219,12 @@ function PracticeReviewContent({
   item,
   skill,
   onDecisionSuccess,
+  comparisonOnly = false,
 }: {
   item: PracticeSubmission
   skill: PracticeSkill
   onDecisionSuccess: () => void
+  comparisonOnly?: boolean
 }) {
   const { i18n } = useTranslation()
   const isVi = i18n.language === 'vi'
@@ -217,7 +232,7 @@ function PracticeReviewContent({
   const authUser = useAuthStore(state => state.user)
   const authProfile = useAuthStore(state => state.profile)
   const actor = { user_id: authUser?.user_id || authProfile?.user_id, role: authUser?.role || authProfile?.role }
-  const ownsClaim = item.review?.status === 'CLAIMED' && item.review.claimed_by === actor?.user_id
+  const ownsClaim = !comparisonOnly && item.review?.status === 'CLAIMED' && item.review.claimed_by === actor?.user_id
   const claim = useMutation({ mutationFn: (release: boolean) => practiceReviewService.claim(item.skill, item.id, release, item.revision),
     onSuccess: onDecisionSuccess, onError: (error: Error) => toast.error(error.message) })
   const manual = item.record_type === 'GRADING_REQUEST'
@@ -226,12 +241,12 @@ function PracticeReviewContent({
     item.task_snapshot?.grading_version === 'writing-v4' ||
     item.grading_version === 'speaking-v4' || item.grading_version === 'writing-v4'
 
-  const canClaim = item.can_claim ?? (item.review?.status === 'REQUESTED' ||
+  const canClaim = !comparisonOnly && (item.can_claim ?? (item.review?.status === 'REQUESTED' ||
     (!manual && !item.review?.status && item.status === 'COMPLETED' &&
-      ['ADMIN', 'INSTRUCTOR'].includes(actor.role || '')))
+      ['ADMIN', 'INSTRUCTOR'].includes(actor.role || ''))))
   const [decision, setDecision] = useState<'KEEP' | 'ADJUST'>(item.teacher_rubric ? 'ADJUST' : manual ? 'ADJUST' : 'KEEP')
   const [teacherDraft, setTeacherDraft] = useState(() => teacherDraftFromAi(item.teacher_rubric, item.ai_evaluation, item.review?.teacher_grading as unknown as Record<string, unknown> | undefined))
-  const preview = useTeacherGrade(item.teacher_rubric, teacherDraft, item.task_snapshot || {}, item.content || '')
+  const preview = useTeacherGrade(comparisonOnly ? null : item.teacher_rubric, teacherDraft, item.task_snapshot || {}, item.content || '')
   const teacherGrade = preview.pending ? null : preview.grade
   const [score, setScore] = useState(
     String(item.grading_standard === 'TOEIC' ? item.raw_score ?? 0 : item.overall_score ?? 0)
@@ -265,6 +280,7 @@ function PracticeReviewContent({
 
   const missingAudio = item.skill === 'SPEAKING' && !item.audio_url && !item.dialogue_turns_results?.some(turn => turn.audio_url || turn.recording_media_id || turn.audio_data)
   const saveBlockers = [
+    comparisonOnly ? 'Tab này chỉ đối chiếu. Điểm được chốt từ phiếu độc lập, không sửa qua phiếu phúc khảo cũ.' : null,
     !ownsClaim ? item.review?.status === 'CLAIMED' ? 'Bài đang được giáo viên khác nhận chấm.' : item.review?.status === 'RESOLVED' ? 'Lượt chấm này đã hoàn tất.' : 'Bạn cần bấm “Nhận chấm” trước khi lưu quyết định.' : null,
     !finalFeedback.trim() ? 'Chưa có nhận xét để lưu. Hãy chọn nhận định hoặc nhập nhận xét.' : null,
     finalFeedback.length > 5000 ? 'Tổng nhận xét vượt 5000 ký tự.' : null,
@@ -648,7 +664,7 @@ function PracticeReviewContent({
             <span>{isVi ? 'Quyết định của giáo viên' : 'Teacher Evaluation Decision'}</span>
           </div>
 
-          <TeacherReviewDecisionSelect value={decision} onChange={setDecision} canKeep={!manual} disabled={!ownsClaim || decide.isPending} />
+          <TeacherReviewDecisionSelect value={decision} onChange={setDecision} canKeep={!manual} disabled={!ownsClaim || mutation.isPending} />
         </div>
 
         {!ownsClaim && (
@@ -662,7 +678,7 @@ function PracticeReviewContent({
         )}
 
         <div className="space-y-5 text-xs">
-              {decision === 'ADJUST' && item.teacher_rubric && <TeacherRubricEditor rubric={item.teacher_rubric} value={teacherDraft} onChange={setTeacherDraft} calculated={preview.grade} pending={preview.pending} error={preview.error} disabled={!ownsClaim || decide.isPending} />}
+              {decision === 'ADJUST' && item.teacher_rubric && <TeacherRubricEditor rubric={item.teacher_rubric} value={teacherDraft} onChange={setTeacherDraft} calculated={preview.grade} pending={preview.pending} error={preview.error} disabled={!ownsClaim || mutation.isPending} />}
               {decision === 'ADJUST' && finalFeedback && <section aria-label="Nhận xét sẽ lưu" className="rounded-xl bg-slate-50 p-4 text-sm dark:bg-slate-800"><p className="font-semibold mb-1">Nhận xét sẽ lưu</p><p className="whitespace-pre-wrap leading-relaxed">{finalFeedback}</p><p className="mt-2 text-xs text-slate-500">Ô bên dưới dùng để thêm ghi chú riêng, có thể để trống khi nhận xét đã đủ.</p></section>}
               {decision === 'ADJUST' && !item.teacher_rubric && <div role="alert" className="space-y-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-200">
                 <p>{requiresTeacherGrading ? 'Phiếu chấm chi tiết chưa tải được. Bài này cần điểm từng tiêu chí và kết luận mức thực hiện nhiệm vụ; kết luận có thể là đầy đủ, một phần hoặc chưa thực hiện.' : 'Bài cũ chưa có phiếu tiêu chí; chỉ hỗ trợ điều chỉnh điểm tổng kèm căn cứ.'}</p>
@@ -680,7 +696,7 @@ function PracticeReviewContent({
                     max={max}
                     step={item.grading_standard === 'TOEIC' ? 1 : 0.1}
                     value={score}
-                    disabled={!ownsClaim || decide.isPending}
+                    disabled={!ownsClaim || mutation.isPending}
                     onChange={(event) => setScore(event.target.value)}
                     className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 p-2.5 font-mono text-sm font-bold text-slate-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-indigo-500/20 disabled:opacity-60 disabled:cursor-not-allowed"
                   />
@@ -700,7 +716,7 @@ function PracticeReviewContent({
                   aria-label={isVi ? 'Nhận xét phúc khảo' : 'Review feedback'}
                   placeholder={isVi ? 'Giải thích quyết định, dẫn chứng cụ thể từ bài làm của học viên...' : 'Explain grading decision with evidence from submission...'}
                   value={feedback}
-                  disabled={!ownsClaim || decide.isPending}
+                  disabled={!ownsClaim || mutation.isPending}
                   maxLength={5000}
                   onChange={(event) => setFeedback(event.target.value)}
                   rows={4}

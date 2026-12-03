@@ -1,13 +1,15 @@
 export interface TeacherRubric {
+  skill?: string
+  exercise_type?: string
   quick_feedback?: Array<{ code: string; label: string; comment: string; criteria: readonly string[] }>
-  task_policy?: { version: string; requirements: Array<{ id: string; text: string }>; partial_caps_enabled: boolean }
+  task_policy?: { version: string; requirements: Array<{ id: string; text: string }>; partial_caps_enabled: boolean; coverage_mode?: string | null; coverage_available?: boolean }
   version: string; standard: string; max_score: number; aggregation: string; description: string; bands: string[]
   criteria: Array<{ key: string; label: string; applicable: boolean; weight: number; guidance: string }>
 }
 export interface TaskAssessment { outcome: 'ON_TASK' | 'PARTIAL' | 'OFF_TOPIC' | 'UNGRADABLE' | 'UNCERTAIN'; reason: string; requirements: Array<{ requirement_id: string; status: 'MET' | 'PARTIAL' | 'MISSING' | 'UNKNOWN'; evidence: string[] }> }
 export interface ScorePolicy { version: string; pre_policy_score: number; final_score: number; applied_cap: number | null; reason_code: string }
-export interface TeacherGrading { criteria_scores: Record<string, number | null>; raw_score?: number; task_assessment?: TaskAssessment; feedback_tags?: string[]; reviewed_ai_feedback?: Record<string, string>; teacher_notes?: string }
-export interface TeacherDraft { aiFeedback?: Record<string, string>; selectedAiFeedback?: string[]; feedbackTags?: string[]; scores: Record<string, string>; raw: string; outcome: TaskAssessment['outcome'] | ''; reason: string; requirements: Record<string, { status: string; evidence: string; sourceEvidence?: string[] }> }
+export interface TeacherGrading { criteria_scores: Record<string, number | null>; raw_score?: number; task_assessment?: TaskAssessment; feedback_tags?: string[]; reviewed_ai_feedback?: Record<string, string>; teacher_notes?: string; reference_coverage?: number; ungradable_reason?: string }
+export interface TeacherDraft { aiFeedback?: Record<string, string>; selectedAiFeedback?: string[]; feedbackTags?: string[]; scores: Record<string, string>; raw: string; outcome: TaskAssessment['outcome'] | ''; reason: string; referenceCoverage?: string; ungradableReason?: string; requirements: Record<string, { status: string; evidence: string; sourceEvidence?: string[] }> }
 export const emptyTeacherDraft = (): TeacherDraft => ({ scores: {}, raw: '', outcome: '', reason: '', requirements: {} })
 export function teacherDraftIssues(rubric: TeacherRubric | null | undefined, draft: TeacherDraft): string[] {
   if (!rubric) return []
@@ -44,6 +46,18 @@ export function teacherDraftIssues(rubric: TeacherRubric | null | undefined, dra
       if (draft.requirements.R0?.status === 'MISSING') issues.push('Nếu đáp ứng một phần, Nhiệm vụ chính phải có phần đã thực hiện và dẫn chứng.')
     }
   }
+  if (rubric.task_policy?.version === 'independent-task-v2') {
+    if (rubric.task_policy.coverage_available === false) issues.push('Thiếu văn bản/mục tiêu lượt gốc. Cần khôi phục đề trước khi chấm.')
+    if (rubric.task_policy.coverage_mode === 'REFERENCE_COVERAGE' && ['ON_TASK', 'PARTIAL'].includes(draft.outcome)) {
+      const coverage = Number(draft.referenceCoverage)
+      if (!draft.referenceCoverage?.trim() || !Number.isFinite(coverage) || coverage < 0 || coverage > 100) issues.push('Nhập độ bao phủ văn bản từ 0 đến 100.')
+      else if (draft.outcome === 'ON_TASK' ? coverage < 80 : coverage <= 0 || coverage >= 80) issues.push('Độ bao phủ chưa khớp mức đáp ứng đề.')
+    }
+    if (rubric.skill === 'SPEAKING' && draft.outcome === 'UNGRADABLE') {
+      if (!draft.ungradableReason) issues.push('Chọn lý do bài nói không thể chấm.')
+      else if (draft.ungradableReason === 'TECHNICAL_AUDIO') issues.push('Audio lỗi kỹ thuật cần khôi phục/thu lại; không dùng để chốt 0.')
+    }
+  }
   for (const key of draft.selectedAiFeedback || []) {
     const comment = draft.aiFeedback?.[key]?.trim()
     if (!comment) issues.push(`Nhận xét AI đã chọn không được để trống: ${rubric.criteria.find(c => c.key === key)?.label || key}.`)
@@ -71,7 +85,10 @@ export function teacherDraftInput(rubric: TeacherRubric | null | undefined, draf
     }
     assessment = { outcome: draft.outcome, reason: draft.reason.trim(), requirements }
   }
-  return { feedback_tags: draft.feedbackTags || [], reviewed_ai_feedback: Object.fromEntries((draft.selectedAiFeedback || []).map(key => [key, draft.aiFeedback?.[key] || ''])), criteria_scores: scores, ...(rubric.aggregation === 'HOLISTIC' ? { raw_score: Number(draft.raw) } : {}), ...(assessment ? { task_assessment: assessment } : {}) }
+  return { feedback_tags: draft.feedbackTags || [], reviewed_ai_feedback: Object.fromEntries((draft.selectedAiFeedback || []).map(key => [key, draft.aiFeedback?.[key] || ''])), criteria_scores: scores,
+    ...(draft.referenceCoverage?.trim() ? { reference_coverage: Number(draft.referenceCoverage) } : {}),
+    ...(draft.ungradableReason ? { ungradable_reason: draft.ungradableReason } : {}),
+    ...(rubric.aggregation === 'HOLISTIC' ? { raw_score: Number(draft.raw) } : {}), ...(assessment ? { task_assessment: assessment } : {}) }
 }
 export function teacherDraftResult(rubric: TeacherRubric | null | undefined, draft: TeacherDraft) {
   if (!rubric || rubric.task_policy) return null // v4 preview is computed by the backend.
