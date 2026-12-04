@@ -1,7 +1,6 @@
 // Ánh xạ điều hướng giữa đường dẫn URL và danh mục menu Quản trị Admin.
 
 export function navItemToPath(navItem: string): string {
-  if (navItem === 'grading-work-queue') return '/submissions'
   if (navItem === 'login') return '/login'
   if (!navItem || navItem === 'dashboard') return '/dashboard'
   if (navItem === 'users' || navItem === 'users-list') return '/users'
@@ -31,7 +30,7 @@ export function navItemToPath(navItem: string): string {
     const id = parts[2]
     return `/submissions/practice/${skill}/${id}`
   }
-  if (navItem === 'submissions') return '/submissions'
+  if (navItem === 'submissions') return '/submissions/practice/speaking'
   if (navItem === 'course-learners') return '/course-learners'
   if (navItem.startsWith('learner-progress:')) {
     const parts = navItem.split(':')
@@ -229,7 +228,7 @@ export function pathToNavItem(pathname: string): string {
 }
 
 export function getEffectiveNavId(navItem: string): string {
-  if (navItem === 'submissions') return 'grading-work-queue'
+  if (navItem === 'submissions') return 'practice-speaking-submissions'
   if (navItem.startsWith('course-submissions:') || navItem.startsWith('course-test-session-detail:')) return 'course-submissions'
   if (navItem.startsWith('practice-submission-review:speaking:')) return 'practice-speaking-submissions'
   if (navItem.startsWith('practice-submission-review:writing:')) return 'practice-writing-submissions'

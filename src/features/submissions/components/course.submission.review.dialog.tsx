@@ -62,7 +62,7 @@ export function CourseSubmissionReviewDialog(props: CourseSubmissionReviewDialog
         if (event.shiftKey && (document.activeElement === first || document.activeElement === dialog.current)) { event.preventDefault(); last?.focus(); }
         else if (!event.shiftKey && (document.activeElement === last || document.activeElement === dialog.current)) { event.preventDefault(); first?.focus(); }
       }} className="max-h-[92vh] w-full max-w-5xl overflow-y-auto rounded-2xl border bg-white p-4 sm:p-6 dark:bg-slate-900">
-      <GradingWorkspace key={props.submission._id} endpoint={`/progress/teacher/independent/submissions/${props.submission._id}`}
+      <GradingWorkspace key={props.submission._id} viewOnly={props.submission.read_only} endpoint={`/progress/teacher/independent/submissions/${props.submission._id}`}
         title="Chấm bài kiểm tra khóa học" onClose={props.onClose}>
         {navigation => <CourseAiReviewLoader {...props} modeNavigation={navigation} />}
       </GradingWorkspace>
@@ -159,7 +159,7 @@ function CourseAiSubmissionReviewDialog({
           </button>
         </div>
         {modeNavigation}
-        {readOnly && <p className="rounded-lg border p-3 text-sm">Tab này chỉ dùng đối chiếu. Điểm học viên được chốt tự động từ các phiếu độc lập; không sửa qua phiếu phúc khảo cũ.</p>}
+        {readOnly && <p className="rounded-lg border p-3 text-sm">Tab này chỉ dùng đối chiếu. Điểm học viên được chốt từ phiếu của một giáo viên; không sửa qua phiếu phúc khảo cũ.</p>}
 
         {!!submission.task_snapshot && <section className="rounded-xl border border-slate-200 p-3 text-sm space-y-2"><h4 className="font-semibold">Đề bài gốc</h4>{Boolean((submission.task_snapshot as Record<string, unknown>).prompt_file_url) && <a className="block text-indigo-600 underline" href={resolveMediaUrl(String((submission.task_snapshot as Record<string, unknown>).prompt_file_url))} target="_blank" rel="noopener noreferrer">Mở hình ảnh / tư liệu đề bài</a>}<p className="whitespace-pre-wrap">{String((submission.task_snapshot as Record<string, unknown>).task_prompt || '')}</p>{['instruction', 'source_text', 'reference_text', 'task_requirements'].map(key => {
           const value = (submission.task_snapshot as Record<string, unknown>)[key];
@@ -324,7 +324,7 @@ function CourseAiSubmissionReviewDialog({
           </div>
         </div>
 
-        <div className="space-y-3">
+        {!readOnly && <div className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h3 className="flex items-center gap-2 text-base font-semibold text-indigo-700 dark:text-indigo-400">
               <Edit3 className="size-4" />Quyết định của giáo viên
@@ -385,7 +385,7 @@ function CourseAiSubmissionReviewDialog({
               {finalFeedback.length > 5000 && <p role="alert" className="mt-1 text-xs text-red-600">Tổng nhận xét vượt 5000 ký tự. Hãy rút gọn ghi chú hoặc bỏ bớt nhận định.</p>}
             </div>
           </div>
-        </div>
+        </div>}
 
         {savedGrade && <section className="rounded-xl border border-indigo-200 p-3 text-sm"><h4 className="font-semibold">Phiếu giáo viên đã lưu: {savedGrade.raw_score}/{savedGrade.max_score}</h4><ul>{Object.entries(savedGrade.criteria_scores).map(([key, value]) => <li key={key}>{savedGrade.rubric_snapshot.criteria.find(c => c.key === key)?.label || key}: {value == null ? 'Không áp dụng' : `${value}/100`}</li>)}</ul></section>}
         {history.length > 0 && <section className="rounded-xl border border-slate-200 p-3 text-sm"><h4 className="font-semibold">Lịch sử chấm của giáo viên</h4>{history.map((entry, i) => {
@@ -403,7 +403,7 @@ function CourseAiSubmissionReviewDialog({
             >
               {submission.status === 'TEACHER_GRADING' ? 'Đóng phiếu' : 'Hủy'}
             </button>
-            <button
+            {!readOnly && <button
               type="button"
               onClick={() => {
                 if (!canSave) return;
@@ -415,7 +415,7 @@ function CourseAiSubmissionReviewDialog({
             >
               <Save className="h-3.5 w-3.5" />
               <span>{isSubmitting ? 'Đang lưu…' : decision === 'KEEP' ? 'Xác nhận giữ điểm AI' : 'Lưu điểm mới'}</span>
-            </button>
+            </button>}
           </div>
         </div>
       </div>
