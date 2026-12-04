@@ -11,9 +11,16 @@ import { getCourseExamColumns } from '@/features/courses/components/course.exam.
 import { useCourseExams } from '@/features/courses/hooks/use.course.exams'
 import type { ToeicExamItem } from '@/features/exams/services/exam.service'
 import { storage, STORAGE_KEYS } from '@/lib/storage'
+import { usePermission } from '@/features/rbac/hooks/use.permission'
+import { canAccessNavItem } from '@/features/rbac/utils/rbac.access'
 
 export function CourseExamsPage() {
   const navigate = useNavigate()
+  const { isAdmin, can } = usePermission()
+  const canEditExam = can('PUT', '/exams/:id') || can('POST', '/exams/:id/questions')
+  const canPublishExam = can('PUT', '/exams/:id')
+  const canDeleteExam = can('DELETE', '/exams/:id')
+  const canAccessPlacementTests = canAccessNavItem('placement-tests', { isAdmin, can })
 
   const {
     isVi,
@@ -61,12 +68,12 @@ export function CourseExamsPage() {
     () =>
       getCourseExamColumns({
         isVi,
-        onTogglePublish: handleTogglePublish,
+        onTogglePublish: canPublishExam ? handleTogglePublish : undefined,
         publishingExamId,
-        onOpenEdit: handleManageQuestions,
-        onDelete: handleDeleteExam,
+        onOpenEdit: canEditExam ? handleManageQuestions : undefined,
+        onDelete: canDeleteExam ? handleDeleteExam : undefined,
       }),
-    [isVi, handleTogglePublish, publishingExamId, handleManageQuestions, handleDeleteExam]
+    [isVi, canPublishExam, handleTogglePublish, publishingExamId, canEditExam, handleManageQuestions, canDeleteExam, handleDeleteExam]
   )
 
   return (
@@ -85,13 +92,15 @@ export function CourseExamsPage() {
                 : 'Placement diagnostic tests for 2 Skills (LR) and 4 Skills (Full Skills) are authored and configured in the dedicated Placement Tests studio.'}
             </span>
           </div>
-          <Link
-            to="/practice/placement-tests"
-            className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shadow-xs transition-colors cursor-pointer shrink-0"
-          >
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>{isVi ? 'Đến trang Đề thi đầu vào' : 'Go to Placement Tests'}</span>
-          </Link>
+          {canAccessPlacementTests && (
+            <Link
+              to="/practice/placement-tests"
+              className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shadow-xs transition-colors cursor-pointer shrink-0"
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>{isVi ? 'Đến trang Đề thi đầu vào' : 'Go to Placement Tests'}</span>
+            </Link>
+          )}
         </div>
       )}
 
@@ -136,9 +145,9 @@ export function CourseExamsPage() {
             key={exam._id}
             exam={exam}
             isVi={isVi}
-            onOpenEdit={handleManageQuestions}
-            onTogglePublish={handleTogglePublish}
-            onDelete={handleDeleteExam}
+            onOpenEdit={canEditExam ? handleManageQuestions : undefined}
+            onTogglePublish={canPublishExam ? handleTogglePublish : undefined}
+            onDelete={canDeleteExam ? handleDeleteExam : undefined}
           />
         )}
         sortKey={sortKey}
@@ -156,6 +165,7 @@ export function CourseExamsPage() {
             courses={courses}
             exams={exams}
             selectedCourseId={selectedCourseId}
+            canAccessPlacementTests={canAccessPlacementTests}
             onSelectCourseId={(id) => {
               setSelectedCourseId(id)
               setCurrentPage(1)

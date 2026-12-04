@@ -18,8 +18,8 @@ import { playAudio } from "@/features/vocabulary/helpers/vocabulary.helper";
 
 interface GetVocabularyColumnsOptions {
   isVi?: boolean;
-  onEditWord: (wordId: string) => void;
-  onDeleteWord: (wordId: string) => Promise<void> | void;
+  onEditWord?: (wordId: string) => void;
+  onDeleteWord?: (wordId: string) => Promise<void> | void;
   onViewDetail?: (wordId: string) => void;
 }
 
@@ -260,8 +260,8 @@ export function getVocabularyColumns({
         <TableRowActions
           isVi={isVi}
           onView={onViewDetail ? () => onViewDetail(w.id) : undefined}
-          onEdit={() => onEditWord(w.id)}
-          onDelete={() => onDeleteWord(w.id)}
+          onEdit={onEditWord ? () => onEditWord(w.id) : undefined}
+          onDelete={onDeleteWord ? () => onDeleteWord(w.id) : undefined}
           deleteTitle={isVi ? "Xóa từ vựng này?" : "Delete this word?"}
           deleteDescription={isVi ? "Hành động này không thể hoàn tác." : "This action cannot be undone."}
         />

@@ -4,11 +4,12 @@ import { useLocation, Link } from 'react-router-dom'
 import { PanelLeftClose, Shield } from 'lucide-react'
 import { useAdminLayout } from '@/contexts/admin.layout.context'
 import { pathToNavItem, getEffectiveNavId } from '@/routes/navigation'
-import { useAuthStore } from '@/features/auth/store/auth.store'
 import { useTranslation } from 'react-i18next'
 import { navGroups, type NavGroup, type NavItem } from '@/layouts/sidebar.nav.config'
 import { SidebarNavGroup } from '@/layouts/sidebar.nav.group'
 import { useNotificationsAdminQuery } from '@/features/notifications/hooks/use.notifications.admin.query'
+import { usePermission } from '@/features/rbac/hooks/use.permission'
+import { canAccessNavItem } from '@/features/rbac/utils/rbac.access'
 
 interface SidebarProps {
   mobile?: boolean
@@ -19,10 +20,10 @@ export function Sidebar({ mobile = false }: SidebarProps) {
   const location = useLocation()
   const activeNavItem = getEffectiveNavId(pathToNavItem(location.pathname))
   const { sidebarCollapsed, toggleSidebarCollapsed, setMobileSidebarOpen } = useAdminLayout()
-  const user = useAuthStore((state) => state.user)
-  const profile = useAuthStore((state) => state.profile)
+  const { isAdmin, can } = usePermission()
+  const canViewNotifications = canAccessNavItem('notifications', { isAdmin, can })
 
-  const { data: notifications = [] } = useNotificationsAdminQuery()
+  const { data: notifications = [] } = useNotificationsAdminQuery(canViewNotifications)
   const unreadNotificationCount = useMemo(
     () => notifications.filter((n) => !n.is_read).length,
     [notifications],
@@ -75,79 +76,15 @@ export function Sidebar({ mobile = false }: SidebarProps) {
     setExpandedItem((prev) => (prev === null ? prev : null))
   }, [activeNavItem])
 
-  const currentRole = (user?.role || profile?.role || '').toUpperCase()
-  const isAdmin = currentRole === 'ADMIN'
-  const hasPermission = useAuthStore((state) => state.hasPermission)
-  const hasModulePermission = useAuthStore((state) => state.hasModulePermission)
-
   const isNavAllowed = useCallback(
-    (id: string): boolean => {
-      if (isAdmin) return true
-
-      switch (id) {
-        case 'dashboard':
-          return true
-        case 'users':
-        case 'users-list':
-          return hasModulePermission('USERS') || hasPermission('GET', '/users/admin/users')
-        case 'admins':
-          return false
-        case 'access_control':
-        case 'roles':
-          return hasPermission('GET', '/roles') || hasModulePermission('ROLES')
-        case 'permissions':
-          return hasPermission('GET', '/permissions') || hasModulePermission('PERMISSIONS')
-        case 'courses':
-        case 'courses-list':
-        case 'course-learners':
-        case 'course-exams':
-          return hasPermission('GET', '/courses') || hasModulePermission('COURSES')
-        case 'practice-speaking-submissions':
-        case 'practice-writing-submissions':
-        case 'course-submissions':
-        case 'submissions':
-          return currentRole === 'INSTRUCTOR' || hasPermission('GET', '/progress/teacher/courses/:courseId/submissions')
-        case 'vocabulary':
-        case 'public-decks':
-          return hasModulePermission('VOCABULARY')
-        case 'practice':
-        case 'practice-exercises':
-          return hasModulePermission('PRACTICE')
-        case 'practice-grammar':
-        case 'practice-reading':
-        case 'practice-writing':
-        case 'practice-ipa':
-        case 'practice-speaking':
-        case 'practice-listening':
-        case 'practice-contexts':
-          return false
-        case 'toeic-tests':
-        case 'placement-tests':
-          return hasPermission('GET', '/exams') || hasModulePermission('EXAMS') || hasModulePermission('PRACTICE') || hasModulePermission('COURSES')
-        case 'community':
-          return hasModulePermission('COMMUNITY')
-        case 'analytics':
-        case 'progress':
-        case 'analytics-posthog':
-        case 'monitoring-betterstack':
-          return hasModulePermission('PROGRESS')
-        case 'notifications':
-          return hasModulePermission('NOTIFICATIONS')
-        case 'settings':
-        case 'settings-plans':
-        case 'settings-ai':
-          return false
-        default:
-          return true
-      }
-    },
-    [isAdmin, currentRole, hasPermission, hasModulePermission]
+    (id: string): boolean => canAccessNavItem(id, { isAdmin, can }),
+    [isAdmin, can],
   )
 
   const visibleNavGroups = useMemo(() => {
     return navGroups
       .map((group) => {
-        if (!isAdmin && group.id === 'access_control' && !hasModulePermission('ROLES') && !hasModulePermission('PERMISSIONS')) {
+        if (!isAdmin && group.id === 'access_control') {
           return null
         }
 
@@ -167,7 +104,7 @@ export function Sidebar({ mobile = false }: SidebarProps) {
         return { ...group, items: filteredItems }
       })
       .filter(Boolean) as NavGroup[]
-  }, [isAdmin, isNavAllowed, hasModulePermission])
+  }, [isAdmin, isNavAllowed])
 
   const toCamelCase = (str: string) =>
     str.toLowerCase().replace(/[-_]([a-z0-9])/g, (_, c) => c.toUpperCase())

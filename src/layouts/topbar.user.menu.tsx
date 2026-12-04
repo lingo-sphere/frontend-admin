@@ -15,6 +15,7 @@ interface TopbarUserMenuProps {
   user: AuthUser | null
   avatarError: boolean
   onAvatarError: () => void
+  canAccessSettings?: boolean
   onNavigateProfile: () => void
   onNavigateSettings: () => void
   onTriggerLogout: () => void
@@ -29,6 +30,7 @@ export function TopbarUserMenu({
   user,
   avatarError,
   onAvatarError,
+  canAccessSettings = false,
   onNavigateProfile,
   onNavigateSettings,
   onTriggerLogout,
@@ -112,14 +114,16 @@ export function TopbarUserMenu({
             <span>{t('header.myProfile')}</span>
           </button>
 
-          <button
-            onClick={onNavigateSettings}
-            className="w-full px-3 py-2 text-left text-xs text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/60 rounded-xl flex items-center gap-2.5 transition-colors cursor-pointer"
-            type="button"
-          >
-            <Shield className="w-3.5 h-3.5 text-teal-500 dark:text-teal-400" />
-            <span>{t('header.systemSettings')}</span>
-          </button>
+          {canAccessSettings && (
+            <button
+              onClick={onNavigateSettings}
+              className="w-full px-3 py-2 text-left text-xs text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/60 rounded-xl flex items-center gap-2.5 transition-colors cursor-pointer"
+              type="button"
+            >
+              <Shield className="w-3.5 h-3.5 text-teal-500 dark:text-teal-400" />
+              <span>{t('header.systemSettings')}</span>
+            </button>
+          )}
 
           <div className="border-t border-slate-100 dark:border-slate-800 my-1" />
 

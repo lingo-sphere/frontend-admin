@@ -10,7 +10,7 @@ interface GetLearnerColumnsOptions {
   isVi?: boolean
   onViewDetails?: (userId: string) => void
   onViewProfile?: (userId: string) => void
-  onOpenStatusModal: (user: User, action: 'ban' | 'unban') => Promise<void> | void
+  onOpenStatusModal?: (user: User, action: 'ban' | 'unban') => Promise<void> | void
   onOpenAiQuotaModal?: (user: User) => void
   onResetData?: (user: User) => Promise<void> | void
   onRemindLearner?: (user: User) => void
@@ -172,26 +172,28 @@ export function getLearnerColumns({
                     />
                   </Tooltip>
                 )}
-                <ActionPopconfirmButton
-                  title={isActive ? (isVi ? 'Khóa tài khoản học viên này?' : 'Block this learner account?') : (isVi ? 'Mở khóa tài khoản học viên?' : 'Unblock this learner account?')}
-                  description={
-                    isActive
-                      ? (isVi ? 'Học viên này sẽ bị tạm dừng truy cập vào hệ thống.' : 'This learner will be suspended from accessing the system.')
-                      : (isVi ? 'Học viên này sẽ có thể đăng nhập lại vào hệ thống.' : 'This learner will be able to log into the platform again.')
-                  }
-                  okText={isActive ? (isVi ? 'Khóa tài khoản' : 'Block') : (isVi ? 'Mở khóa' : 'Unblock')}
-                  cancelText={isVi ? 'Hủy' : 'Cancel'}
-                  okType={isActive ? 'danger' : 'primary'}
-                  tooltipTitle={isActive ? (isVi ? 'Khóa tài khoản' : 'Block') : (isVi ? 'Mở khóa' : 'Unblock')}
-                  danger={isActive}
-                  icon={isActive ? <Ban size={14} /> : <CheckCircle size={14} />}
-                  className={
-                    isActive
-                      ? '!text-rose-600 !border-rose-200/80 !bg-rose-50/80 hover:!bg-rose-100 hover:!border-rose-300 dark:!bg-rose-950/60 dark:!border-rose-800 dark:!text-rose-400 dark:hover:!bg-rose-900/60 shadow-2xs'
-                      : '!text-emerald-600 !border-emerald-200/80 !bg-emerald-50/80 hover:!bg-emerald-100 hover:!border-emerald-300 dark:!bg-emerald-950/60 dark:!border-emerald-800 dark:!text-emerald-400 dark:hover:!bg-emerald-900/60 shadow-2xs'
-                  }
-                  onConfirm={() => onOpenStatusModal(u, isActive ? 'ban' : 'unban')}
-                />
+                {onOpenStatusModal && (
+                  <ActionPopconfirmButton
+                    title={isActive ? (isVi ? 'Khóa tài khoản học viên này?' : 'Block this learner account?') : (isVi ? 'Mở khóa tài khoản học viên?' : 'Unblock this learner account?')}
+                    description={
+                      isActive
+                        ? (isVi ? 'Học viên này sẽ bị tạm dừng truy cập vào hệ thống.' : 'This learner will be suspended from accessing the system.')
+                        : (isVi ? 'Học viên này sẽ có thể đăng nhập lại vào hệ thống.' : 'This learner will be able to log into the platform again.')
+                    }
+                    okText={isActive ? (isVi ? 'Khóa tài khoản' : 'Block') : (isVi ? 'Mở khóa' : 'Unblock')}
+                    cancelText={isVi ? 'Hủy' : 'Cancel'}
+                    okType={isActive ? 'danger' : 'primary'}
+                    tooltipTitle={isActive ? (isVi ? 'Khóa tài khoản' : 'Block') : (isVi ? 'Mở khóa' : 'Unblock')}
+                    danger={isActive}
+                    icon={isActive ? <Ban size={14} /> : <CheckCircle size={14} />}
+                    className={
+                      isActive
+                        ? '!text-rose-600 !border-rose-200/80 !bg-rose-50/80 hover:!bg-rose-100 hover:!border-rose-300 dark:!bg-rose-950/60 dark:!border-rose-800 dark:!text-rose-400 dark:hover:!bg-rose-900/60 shadow-2xs'
+                        : '!text-emerald-600 !border-emerald-200/80 !bg-emerald-50/80 hover:!bg-emerald-100 hover:!border-emerald-300 dark:!bg-emerald-950/60 dark:!border-emerald-800 dark:!text-emerald-400 dark:hover:!bg-emerald-900/60 shadow-2xs'
+                    }
+                    onConfirm={() => onOpenStatusModal(u, isActive ? 'ban' : 'unban')}
+                  />
+                )}
                 {onResetData && (
                   <ActionPopconfirmButton
                     title={isVi ? 'Khởi tạo lại toàn bộ dữ liệu học tập?' : 'Reset all learner study data?'}

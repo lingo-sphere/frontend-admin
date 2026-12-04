@@ -9,7 +9,7 @@ import { resolveMediaUrl } from '@/lib/media.utils'
 interface CreateCourseProgressColumnsParams {
   isVi: boolean
   usersMap: Map<string, UserProfile | { full_name?: string | null; email?: string | null; avatar_url?: string | null }>
-  onSelectReminderHistory: (student: StudentProgressItem) => void
+  onSelectReminderHistory?: (student: StudentProgressItem) => void
   onSelectStudentDetail: (student: StudentProgressItem) => void
 }
 
@@ -267,14 +267,16 @@ export function createCourseProgressColumns({
       sticky: 'right',
       render: (st) => (
         <Space size={4}>
-          <Tooltip title={isVi ? 'Xem lịch học và lịch sử gửi email nhắc nhở' : 'View schedule and reminder email history'}>
-            <Button
-              size="small"
-              icon={<Mail className="w-3.5 h-3.5" />}
-              onClick={() => onSelectReminderHistory(st)}
-              className="!text-blue-600 !border-blue-200/80 !bg-blue-50/80 hover:!bg-blue-100 hover:!border-blue-300 dark:!bg-blue-950/60 dark:!border-blue-800 dark:!text-blue-400 dark:hover:!bg-blue-900/60 shadow-2xs"
-            />
-          </Tooltip>
+          {onSelectReminderHistory && (
+            <Tooltip title={isVi ? 'Xem lịch học và lịch sử gửi email nhắc nhở' : 'View schedule and reminder email history'}>
+              <Button
+                size="small"
+                icon={<Mail className="w-3.5 h-3.5" />}
+                onClick={() => onSelectReminderHistory(st)}
+                className="!text-blue-600 !border-blue-200/80 !bg-blue-50/80 hover:!bg-blue-100 hover:!border-blue-300 dark:!bg-blue-950/60 dark:!border-blue-800 dark:!text-blue-400 dark:hover:!bg-blue-900/60 shadow-2xs"
+              />
+            </Tooltip>
+          )}
           <Tooltip title={isVi ? 'Xem chi tiết tiến độ các chương và bài thi' : 'View detailed chapter progress and test results'}>
             <Button
               size="small"

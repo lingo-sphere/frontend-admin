@@ -11,8 +11,8 @@ import { resolveMediaUrl } from '@/lib/media.utils'
 
 interface GetExamColumnsOptions {
   isVi: boolean
-  onTogglePublish: (id: string, current: boolean) => void
-  onDeleteExam: (id: string) => Promise<void> | void
+  onTogglePublish?: (id: string, current: boolean) => void
+  onDeleteExam?: (id: string) => Promise<void> | void
   onManageQuestions?: (exam: ToeicExamItem) => void
 }
 
@@ -162,13 +162,19 @@ export function getExamColumns({
         <div className="flex items-center gap-2.5 min-w-0 w-full">
           <FileText size={16} className="text-indigo-500 shrink-0" />
           <Tooltip title={exam.title} placement="topLeft" mouseEnterDelay={0.3}>
-            <button
-              type="button"
-              onClick={() => onManageQuestions && onManageQuestions(exam)}
-              className="font-semibold text-xs text-indigo-600 dark:text-indigo-400 hover:underline text-left cursor-pointer truncate flex-1 min-w-0"
-            >
-              {exam.title}
-            </button>
+            {onManageQuestions ? (
+              <button
+                type="button"
+                onClick={() => onManageQuestions(exam)}
+                className="font-semibold text-xs text-indigo-600 dark:text-indigo-400 hover:underline text-left cursor-pointer truncate flex-1 min-w-0"
+              >
+                {exam.title}
+              </button>
+            ) : (
+              <span className="font-semibold text-xs text-slate-900 dark:text-slate-100 text-left truncate flex-1 min-w-0">
+                {exam.title}
+              </span>
+            )}
           </Tooltip>
         </div>
       ),
@@ -267,10 +273,11 @@ export function getExamColumns({
       render: (exam) => (
         <TableStatusSwitch
           checked={Boolean(exam.is_published)}
+          disabled={!onTogglePublish}
           checkedChildren="Bật"
           unCheckedChildren="Ẩn"
           ariaLabel={`Xuất bản ${exam.title}`}
-          onChange={() => onTogglePublish(exam._id || '', Boolean(exam.is_published))}
+          onChange={() => onTogglePublish?.(exam._id || '', Boolean(exam.is_published))}
         />
       ),
     },
@@ -282,7 +289,7 @@ export function getExamColumns({
       render: (exam) => (
         <TableRowActions
           isVi={isVi}
-          onDelete={() => onDeleteExam(exam._id || '')}
+          onDelete={onDeleteExam ? () => onDeleteExam(exam._id || '') : undefined}
           deleteTitle={isVi ? 'Xóa đề thi này?' : 'Delete this exam?'}
           deleteDescription={
             isVi

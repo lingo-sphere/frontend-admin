@@ -23,6 +23,7 @@ interface CommunitySanctionModalProps {
   isOpen: boolean
   onClose: () => void
   initialTargetUser?: SanctionTargetUser | null
+  allowedActions?: SanctionActionType[]
   onSanction: (
     action: SanctionActionType,
     data: {
@@ -40,10 +41,14 @@ export function CommunitySanctionModal({
   isOpen,
   onClose,
   initialTargetUser,
+  allowedActions = ['BAN', 'MUTE', 'KICK'],
   onSanction,
 }: CommunitySanctionModalProps) {
   const { t } = useTranslation()
-  const [action, setAction] = useState<SanctionActionType>('MUTE')
+  const defaultAction: SanctionActionType = allowedActions.includes('MUTE')
+    ? 'MUTE'
+    : (allowedActions[0] || 'MUTE')
+  const [action, setAction] = useState<SanctionActionType>(defaultAction)
   const [targetUserId, setTargetUserId] = useState('')
   const [selectedLearner, setSelectedLearner] = useState<UserProfile | null>(null)
   const [reason, setReason] = useState('')
@@ -62,7 +67,7 @@ export function CommunitySanctionModal({
         setSelectedLearner(null)
       }
       setReason('')
-      setAction('MUTE')
+      setAction(defaultAction)
       setMuteDuration(60)
       setKickCooldown(15)
       setIsSubmitting(false)
@@ -72,7 +77,7 @@ export function CommunitySanctionModal({
     return () => {
       document.body.style.overflow = ''
     }
-  }, [isOpen, initialTargetUser])
+  }, [isOpen, initialTargetUser, defaultAction])
 
   useEffect(() => {
     const handleEscape = (e: KeyboardEvent) => {
@@ -90,7 +95,7 @@ export function CommunitySanctionModal({
     e.preventDefault()
     const finalUserId = targetUserId.trim()
     const finalReason = reason.trim()
-    if (!finalUserId || !finalReason || isSubmitting) return
+    if (!finalUserId || !finalReason || isSubmitting || !allowedActions.includes(action)) return
 
     setIsSubmitting(true)
     try {
@@ -215,56 +220,62 @@ export function CommunitySanctionModal({
                 {t('community.actionTypeLabel')}
               </label>
               <div className="grid grid-cols-3 gap-2">
-                <button
-                  type="button"
-                  onClick={() => setAction('BAN')}
-                  className={`p-2.5 rounded-2xl border text-left transition-all cursor-pointer flex flex-col gap-1 ${
-                    action === 'BAN'
-                      ? 'border-rose-500 bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 ring-2 ring-rose-500/20'
-                      : 'border-slate-200 dark:border-slate-700 hover:border-slate-300 text-slate-700 dark:text-slate-300 bg-slate-50/50 dark:bg-slate-800/30'
-                  }`}
-                >
-                  <div className="flex items-center justify-between">
-                    <Ban className="w-4 h-4 text-rose-600" />
-                    {action === 'BAN' && <Check className="w-3.5 h-3.5 text-rose-600" />}
-                  </div>
-                  <span className="text-xs font-bold">{t('community.banLabel')}</span>
-                  <span className="text-[10px] text-slate-400 line-clamp-1">{t('community.banSub')}</span>
-                </button>
+                {allowedActions.includes('BAN') && (
+                  <button
+                    type="button"
+                    onClick={() => setAction('BAN')}
+                    className={`p-2.5 rounded-2xl border text-left transition-all cursor-pointer flex flex-col gap-1 ${
+                      action === 'BAN'
+                        ? 'border-rose-500 bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 ring-2 ring-rose-500/20'
+                        : 'border-slate-200 dark:border-slate-700 hover:border-slate-300 text-slate-700 dark:text-slate-300 bg-slate-50/50 dark:bg-slate-800/30'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between">
+                      <Ban className="w-4 h-4 text-rose-600" />
+                      {action === 'BAN' && <Check className="w-3.5 h-3.5 text-rose-600" />}
+                    </div>
+                    <span className="text-xs font-bold">{t('community.banLabel')}</span>
+                    <span className="text-[10px] text-slate-400 line-clamp-1">{t('community.banSub')}</span>
+                  </button>
+                )}
 
-                <button
-                  type="button"
-                  onClick={() => setAction('MUTE')}
-                  className={`p-2.5 rounded-2xl border text-left transition-all cursor-pointer flex flex-col gap-1 ${
-                    action === 'MUTE'
-                      ? 'border-amber-500 bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 ring-2 ring-amber-500/20'
-                      : 'border-slate-200 dark:border-slate-700 hover:border-slate-300 text-slate-700 dark:text-slate-300 bg-slate-50/50 dark:bg-slate-800/30'
-                  }`}
-                >
-                  <div className="flex items-center justify-between">
-                    <VolumeX className="w-4 h-4 text-amber-600" />
-                    {action === 'MUTE' && <Check className="w-3.5 h-3.5 text-amber-600" />}
-                  </div>
-                  <span className="text-xs font-bold">{t('community.muteLabel')}</span>
-                  <span className="text-[10px] text-slate-400 line-clamp-1">{t('community.muteSub')}</span>
-                </button>
+                {allowedActions.includes('MUTE') && (
+                  <button
+                    type="button"
+                    onClick={() => setAction('MUTE')}
+                    className={`p-2.5 rounded-2xl border text-left transition-all cursor-pointer flex flex-col gap-1 ${
+                      action === 'MUTE'
+                        ? 'border-amber-500 bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 ring-2 ring-amber-500/20'
+                        : 'border-slate-200 dark:border-slate-700 hover:border-slate-300 text-slate-700 dark:text-slate-300 bg-slate-50/50 dark:bg-slate-800/30'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between">
+                      <VolumeX className="w-4 h-4 text-amber-600" />
+                      {action === 'MUTE' && <Check className="w-3.5 h-3.5 text-amber-600" />}
+                    </div>
+                    <span className="text-xs font-bold">{t('community.muteLabel')}</span>
+                    <span className="text-[10px] text-slate-400 line-clamp-1">{t('community.muteSub')}</span>
+                  </button>
+                )}
 
-                <button
-                  type="button"
-                  onClick={() => setAction('KICK')}
-                  className={`p-2.5 rounded-2xl border text-left transition-all cursor-pointer flex flex-col gap-1 ${
-                    action === 'KICK'
-                      ? 'border-orange-500 bg-orange-50 dark:bg-orange-950/40 text-orange-700 dark:text-orange-300 ring-2 ring-orange-500/20'
-                      : 'border-slate-200 dark:border-slate-700 hover:border-slate-300 text-slate-700 dark:text-slate-300 bg-slate-50/50 dark:bg-slate-800/30'
-                  }`}
-                >
-                  <div className="flex items-center justify-between">
-                    <Clock className="w-4 h-4 text-orange-600" />
-                    {action === 'KICK' && <Check className="w-3.5 h-3.5 text-orange-600" />}
-                  </div>
-                  <span className="text-xs font-bold">{t('community.kickLabel')}</span>
-                  <span className="text-[10px] text-slate-400 line-clamp-1">{t('community.kickSub')}</span>
-                </button>
+                {allowedActions.includes('KICK') && (
+                  <button
+                    type="button"
+                    onClick={() => setAction('KICK')}
+                    className={`p-2.5 rounded-2xl border text-left transition-all cursor-pointer flex flex-col gap-1 ${
+                      action === 'KICK'
+                        ? 'border-orange-500 bg-orange-50 dark:bg-orange-950/40 text-orange-700 dark:text-orange-300 ring-2 ring-orange-500/20'
+                        : 'border-slate-200 dark:border-slate-700 hover:border-slate-300 text-slate-700 dark:text-slate-300 bg-slate-50/50 dark:bg-slate-800/30'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between">
+                      <Clock className="w-4 h-4 text-orange-600" />
+                      {action === 'KICK' && <Check className="w-3.5 h-3.5 text-orange-600" />}
+                    </div>
+                    <span className="text-xs font-bold">{t('community.kickLabel')}</span>
+                    <span className="text-[10px] text-slate-400 line-clamp-1">{t('community.kickSub')}</span>
+                  </button>
+                )}
               </div>
             </div>
 

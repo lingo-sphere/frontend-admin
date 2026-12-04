@@ -1,4 +1,4 @@
-// Component giao diện AuthGuard phục vụ khu vực Quản trị Admin.
+// Component giao diện AuthGuard phục vụ khu vực Quản trị Admin và đồng bộ quyền hạn thời gian thực.
 import { useEffect, useState, type ReactNode } from 'react'
 import { useLocation, Navigate } from 'react-router-dom'
 import { useAuthStore } from '@/features/auth/store/auth.store'
@@ -9,13 +9,36 @@ export function AuthGuard({ children }: { children: ReactNode }) {
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated)
   const user = useAuthStore((state) => state.user)
   const initAuth = useAuthStore((state) => state.initAuth)
+  const refreshPermissions = useAuthStore((state) => state.refreshPermissions)
   const [isChecking, setIsChecking] = useState(true)
 
   useEffect(() => {
     initAuth().finally(() => {
       setIsChecking(false)
     })
-  }, [])
+  }, [initAuth])
+
+  useEffect(() => {
+    if (!isAuthenticated) return
+    const currentRole = (user?.role || '').toUpperCase()
+    if (currentRole === 'ADMIN') return
+
+    const handleFocus = () => {
+      void refreshPermissions(false)
+    }
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        void refreshPermissions(false)
+      }
+    }
+
+    window.addEventListener('focus', handleFocus)
+    document.addEventListener('visibilitychange', handleVisibilityChange)
+    return () => {
+      window.removeEventListener('focus', handleFocus)
+      document.removeEventListener('visibilitychange', handleVisibilityChange)
+    }
+  }, [isAuthenticated, user?.role, refreshPermissions])
 
   if (isChecking) {
     return (

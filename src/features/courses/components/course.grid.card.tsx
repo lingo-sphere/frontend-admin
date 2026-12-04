@@ -104,8 +104,10 @@ export function CourseGridCard({
         <div className="p-5 space-y-3.5">
           <div>
             <h3
-              className="font-bold text-sm text-slate-900 dark:text-slate-100 line-clamp-1 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors cursor-pointer"
-              onClick={() => onEdit(course.id)}
+              className={`font-bold text-sm text-slate-900 dark:text-slate-100 line-clamp-1 ${
+                canEdit ? 'group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors cursor-pointer' : ''
+              }`}
+              onClick={canEdit ? () => onEdit(course.id) : undefined}
             >
               {course.title}
             </h3>

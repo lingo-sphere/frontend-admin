@@ -9,10 +9,10 @@ import { getExamTypeBadge } from '@/features/courses/components/course.exam.grid
 
 interface GetCourseExamColumnsProps {
   isVi: boolean
-  onTogglePublish: (exam: ToeicExamItem) => void
+  onTogglePublish?: (exam: ToeicExamItem) => void
   publishingExamId?: string | null
-  onOpenEdit: (exam: ToeicExamItem) => void
-  onDelete: (examId?: string) => void
+  onOpenEdit?: (exam: ToeicExamItem) => void
+  onDelete?: (examId?: string) => void
 }
 
 export function getCourseExamColumns({
@@ -172,11 +172,11 @@ export function getCourseExamColumns({
           <TableStatusSwitch
             checked={isPublished}
             loading={isUpdating}
-            disabled={isOtherUpdating}
+            disabled={!onTogglePublish || isOtherUpdating}
             checkedChildren="Bật"
             unCheckedChildren="Ẩn"
             ariaLabel={isPublished ? (isVi ? 'Đã xuất bản' : 'Published') : (isVi ? 'Bản nháp' : 'Draft')}
-            onChange={() => onTogglePublish(exam)}
+            onChange={() => onTogglePublish?.(exam)}
           />
         )
       },
@@ -191,8 +191,8 @@ export function getCourseExamColumns({
         const examId = exam._id
         return (
           <TableRowActions
-            onEdit={() => onOpenEdit(exam)}
-            onDelete={examId ? () => onDelete(examId) : undefined}
+            onEdit={onOpenEdit ? () => onOpenEdit(exam) : undefined}
+            onDelete={onDelete && examId ? () => onDelete(examId) : undefined}
             deleteTitle={isVi ? 'Xóa bài thi này?' : 'Delete this exam?'}
             deleteDescription={
               isVi

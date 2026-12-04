@@ -4,6 +4,7 @@ import { useState, useMemo, useEffect } from 'react'
 import { X, Search, ShieldCheck } from 'lucide-react'
 import type { Role, Permission } from '@/types/api.types'
 import { RoleModulePermissionGroup } from '@/features/rbac/components/role.module.permission.group'
+import { isAdminOnlyPermission } from '@/features/rbac/utils/rbac.access'
 
 interface RoleEditModalProps {
   isOpen: boolean
@@ -34,13 +35,17 @@ export function RoleEditModal({
   const [expandedModules, setExpandedModules] = useState<Record<string, boolean>>({})
   const [permFilter, setPermFilter] = useState('')
 
+  const isAdminRole = name.trim().toUpperCase() === 'ADMIN'
+
   useEffect(() => {
     if (editingRole) {
       setName(editingRole.name || '')
       setDescription(editingRole.description || '')
       setIsActive(editingRole.is_active !== false)
-      const ids = (editingRole.permissions || []).map((p) =>
-        typeof p === 'string' ? p : p._id
+      const ids = Array.from(
+        new Set(
+          (editingRole.permissions || []).map((p) => (typeof p === 'string' ? p : p._id)).filter(Boolean),
+        ),
       )
       setSelectedPermIds(ids)
     } else {
@@ -83,13 +88,19 @@ export function RoleEditModal({
   }
 
   const handleTogglePerm = (permId: string) => {
+    const targetPerm = allPermissions.find((p) => p._id === permId)
+    if (!isAdminRole && targetPerm && isAdminOnlyPermission(targetPerm.method, targetPerm.api_path)) {
+      return
+    }
     setSelectedPermIds((prev) =>
       prev.includes(permId) ? prev.filter((id) => id !== permId) : [...prev, permId]
     )
   }
 
   const handleToggleModuleAll = (mod: string, currentChecked: boolean) => {
-    const modPerms = groupedPermissions[mod] || []
+    const modPerms = (groupedPermissions[mod] || []).filter(
+      (p) => isAdminRole || !isAdminOnlyPermission(p.method, p.api_path),
+    )
     const modPermIds = modPerms.map((p) => p._id)
 
     if (currentChecked) {
@@ -101,10 +112,16 @@ export function RoleEditModal({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    const allowedPermIds = isAdminRole
+      ? Array.from(new Set(selectedPermIds))
+      : Array.from(new Set(selectedPermIds)).filter((id) => {
+          const perm = allPermissions.find((p) => p._id === id)
+          return !perm || !isAdminOnlyPermission(perm.method, perm.api_path)
+        })
     await onSave({
       name: name.trim().toUpperCase(),
       description: description.trim(),
-      permissions: selectedPermIds,
+      permissions: allowedPermIds,
       is_active: isActive,
     })
   }
@@ -242,6 +259,7 @@ export function RoleEditModal({
                     selectedPermIds={selectedPermIds}
                     isExpanded={expandedModules[mod] !== false}
                     permFilter={permFilter}
+                    isAdminRole={isAdminRole}
                     onToggleExpand={() => toggleModuleExpand(mod)}
                     onToggleModuleAll={(currentChecked) =>
                       handleToggleModuleAll(mod, currentChecked)

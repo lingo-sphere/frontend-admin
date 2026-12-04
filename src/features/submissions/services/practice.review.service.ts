@@ -1,6 +1,7 @@
 // Service xử lý API quản lý bài nộp và phúc khảo phần luyện tập Speaking và Writing.
 import { api } from "@/services/api.client";
 import type { TeacherRubric, TeacherGrading } from '@/features/submissions/helpers/teacher.grading';
+import type { IndependentWritingAssessment } from '@/features/submissions/types/writing.reassessment';
 
 export type PracticeSkill = "SPEAKING" | "WRITING";
 export interface PracticeReview {
@@ -64,7 +65,7 @@ export interface PracticeSubmission {
     user_transcription?: string;
   }>;
   review_history?: Array<
-    PracticeReview & { previous_score: number | null; score: number; previous_raw_score?: number | null; raw_score?: number | null; max_score?: number; grading_standard?: string; revision: number }
+    Omit<PracticeReview, 'status'> & { status?: PracticeReview['status'] | 'PENDING_TEACHER_REVIEW'; previous_score?: number | null; score: number; previous_raw_score?: number | null; raw_score?: number | null; max_score?: number; grading_standard?: string; revision: number; grading_method?: string; reassessment_id?: string; independent_assessment?: IndependentWritingAssessment }
   >;
 }
 export interface PracticeSubmissionList {

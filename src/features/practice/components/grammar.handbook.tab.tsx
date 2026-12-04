@@ -33,6 +33,7 @@ import type {
   GrammarHandbookQuery,
   GrammarHandbookPayload,
 } from '@/features/practice/types/grammar-handbook-admin.types'
+import { usePermission } from '@/features/rbac/hooks/use.permission'
 
 const CATEGORY_OPTIONS = [
   { value: 'ALL', label: 'Tất cả nhóm' },
@@ -84,6 +85,13 @@ function getImageUrl(url?: string): string {
 }
 
 export function GrammarHandbookTab() {
+  const { can } = usePermission()
+  const canCreate = can('POST', '/vocabulary/admin/grammar-points')
+  const canUpdate = can('PUT', '/vocabulary/admin/grammar-points/:id')
+  const canPublish = can('PATCH', '/vocabulary/admin/grammar-points/:id/publish')
+  const canDelete = can('DELETE', '/vocabulary/admin/grammar-points/:id')
+  const canUploadImage = can('POST', '/vocabulary/admin/grammar-points/:id/image')
+
   const [query, setQuery] = useState<GrammarHandbookQuery>({
     page: 1,
     limit: 15,
@@ -192,16 +200,22 @@ export function GrammarHandbookTab() {
       minWidth: 260,
       render: (row) => (
         <div>
-          <button
-            type="button"
-            className="font-bold text-slate-800 dark:text-slate-100 text-left hover:text-primary transition-colors cursor-pointer text-sm"
-            onClick={() => {
-              setSelectedItem(row)
-              setDrawerVisible(true)
-            }}
-          >
-            {row.title_vi}
-          </button>
+          {canUpdate ? (
+            <button
+              type="button"
+              className="font-bold text-slate-800 dark:text-slate-100 text-left hover:text-primary transition-colors cursor-pointer text-sm"
+              onClick={() => {
+                setSelectedItem(row)
+                setDrawerVisible(true)
+              }}
+            >
+              {row.title_vi}
+            </button>
+          ) : (
+            <span className="font-bold text-slate-800 dark:text-slate-100 text-left text-sm block">
+              {row.title_vi}
+            </span>
+          )}
           <div className="text-xs text-slate-500 font-mono mt-0.5">{row.title_en}</div>
           {row.structure_form ? (
             <div className="text-[11px] font-mono text-primary bg-primary/10 px-1.5 py-0.5 rounded inline-block mt-1">
@@ -283,11 +297,13 @@ export function GrammarHandbookTab() {
         <TableStatusSwitch
           checked={row.is_published}
           loading={workingId === row._id}
-          disabled={Boolean(workingId)}
+          disabled={Boolean(workingId) || !canPublish}
           checkedChildren="Bật"
           unCheckedChildren="Ẩn"
           ariaLabel={`Xuất bản chủ điểm ${row.title_vi}`}
-          onChange={(checked) => void handleTogglePublish(row, checked)}
+          onChange={(checked) => {
+            if (canPublish) void handleTogglePublish(row, checked)
+          }}
         />
       ),
     },
@@ -337,34 +353,38 @@ export function GrammarHandbookTab() {
       align: 'center',
       render: (row) => (
         <Space size={4} align="center" className="justify-center items-center flex-nowrap whitespace-nowrap" onClick={(e: React.MouseEvent) => e.stopPropagation()}>
-          <Tooltip title="Chỉnh sửa">
-            <Button
-              size="small"
-              icon={<EditOutlined />}
-              onClick={() => {
-                setSelectedItem(row)
-                setDrawerVisible(true)
-              }}
-              className="!text-sky-600 !border-sky-200/80 !bg-sky-50/80 hover:!bg-sky-100 hover:!border-sky-300 dark:!bg-sky-950/60 dark:!border-sky-800 dark:!text-sky-400 dark:hover:!bg-sky-900/60 shadow-2xs"
-            />
-          </Tooltip>
-          <Popconfirm
-            title="Xóa chủ điểm ngữ pháp này?"
-            description="Chủ điểm sẽ được chuyển vào trạng thái xóa mềm."
-            onConfirm={() => void handleDelete(row)}
-            okText="Xóa"
-            cancelText="Hủy"
-          >
-            <Tooltip title="Xóa">
+          {canUpdate && (
+            <Tooltip title="Chỉnh sửa">
               <Button
                 size="small"
-                danger
-                icon={<DeleteOutlined />}
-                loading={workingId === row._id}
-                className="!text-rose-600 !border-rose-200/80 !bg-rose-50/80 hover:!bg-rose-100 hover:!border-rose-300 dark:!bg-rose-950/60 dark:!border-rose-800 dark:!text-rose-400 dark:hover:!bg-rose-900/60 shadow-2xs"
+                icon={<EditOutlined />}
+                onClick={() => {
+                  setSelectedItem(row)
+                  setDrawerVisible(true)
+                }}
+                className="!text-sky-600 !border-sky-200/80 !bg-sky-50/80 hover:!bg-sky-100 hover:!border-sky-300 dark:!bg-sky-950/60 dark:!border-sky-800 dark:!text-sky-400 dark:hover:!bg-sky-900/60 shadow-2xs"
               />
             </Tooltip>
-          </Popconfirm>
+          )}
+          {canDelete && (
+            <Popconfirm
+              title="Xóa chủ điểm ngữ pháp này?"
+              description="Chủ điểm sẽ được chuyển vào trạng thái xóa mềm."
+              onConfirm={() => void handleDelete(row)}
+              okText="Xóa"
+              cancelText="Hủy"
+            >
+              <Tooltip title="Xóa">
+                <Button
+                  size="small"
+                  danger
+                  icon={<DeleteOutlined />}
+                  loading={workingId === row._id}
+                  className="!text-rose-600 !border-rose-200/80 !bg-rose-50/80 hover:!bg-rose-100 hover:!border-rose-300 dark:!bg-rose-950/60 dark:!border-rose-800 dark:!text-rose-400 dark:hover:!bg-rose-900/60 shadow-2xs"
+                />
+              </Tooltip>
+            </Popconfirm>
+          )}
         </Space>
       ),
     },
@@ -379,17 +399,19 @@ export function GrammarHandbookTab() {
         rowKey="_id"
         onResetFilters={handleResetFilters}
         extraActions={
-          <button
-            type="button"
-            onClick={() => {
-              setSelectedItem(null)
-              setDrawerVisible(true)
-            }}
-            className="h-10 px-4 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all bg-indigo-600 hover:bg-indigo-700 text-white shadow-xs shadow-indigo-500/20 cursor-pointer"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Thêm chủ điểm mới</span>
-          </button>
+          canCreate ? (
+            <button
+              type="button"
+              onClick={() => {
+                setSelectedItem(null)
+                setDrawerVisible(true)
+              }}
+              className="h-10 px-4 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all bg-indigo-600 hover:bg-indigo-700 text-white shadow-xs shadow-indigo-500/20 cursor-pointer"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Thêm chủ điểm mới</span>
+            </button>
+          ) : undefined
         }
         search={query.search}
         onSearchChange={handleSearchChange}
@@ -426,14 +448,16 @@ export function GrammarHandbookTab() {
         }}
       />
 
-      <GrammarHandbookDrawer
-        visible={drawerVisible}
-        item={selectedItem}
-        onClose={() => setDrawerVisible(false)}
-        onSave={handleSave}
-        onUploadImage={handleUploadImage}
-        loading={save.isPending}
-      />
+      {(canCreate || canUpdate) && (
+        <GrammarHandbookDrawer
+          visible={drawerVisible}
+          item={selectedItem}
+          onClose={() => setDrawerVisible(false)}
+          onSave={handleSave}
+          onUploadImage={canUploadImage ? handleUploadImage : undefined}
+          loading={save.isPending}
+        />
+      )}
     </div>
   )
 }

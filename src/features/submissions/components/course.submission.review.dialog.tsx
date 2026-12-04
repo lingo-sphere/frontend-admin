@@ -1,14 +1,15 @@
+// Dialog chấm điểm và viết nhận xét phúc khảo bài nộp của học viên.
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useQuery } from '@tanstack/react-query';
+import { api } from '@/services/api.client';
+import { useAuthStore } from '@/features/auth/store/auth.store';
+import { usePermission } from '@/features/rbac/hooks/use.permission';
+import { GradingWorkspace } from '@/features/submissions/components/grading.workspace';
 import { TeacherReviewDecisionSelect, type TeacherReviewDecision } from '@/features/submissions/components/teacher.review.decision';
 import { SubmissionReviewSummary } from '@/features/submissions/components/submission.review.summary';
 import { GradingComparison } from '@/features/submissions/components/grading.comparison';
 import { teacherDraftFromAi } from '@/features/submissions/helpers/teacher.ai.draft';
 import { composeTeacherFeedback } from '@/features/submissions/helpers/teacher.quick.feedback';
-import { useAuthStore } from '@/features/auth/store/auth.store';
-// Dialog chấm điểm và viết nhận xét phúc khảo bài nộp của học viên.
-import { useEffect, useRef, useState, type ReactNode } from "react";
-import { GradingWorkspace } from './grading.workspace';
-import { useQuery } from '@tanstack/react-query';
-import { api } from '@/services/api.client';
 import { WritingTaskAssessmentSummary } from '@/features/submissions/components/writing.task.assessment';
 import { useTeacherGrade } from '@/features/submissions/hooks/use.teacher.grade';
 import { TeacherRubricEditor } from "@/features/submissions/components/teacher.rubric.editor";
@@ -47,6 +48,10 @@ interface CourseSubmissionReviewDialogProps {
 
 export function CourseSubmissionReviewDialog(props: CourseSubmissionReviewDialogProps) {
   const dialog = useRef<HTMLDivElement>(null);
+  const { can } = usePermission();
+  const canIndependentSub = can('POST', '/progress/teacher/independent/submissions/:id/:action');
+  const canReviewSub = can('POST', '/progress/teacher/submissions/:submissionId/review');
+  const effectiveReadOnly = Boolean(props.readOnly || props.submission.read_only || (!canIndependentSub && !canReviewSub));
   useEffect(() => {
     const previous = document.activeElement as HTMLElement | null;
     dialog.current?.focus();
@@ -62,10 +67,14 @@ export function CourseSubmissionReviewDialog(props: CourseSubmissionReviewDialog
         if (event.shiftKey && (document.activeElement === first || document.activeElement === dialog.current)) { event.preventDefault(); last?.focus(); }
         else if (!event.shiftKey && (document.activeElement === last || document.activeElement === dialog.current)) { event.preventDefault(); first?.focus(); }
       }} className="max-h-[92vh] w-full max-w-5xl overflow-y-auto rounded-2xl border bg-white p-4 sm:p-6 dark:bg-slate-900">
-      <GradingWorkspace key={props.submission._id} viewOnly={props.submission.read_only} endpoint={`/progress/teacher/independent/submissions/${props.submission._id}`}
-        title="Chấm bài kiểm tra khóa học" onClose={props.onClose}>
-        {navigation => <CourseAiReviewLoader {...props} modeNavigation={navigation} />}
-      </GradingWorkspace>
+      {canIndependentSub ? (
+        <GradingWorkspace key={props.submission._id} viewOnly={effectiveReadOnly} endpoint={`/progress/teacher/independent/submissions/${props.submission._id}`}
+          title="Chấm bài kiểm tra khóa học" onClose={props.onClose}>
+          {navigation => <CourseAiReviewLoader {...props} modeNavigation={navigation} />}
+        </GradingWorkspace>
+      ) : (
+        <CourseAiSubmissionReviewDialog {...props} readOnly={effectiveReadOnly || !canReviewSub} />
+      )}
     </div>
   </div>;
 }

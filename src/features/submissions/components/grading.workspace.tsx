@@ -1,10 +1,11 @@
+// Không gian chấm điểm độc lập và đối chiếu AI cho giáo viên và quản trị viên.
 import { useState, type ReactNode } from 'react'
 import { Tabs } from 'antd'
 import { api } from '@/services/api.client'
-import { IndependentGradingPanel } from './independent.grading.panel'
 import { useIsMutating, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAuthStore } from '@/features/auth/store/auth.store'
-import { IndependentGradingComparison } from './independent.grading.comparison'
+import { IndependentGradingPanel } from '@/features/submissions/components/independent.grading.panel'
+import { IndependentGradingComparison } from '@/features/submissions/components/independent.grading.comparison'
 
 export function GradingWorkspace({ endpoint, children, onClose, back, viewOnly = false }: {
   endpoint: string; children: ReactNode | ((navigation: ReactNode) => ReactNode); title?: string; viewOnly?: boolean; onClose?: () => void; back?: ReactNode

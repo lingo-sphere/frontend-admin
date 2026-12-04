@@ -7,7 +7,8 @@ import { CourseTestSessionDetailPage } from '@/features/submissions/pages/course
 import { Navigate, useLocation } from 'react-router-dom'
 import { lazy, Suspense } from 'react'
 import { pathToNavItem } from '@/routes/navigation'
-import { useAuthStore } from '@/features/auth/store/auth.store'
+import { usePermission } from '@/features/rbac/hooks/use.permission'
+import { canAccessNavItem } from '@/features/rbac/utils/rbac.access'
 import { LoginPage } from '@/features/auth/pages/login.page'
 import { DashboardPage } from '@/features/dashboard/pages/dashboard.page'
 import { LearnersPage } from '@/features/users/pages/learners.page'
@@ -118,13 +119,7 @@ const pageMap: Record<string, React.ComponentType> = {
 export function PageRouter() {
   const { pathname } = useLocation()
   const activeNavItem = pathToNavItem(pathname)
-  const user = useAuthStore((state) => state.user)
-  const profile = useAuthStore((state) => state.profile)
-  const hasPermission = useAuthStore((state) => state.hasPermission)
-  const hasModulePermission = useAuthStore((state) => state.hasModulePermission)
-
-  const currentRole = (user?.role || profile?.role || '').toUpperCase()
-  const isAdmin = currentRole === 'ADMIN'
+  const { isAdmin, can } = usePermission()
 
   if (activeNavItem === 'login') {
     const rawReturnUrl = new URLSearchParams(window.location.search).get('returnUrl')
@@ -134,8 +129,6 @@ export function PageRouter() {
     return <Navigate replace to={targetUrl} />
   }
 
-  if (['practice-ipa', 'practice-listening', 'practice-speaking', 'practice-writing', 'practice-reading', 'practice-grammar', 'practice-contexts'].includes(activeNavItem) && !isAdmin) return <ForbiddenPage key={pathname} />
-
   if (activeNavItem === 'not-found' || activeNavItem === '404') {
     return <NotFoundPage key={pathname} />
   }
@@ -144,64 +137,8 @@ export function PageRouter() {
     return <ForbiddenPage key={pathname} />
   }
 
-  if (!isAdmin && (['submissions', 'course-submissions', 'practice-speaking-submissions', 'practice-writing-submissions'].includes(activeNavItem) || activeNavItem.startsWith('course-submissions:') || activeNavItem.startsWith('course-test-session-detail:') || activeNavItem.startsWith('practice-submission-review:')) &&
-    currentRole !== 'INSTRUCTOR' && !hasPermission('GET', '/progress/teacher/courses/:courseId/submissions')) {
+  if (!canAccessNavItem(activeNavItem, { isAdmin, can })) {
     return <ForbiddenPage key={pathname} />
-  }
-
-  if (!isAdmin) {
-    if (
-      activeNavItem === 'courses' ||
-      activeNavItem === 'courses-list' ||
-      activeNavItem === 'course-learners' ||
-      activeNavItem === 'course-exams' ||
-      activeNavItem === 'course-exam-create' ||
-      activeNavItem.startsWith('course-exam-questions:') ||
-      activeNavItem.startsWith('course-scores:') ||
-      activeNavItem.startsWith('learner-progress:') ||
-      activeNavItem.startsWith('learner-reminders:') ||
-      activeNavItem.startsWith('course-edit:') ||
-      activeNavItem.startsWith('course-form:')
-    ) {
-      if (!hasPermission('GET', '/courses') && !hasModulePermission('COURSES')) {
-        return <ForbiddenPage key={pathname} />
-      }
-    }
-
-    if (activeNavItem === 'vocabulary' || activeNavItem.startsWith('vocab-edit:') || activeNavItem.startsWith('vocabulary-form:') || activeNavItem === 'public-decks') {
-      if (!hasModulePermission('VOCABULARY')) {
-        return <ForbiddenPage key={pathname} />
-      }
-    }
-
-    if (
-      activeNavItem === 'toeic-tests' ||
-      activeNavItem === 'toeic-exam-create' ||
-      activeNavItem.startsWith('toeic-exam-questions:') ||
-      activeNavItem === 'placement-tests' ||
-      activeNavItem === 'placement-test-create' ||
-      activeNavItem.startsWith('placement-test-questions:')
-    ) {
-      if (!hasPermission('GET', '/exams') && !hasModulePermission('EXAMS') && !hasModulePermission('PRACTICE')) {
-        return <ForbiddenPage key={pathname} />
-      }
-    }
-
-    if (activeNavItem === 'roles') {
-      if (!hasPermission('GET', '/roles') && !hasModulePermission('ROLES')) {
-        return <ForbiddenPage key={pathname} />
-      }
-    }
-
-    if (activeNavItem === 'permissions') {
-      if (!hasPermission('GET', '/permissions') && !hasModulePermission('PERMISSIONS')) {
-        return <ForbiddenPage key={pathname} />
-      }
-    }
-
-    if (activeNavItem === 'admins' || activeNavItem === 'settings' || activeNavItem.startsWith('admin-user-')) {
-      return <ForbiddenPage key={pathname} />
-    }
   }
 
   if (activeNavItem.startsWith('admin-user-form:') || activeNavItem.startsWith('admin-user-edit:')) {

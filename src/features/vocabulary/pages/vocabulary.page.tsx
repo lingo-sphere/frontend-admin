@@ -29,6 +29,7 @@ import {
   useApproveContributionMutation,
   useRejectContributionMutation,
 } from '@/features/vocabulary/hooks/use.vocabulary.admin.query'
+import { usePermission } from '@/features/rbac/hooks/use.permission'
 
 type VocabularyTabType = 'words' | 'contributions' | 'topics' | 'decks' | 'user_decks'
 
@@ -36,8 +37,32 @@ export function VocabularyPage() {
   const { i18n } = useTranslation()
   const isVi = i18n.language === 'vi'
   const navigate = useNavigate()
+  const { can } = usePermission()
+
+  const canCreateWord = can('POST', '/vocabulary/lexical-items')
+  const canEditWord = can('PUT', '/vocabulary/lexical-items/:id')
+  const canDeleteWord = can('DELETE', '/vocabulary/lexical-items/:id')
+  const canImportVocab =
+    can('POST', '/vocabulary/bulk-import') ||
+    can('POST', '/vocabulary/ingest') ||
+    can('POST', '/vocabulary/ingest/batch')
+  const canViewContributions = can('GET', '/vocabulary/contributions')
+  const canApproveContribution = can('POST', '/vocabulary/contributions/:id/approve')
+  const canRejectContribution = can('DELETE', '/vocabulary/contributions/:id/reject')
+  const canCreateTopic = can('POST', '/vocabulary/topics')
+  const canEditTopic = can('PUT', '/vocabulary/topics/:id')
+  const canDeleteTopic = can('DELETE', '/vocabulary/topics/:id')
+  const canViewDecks = can('GET', '/vocabulary/admin/flashcards/decks')
+  const canCreateDeck = can('POST', '/vocabulary/flashcards/decks')
+  const canEditDeck = can('PUT', '/vocabulary/flashcards/decks/:id')
+  const canDeleteDeck = can('DELETE', '/vocabulary/flashcards/decks/:id')
 
   const [activeTab, setActiveTab] = useState<VocabularyTabType>('words')
+  const effectiveTab: VocabularyTabType =
+    (activeTab === 'contributions' && !canViewContributions) ||
+    ((activeTab === 'decks' || activeTab === 'user_decks') && !canViewDecks)
+      ? 'words'
+      : activeTab
   const [searchWord, setSearchWord] = useState<string>('')
   const debouncedSearch = useDebounce(searchWord, 300)
   const [contributionsSearch, setContributionsSearch] = useState<string>('')
@@ -74,7 +99,9 @@ export function VocabularyPage() {
 
   const { data: topics = [], refetch: refetchTopics } = useVocabularyTopicsQuery()
   const { data: decks = [], refetch: refetchDecks } = useVocabularyDecksQuery({
-    enabled: activeTab === 'decks' || activeTab === 'user_decks' || isDeckModalOpen || isCardsManagerOpen,
+    enabled:
+      canViewDecks &&
+      (effectiveTab === 'decks' || effectiveTab === 'user_decks' || isDeckModalOpen || isCardsManagerOpen),
   })
   const systemDecks = useMemo(
     () => decks.filter((d) => (d.creator_type || 'SYSTEM').toUpperCase() === 'SYSTEM'),
@@ -100,11 +127,14 @@ export function VocabularyPage() {
     data: contributionsData,
     isLoading: isContributionsLoading,
     refetch: refetchContributions,
-  } = useVocabularyContributionsQuery({
-    q: debouncedContributionsSearch.trim() || undefined,
-    page: 1,
-    limit: 50,
-  })
+  } = useVocabularyContributionsQuery(
+    {
+      q: debouncedContributionsSearch.trim() || undefined,
+      page: 1,
+      limit: 50,
+    },
+    { enabled: canViewContributions }
+  )
   const { mutateAsync: approveContributionMutate, isPending: isApproving } = useApproveContributionMutation()
   const { mutateAsync: rejectContributionMutate, isPending: isRejecting } = useRejectContributionMutation()
 
@@ -112,13 +142,13 @@ export function VocabularyPage() {
   const totalWords: number = wordsResponse?.total || 0
 
   const { isReloading: isRefreshing, trigger: handleRefresh } = useReloadAnimation(async () => {
-    if (activeTab === 'words') {
+    if (effectiveTab === 'words') {
       await refetchWords()
-    } else if (activeTab === 'contributions') {
+    } else if (effectiveTab === 'contributions' && canViewContributions) {
       await refetchContributions()
-    } else if (activeTab === 'topics') {
+    } else if (effectiveTab === 'topics') {
       await refetchTopics()
-    } else if (activeTab === 'decks' || activeTab === 'user_decks') {
+    } else if ((effectiveTab === 'decks' || effectiveTab === 'user_decks') && canViewDecks) {
       await refetchDecks()
     }
   })
@@ -200,10 +230,11 @@ export function VocabularyPage() {
   const columns = useMemo(() => {
     return getVocabularyColumns({
       isVi,
-      onEditWord: handleEditWord,
-      onDeleteWord: handleDeleteWord,
+      onEditWord: canEditWord ? handleEditWord : undefined,
+      onDeleteWord: canDeleteWord ? handleDeleteWord : undefined,
+      onViewDetail: (id) => setDetailModalId(id),
     })
-  }, [isVi, handleEditWord, handleDeleteWord])
+  }, [isVi, canEditWord, canDeleteWord, handleEditWord, handleDeleteWord])
 
   return (
     <div className="space-y-6">
@@ -211,27 +242,31 @@ export function VocabularyPage() {
         isOpen={!!detailModalId}
         onClose={() => setDetailModalId(null)}
         vocabularyId={detailModalId}
-        onEdit={(id) => navigate(`/vocabulary/${id}/edit`)}
+        onEdit={canEditWord ? (id) => navigate(`/vocabulary/${id}/edit`) : undefined}
       />
 
-      <TopicFormModal
-        isOpen={isTopicModalOpen}
-        onClose={() => setIsTopicModalOpen(false)}
-        topic={editingTopic}
-        onSuccess={() => refetchTopics()}
-      />
+      {(canCreateTopic || canEditTopic) && (
+        <TopicFormModal
+          isOpen={isTopicModalOpen}
+          onClose={() => setIsTopicModalOpen(false)}
+          topic={editingTopic}
+          onSuccess={() => refetchTopics()}
+        />
+      )}
 
-      <DeckFormModal
-        isOpen={isDeckModalOpen}
-        onClose={() => setIsDeckModalOpen(false)}
-        deck={editingDeck}
-        initialTopicId={initialDeckTopicId}
-        topics={topics}
-        onSuccess={() => {
-          refetchDecks()
-          refetchTopics()
-        }}
-      />
+      {(canCreateDeck || canEditDeck) && (
+        <DeckFormModal
+          isOpen={isDeckModalOpen}
+          onClose={() => setIsDeckModalOpen(false)}
+          deck={editingDeck}
+          initialTopicId={initialDeckTopicId}
+          topics={topics}
+          onSuccess={() => {
+            refetchDecks()
+            refetchTopics()
+          }}
+        />
+      )}
 
       <DeckCardsManagerModal
         isOpen={isCardsManagerOpen}
@@ -263,25 +298,29 @@ export function VocabularyPage() {
             <RotateCcw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin text-teal-500' : ''}`} />
             <span>{isVi ? 'Làm mới' : 'Refresh'}</span>
           </button>
-          <button
-            onClick={() => navigate('/vocabulary/import')}
-            className="flex items-center gap-2 h-10 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-900 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer"
-          >
-            <FileSpreadsheet className="w-4 h-4 text-teal-500" />
-            <span>{isVi ? 'Nhập File CSV' : 'Import CSV'}</span>
-          </button>
-          <button
-            onClick={() => navigate('/vocabulary/create')}
-            className="flex items-center gap-2 h-10 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white shadow-lg shadow-indigo-600/30 transition-all cursor-pointer"
-          >
-            <Plus className="w-4 h-4" />
-            <span>{isVi ? 'Thêm Từ Vựng Mới' : 'Add New Word'}</span>
-          </button>
+          {canImportVocab && (
+            <button
+              onClick={() => navigate('/vocabulary/import')}
+              className="flex items-center gap-2 h-10 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-900 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer"
+            >
+              <FileSpreadsheet className="w-4 h-4 text-teal-500" />
+              <span>{isVi ? 'Nhập File CSV' : 'Import CSV'}</span>
+            </button>
+          )}
+          {canCreateWord && (
+            <button
+              onClick={() => navigate('/vocabulary/create')}
+              className="flex items-center gap-2 h-10 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white shadow-lg shadow-indigo-600/30 transition-all cursor-pointer"
+            >
+              <Plus className="w-4 h-4" />
+              <span>{isVi ? 'Thêm Từ Vựng Mới' : 'Add New Word'}</span>
+            </button>
+          )}
         </div>
       </div>
 
       <AdminTabs
-        activeKey={activeTab}
+        activeKey={effectiveTab}
         onChange={(k) => setActiveTab(k as VocabularyTabType)}
         items={[
           {
@@ -290,34 +329,42 @@ export function VocabularyPage() {
             count: totalWords.toLocaleString(),
             icon: BookOpen,
           },
-          {
-            key: 'contributions',
-            label: isVi ? 'Chờ duyệt' : 'Pending Review',
-            count: contributionsData?.total || 0,
-            icon: UserCheck,
-          },
+          ...(canViewContributions
+            ? [
+                {
+                  key: 'contributions',
+                  label: isVi ? 'Chờ duyệt' : 'Pending Review',
+                  count: contributionsData?.total || 0,
+                  icon: UserCheck,
+                },
+              ]
+            : []),
           {
             key: 'topics',
             label: isVi ? 'Chủ đề' : 'Topics',
             count: topics.length,
             icon: Bookmark,
           },
-          {
-            key: 'decks',
-            label: isVi ? 'Bộ thẻ hệ thống' : 'System Decks',
-            count: systemDecks.length > 0 ? systemDecks.length : undefined,
-            icon: Layers,
-          },
-          {
-            key: 'user_decks',
-            label: isVi ? 'Bộ thẻ user public' : 'User Public Decks',
-            count: userPublicDecks.length > 0 ? userPublicDecks.length : undefined,
-            icon: Globe,
-          },
+          ...(canViewDecks
+            ? [
+                {
+                  key: 'decks',
+                  label: isVi ? 'Bộ thẻ hệ thống' : 'System Decks',
+                  count: systemDecks.length > 0 ? systemDecks.length : undefined,
+                  icon: Layers,
+                },
+                {
+                  key: 'user_decks',
+                  label: isVi ? 'Bộ thẻ user public' : 'User Public Decks',
+                  count: userPublicDecks.length > 0 ? userPublicDecks.length : undefined,
+                  icon: Globe,
+                },
+              ]
+            : []),
         ]}
       />
 
-      {activeTab === 'words' && (
+      {effectiveTab === 'words' && (
         <DataTable<LexicalItem>
           columns={columns}
           data={words}
@@ -359,43 +406,43 @@ export function VocabularyPage() {
         />
       )}
 
-      {activeTab === 'topics' && (
+      {effectiveTab === 'topics' && (
         <VocabularyTopicsTab
           topics={topics}
-          onCreateTopic={handleCreateTopic}
-          onEditTopic={handleEditTopic}
-          onDeleteTopic={handleDeleteTopic}
-          onViewDecksOfTopic={handleViewDecksOfTopic}
+          onCreateTopic={canCreateTopic ? handleCreateTopic : undefined}
+          onEditTopic={canEditTopic ? handleEditTopic : undefined}
+          onDeleteTopic={canDeleteTopic ? handleDeleteTopic : undefined}
+          onViewDecksOfTopic={canViewDecks ? handleViewDecksOfTopic : undefined}
         />
       )}
 
-      {activeTab === 'decks' && (
+      {effectiveTab === 'decks' && canViewDecks && (
         <VocabularyDecksTab
           decks={systemDecks}
           topics={topics}
           selectedTopicId={selectedTopicIdForDecks}
           onSelectTopicId={setSelectedTopicIdForDecks}
-          onCreateDeck={handleCreateDeck}
-          onEditDeck={handleEditDeck}
-          onDeleteDeck={handleDeleteDeck}
+          onCreateDeck={canCreateDeck ? handleCreateDeck : undefined}
+          onEditDeck={canEditDeck ? handleEditDeck : undefined}
+          onDeleteDeck={canDeleteDeck ? handleDeleteDeck : undefined}
           onManageCards={handleManageCards}
         />
       )}
 
-      {activeTab === 'user_decks' && (
+      {effectiveTab === 'user_decks' && canViewDecks && (
         <VocabularyDecksTab
           decks={userPublicDecks}
           topics={topics}
           selectedTopicId={selectedTopicIdForDecks}
           onSelectTopicId={setSelectedTopicIdForDecks}
-          onCreateDeck={handleCreateDeck}
-          onEditDeck={handleEditDeck}
-          onDeleteDeck={handleDeleteDeck}
+          onCreateDeck={canCreateDeck ? handleCreateDeck : undefined}
+          onEditDeck={canEditDeck ? handleEditDeck : undefined}
+          onDeleteDeck={canDeleteDeck ? handleDeleteDeck : undefined}
           onManageCards={handleManageCards}
         />
       )}
 
-      {activeTab === 'contributions' && (
+      {effectiveTab === 'contributions' && canViewContributions && (
         <VocabularyContributionsTab
           items={contributionsData?.items || []}
           total={contributionsData?.total || 0}
@@ -403,25 +450,33 @@ export function VocabularyPage() {
           searchValue={contributionsSearch}
           onSearchChange={setContributionsSearch}
           onViewDetail={(id) => setDetailModalId(id)}
-          onEdit={handleEditWord}
+          onEdit={canEditWord ? handleEditWord : undefined}
           isPendingAction={isApproving || isRejecting}
-          onApprove={async (id, word) => {
-            try {
-              await approveContributionMutate(id)
-              toast.success(`Đã duyệt từ "${word}" vào kho từ vựng chính thức!`)
-            } catch {
-              toast.error(`Duyệt từ "${word}" thất bại`)
-            }
-          }}
-          onReject={async (id, word) => {
-            if (!window.confirm(`Từ chối đưa "${word}" vào từ điển chung? (Từ vẫn được giữ riêng trong sổ tay của người tạo để họ tự học)`)) return
-            try {
-              await rejectContributionMutate(id)
-              toast.success(`Đã từ chối đưa "${word}" vào từ điển chung`)
-            } catch {
-              toast.error(`Từ chối từ "${word}" thất bại`)
-            }
-          }}
+          onApprove={
+            canApproveContribution
+              ? async (id, word) => {
+                  try {
+                    await approveContributionMutate(id)
+                    toast.success(`Đã duyệt từ "${word}" vào kho từ vựng chính thức!`)
+                  } catch {
+                    toast.error(`Duyệt từ "${word}" thất bại`)
+                  }
+                }
+              : undefined
+          }
+          onReject={
+            canRejectContribution
+              ? async (id, word) => {
+                  if (!window.confirm(`Từ chối đưa "${word}" vào từ điển chung? (Từ vẫn được giữ riêng trong sổ tay của người tạo để họ tự học)`)) return
+                  try {
+                    await rejectContributionMutate(id)
+                    toast.success(`Đã từ chối đưa "${word}" vào từ điển chung`)
+                  } catch {
+                    toast.error(`Từ chối từ "${word}" thất bại`)
+                  }
+                }
+              : undefined
+          }
         />
       )}
     </div>

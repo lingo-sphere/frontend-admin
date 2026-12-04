@@ -22,12 +22,16 @@ import { getLearnerColumns } from '@/features/users/components/learner.table.col
 import { LearnerAiQuotaModal } from '@/features/users/components/learner.ai.quota.modal'
 import { LearnerReminderModal } from '@/features/users/components/learner.reminder.modal'
 import { useDebounce } from '@/hooks/use.debounce'
+import { usePermission } from '@/features/rbac/hooks/use.permission'
 
 export function LearnersPage() {
   const { i18n } = useTranslation()
   const isVi = i18n.language === 'vi'
   const navigate = useNavigate()
   const queryClient = useQueryClient()
+  const { can, isAdmin } = usePermission()
+  const canUpdateStatus = can('PATCH', '/users/admin/:userId/status')
+  const canSendNotification = can('POST', '/notifications')
 
   const [searchTerm, setSearchTerm] = useState<string>('')
   const debouncedSearch = useDebounce(searchTerm, 300)
@@ -111,9 +115,7 @@ export function LearnersPage() {
     }
   }
 
-  const [resettingUserId, setResettingUserId] = useState<string | null>(null)
   const handleResetData = async (user: User) => {
-    setResettingUserId(user.user_id)
     try {
       await resetLearnerData(user.user_id)
       toast.success(
@@ -131,8 +133,6 @@ export function LearnersPage() {
       const axiosErr = err as { response?: { data?: { message?: string } }; message?: string }
       const msg = axiosErr?.response?.data?.message || axiosErr?.message || (isVi ? 'Khởi tạo lại dữ liệu học viên thất bại' : 'Failed to reset learner data')
       toast.error(msg)
-    } finally {
-      setResettingUserId(null)
     }
   }
 
@@ -144,12 +144,12 @@ export function LearnersPage() {
     return getLearnerColumns({
       isVi,
       onViewProfile: (userId) => navigate(`/users/${userId}`),
-      onOpenStatusModal: handleStatusChange,
-      onOpenAiQuotaModal: (u) => setAiQuotaModalUser(u),
-      onResetData: handleResetData,
-      onRemindLearner: (u) => setReminderModalUser(u),
+      onOpenStatusModal: canUpdateStatus ? handleStatusChange : undefined,
+      onOpenAiQuotaModal: isAdmin ? (u) => setAiQuotaModalUser(u) : undefined,
+      onResetData: isAdmin ? handleResetData : undefined,
+      onRemindLearner: canSendNotification ? (u) => setReminderModalUser(u) : undefined,
     })
-  }, [isVi, navigate, resetLearnerData])
+  }, [isVi, navigate, resetLearnerData, canUpdateStatus, isAdmin, canSendNotification])
 
   return (
     <div className="space-y-6">
@@ -176,13 +176,15 @@ export function LearnersPage() {
         onResetFilters={handleResetFilters}
         extraActions={
           <div className="flex items-center gap-2">
-            <button
-              onClick={() => setIsRemindAllOpen(true)}
-              className="flex items-center gap-2 h-10 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-xs font-semibold text-white transition-colors cursor-pointer shadow-xs shadow-indigo-500/20"
-            >
-              <BellRing className="w-3.5 h-3.5" />
-              <span>{isVi ? 'Nhắc nhở tất cả' : 'Remind All'}</span>
-            </button>
+            {canSendNotification && (
+              <button
+                onClick={() => setIsRemindAllOpen(true)}
+                className="flex items-center gap-2 h-10 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-xs font-semibold text-white transition-colors cursor-pointer shadow-xs shadow-indigo-500/20"
+              >
+                <BellRing className="w-3.5 h-3.5" />
+                <span>{isVi ? 'Nhắc nhở tất cả' : 'Remind All'}</span>
+              </button>
+            )}
             <button
               onClick={() => handleRefresh()}
               disabled={isRefreshing}
@@ -227,22 +229,26 @@ export function LearnersPage() {
         }}
       />
 
-      <LearnerAiQuotaModal
-        user={aiQuotaModalUser}
-        isOpen={Boolean(aiQuotaModalUser)}
-        onClose={() => setAiQuotaModalUser(null)}
-        onSuccess={() => refetch()}
-      />
+      {isAdmin && (
+        <LearnerAiQuotaModal
+          user={aiQuotaModalUser}
+          isOpen={Boolean(aiQuotaModalUser)}
+          onClose={() => setAiQuotaModalUser(null)}
+          onSuccess={() => refetch()}
+        />
+      )}
 
-      <LearnerReminderModal
-        isOpen={isRemindAllOpen || Boolean(reminderModalUser)}
-        user={reminderModalUser}
-        onClose={() => {
-          setIsRemindAllOpen(false)
-          setReminderModalUser(null)
-        }}
-        onSuccess={() => refetch()}
-      />
+      {canSendNotification && (
+        <LearnerReminderModal
+          isOpen={isRemindAllOpen || Boolean(reminderModalUser)}
+          user={reminderModalUser}
+          onClose={() => {
+            setIsRemindAllOpen(false)
+            setReminderModalUser(null)
+          }}
+          onSuccess={() => refetch()}
+        />
+      )}
     </div>
   )
 }
