@@ -1,8 +1,4 @@
-/**
- * @file use.session.sync.ts
- * @description Custom React hook use-session-sync trong ứng dụng Admin
- */
-
+// Custom React hook đồng bộ SSE phiên đăng nhập và xử lý kickout cho ứng dụng Admin.
 import { useEffect, useState, useCallback } from 'react'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { API_CONFIG } from '@/config/api.config'
@@ -11,7 +7,6 @@ export function useSessionSync() {
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated)
   const token = useAuthStore((state) => state.token)
   const clearLocalSession = useAuthStore((state) => state.clearLocalSession)
-  const logout = useAuthStore((state) => state.logout)
   const [kickoutMessage, setKickoutMessage] = useState<string | null>(null)
 
   const triggerKickout = useCallback((msg?: string) => {
@@ -41,9 +36,13 @@ export function useSessionSync() {
             eventSource?.close()
             triggerKickout(data.message)
           }
-        } catch {}
+        } catch {
+          void 0
+        }
       }
-    } catch {}
+    } catch {
+      void 0
+    }
 
     const handleSessionTerminated = (e: Event) => {
       const customEvent = e as CustomEvent<{ message?: string }>
@@ -51,7 +50,7 @@ export function useSessionSync() {
     }
 
     const handleUnauthorized = () => {
-      logout()
+      clearLocalSession()
     }
 
     window.addEventListener('lingosphere:session_terminated', handleSessionTerminated)
@@ -62,7 +61,7 @@ export function useSessionSync() {
       window.removeEventListener('lingosphere:session_terminated', handleSessionTerminated)
       window.removeEventListener('lingosphere:unauthorized', handleUnauthorized)
     }
-  }, [isAuthenticated, token, logout, triggerKickout])
+  }, [isAuthenticated, token, clearLocalSession, triggerKickout])
 
   return {
     kickoutMessage,

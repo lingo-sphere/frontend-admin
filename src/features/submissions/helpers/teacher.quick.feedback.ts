@@ -12,7 +12,8 @@ export function selectQuickOutcome(rubric: TeacherRubric, draft: TeacherDraft, o
   const generated = quickOutcomes.find(item => item.value === outcome)?.comment || ''
   const replaceReason = !draft.reason.trim() || quickOutcomes.some(item => item.comment === draft.reason)
   return { ...draft, outcome, reason: replaceReason ? generated : draft.reason,
-    ...(missing ? { scores: { ...draft.scores, task_achievement: '0' },
+    ...(missing ? { scores: outcome === 'UNGRADABLE' && rubric.task_policy?.version === 'independent-task-v2'
+      ? Object.fromEntries(rubric.criteria.filter(c => c.applicable).map(c => [c.key, '0'])) : { ...draft.scores, task_achievement: '0' },
       requirements: Object.fromEntries((rubric.task_policy?.requirements || []).map(r => [r.id, { status: 'MISSING', evidence: '' }])) } : {}) }
 }
 

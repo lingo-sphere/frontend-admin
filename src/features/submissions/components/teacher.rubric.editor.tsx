@@ -1,9 +1,9 @@
-import { quickOutcomes, selectQuickOutcome } from '@/features/submissions/helpers/teacher.quick.feedback'
+import { selectQuickOutcome } from '@/features/submissions/helpers/teacher.quick.feedback'
 // Component biểu mẫu cho giáo viên nhập điểm và đánh giá theo rubric bài tập.
 import { type TeacherRubric, type TeacherDraft, type ScorePolicy } from '@/features/submissions/helpers/teacher.grading'
-export function TeacherRubricEditor({ rubric, value, onChange, calculated, pending, error }: { rubric: TeacherRubric; value: TeacherDraft; onChange: (value: TeacherDraft) => void; calculated?: { raw: number; overall: number; score_policy?: ScorePolicy } | null; pending?: boolean; error?: string | null }) {
-  const speaking = rubric.task_policy?.version === 'speaking-task-gate-v1'
-  return <fieldset className="space-y-3 rounded-xl border border-indigo-200 p-4 dark:border-indigo-900">
+export function TeacherRubricEditor({ rubric, value, onChange, calculated, pending, error, disabled = false }: { rubric: TeacherRubric; value: TeacherDraft; onChange: (value: TeacherDraft) => void; calculated?: { raw: number; overall: number; score_policy?: ScorePolicy } | null; pending?: boolean; error?: string | null; disabled?: boolean }) {
+  const speaking = rubric.skill === 'SPEAKING' || rubric.task_policy?.version === 'speaking-task-gate-v1'
+  return <fieldset disabled={disabled} className={`space-y-3 rounded-xl border border-indigo-200 p-4 dark:border-indigo-900 ${disabled ? 'opacity-75 select-none' : ''}`}>
     <legend className="px-1 text-sm font-semibold">Phiếu chấm của giáo viên</legend>
     <p className="text-sm leading-6 text-slate-600 dark:text-slate-300">{rubric.description}</p>
     <p className="break-all text-xs text-slate-500">Rubric đã lưu: {rubric.version}</p>
@@ -18,13 +18,21 @@ export function TeacherRubricEditor({ rubric, value, onChange, calculated, pendi
       </div>
     </fieldset>}
     {rubric.task_policy && <div className="space-y-3 rounded-lg border border-slate-200 p-3 dark:border-slate-700">
-      <div role="group" aria-label="Kết luận nhanh" className="flex flex-wrap gap-2">{quickOutcomes.map(item => <button type="button" key={item.value} aria-pressed={value.outcome === item.value} onClick={() => onChange(selectQuickOutcome(rubric, value, item.value))} className={`min-h-11 rounded-lg border px-3 text-sm ${value.outcome === item.value ? 'border-indigo-600 bg-indigo-50 text-indigo-800 dark:bg-indigo-950 dark:text-indigo-200' : 'border-slate-300 dark:border-slate-600'}`}>{item.label}</button>)}</div>
       <label className="block text-sm">Mức đáp ứng đề
         <select className="mt-1 min-h-11 w-full rounded border bg-white p-2 dark:bg-slate-900" value={value.outcome} onChange={event => {
           onChange(selectQuickOutcome(rubric, value, event.target.value as TeacherDraft['outcome']))
         }}><option value="">Chọn kết luận</option><option value="ON_TASK">Đáp ứng đầy đủ nhiệm vụ</option><option value="PARTIAL">Đáp ứng một phần</option><option value="OFF_TOPIC">Hoàn toàn lệch đề — điểm bài 0</option><option value="UNGRADABLE">Không có nội dung có thể chấm</option></select>
       </label>
-      <label className="block text-sm">Căn cứ kết luận (ít nhất 10 ký tự)
+      {speaking && rubric.task_policy.version === 'independent-task-v2' && value.outcome === 'UNGRADABLE' && <label className="block text-sm">Lý do không thể chấm
+        <select value={value.ungradableReason || ''} onChange={e => onChange({ ...value, ungradableReason: e.target.value })} className="mt-1 min-h-11 w-full rounded border bg-white p-2 dark:bg-slate-900">
+          <option value="">Chọn lý do</option><option value="EMPTY_OR_MEANINGLESS">Bài trống / không có nội dung có nghĩa</option><option value="TECHNICAL_AUDIO">Audio lỗi / quá nhỏ không nghe được — cần khôi phục</option>
+        </select>
+      </label>}
+      {rubric.task_policy.coverage_mode === 'REFERENCE_COVERAGE' && <label className="block text-sm">Độ bao phủ văn bản mẫu (0–100%)
+        <input type="number" min={0} max={100} step={1} value={value.referenceCoverage || ''} onChange={e => onChange({ ...value, referenceCoverage: e.target.value })} className="mt-1 min-h-11 w-full rounded border bg-transparent p-2" />
+        <span className="mt-1 block text-xs text-slate-500">Đối chiếu lời nghe được với văn bản gốc. Đây là mức hoàn thành nội dung, không phải điểm phát âm.</span>
+      </label>}
+      <label className="block text-sm">Căn cứ kết luận
         <textarea maxLength={3000} value={value.reason} onChange={event => onChange({ ...value, reason: event.target.value })} className="mt-1 min-h-20 w-full rounded border bg-transparent p-2" />
       </label>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -57,7 +65,7 @@ export function TeacherRubricEditor({ rubric, value, onChange, calculated, pendi
     {rubric.aggregation === 'HOLISTIC' && <><div className="space-y-1 rounded-lg bg-slate-50 p-3 text-xs leading-5 dark:bg-slate-800">{rubric.bands.map(band => <p key={band}>{band}</p>)}</div>
       <label className="block text-sm">Điểm tác vụ của giáo viên (0–{rubric.max_score})<input aria-label="Điểm tác vụ của giáo viên" type="number" min={0} max={rubric.max_score} step={1} value={value.raw} onChange={event => onChange({ ...value, raw: event.target.value })} className="mt-1 h-11 w-full rounded-lg border border-slate-300 bg-white px-3 dark:border-slate-700 dark:bg-slate-900" /></label></>}
     <p aria-live="polite" className="text-sm font-semibold">{pending ? 'Đang kiểm tra điểm trên máy chủ…' : calculated ? `Điểm giáo viên: ${calculated.raw}/${rubric.max_score}${rubric.standard === 'TOEIC' ? ` · Tỷ lệ nội bộ ${calculated.overall}/100` : ''}` : 'Nhập đủ phiếu chấm để tính điểm.'}</p>
-    {error && <p role="alert" className="text-sm text-red-700 dark:text-red-300">{error}</p>}
+    {error && <p role="alert" className="whitespace-pre-line text-sm text-red-700 dark:text-red-300">{error}</p>}
     {calculated?.score_policy?.applied_cap === 0 && <p className="text-sm">Điểm trước điều kiện: {calculated.score_policy.pre_policy_score}; điểm cuối: 0 do không thực hiện nhiệm vụ.</p>}
     {calculated?.score_policy?.applied_cap != null && calculated.score_policy.applied_cap > 0 && <p className="text-sm">Điểm trước điều kiện: {calculated.score_policy.pre_policy_score}; trần theo mức thực hiện nhiệm vụ: {calculated.score_policy.applied_cap}; điểm cuối: {calculated.raw}.</p>}
     <p className="text-xs leading-5 text-slate-500">Điểm tổng được kiểm tra và tính lại trên máy chủ. Nhận xét phải giải thích căn cứ chấm từ bài làm gốc.</p>

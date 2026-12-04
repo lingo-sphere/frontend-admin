@@ -3,6 +3,7 @@ import { useMemo, useState, useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { Button, Image, Spin } from 'antd'
+import { SeekableAudioPlayer } from '@/features/submissions/components/seekable.audio.player'
 import {
   ChevronLeft,
   RotateCcw,
@@ -28,6 +29,7 @@ import { userService } from '@/features/users/services/user.service'
 import { courseService } from '@/features/courses/services/course.service'
 import { resolveMediaUrl, IMAGE_FALLBACK_PLACEHOLDER } from '@/features/media/utils/media.utils'
 import { toast } from '@/store/toast.store'
+import { GradingWorkspace } from '@/features/submissions/components/grading.workspace'
 
 const getTestTypeName = (type: string, isVi: boolean) => {
   if (type === 'challenge') return isVi ? 'Thử thách đầu chương' : 'Chapter Challenge'
@@ -54,12 +56,24 @@ interface CourseTestSessionDetailPageProps {
 }
 
 export function CourseTestSessionDetailPage({
-  courseId,
-  sessionId,
+  courseId, sessionId,
 }: CourseTestSessionDetailPageProps) {
   const navigate = useNavigate()
+  return <GradingWorkspace key={`${courseId}:${sessionId}`} endpoint={`/progress/teacher/independent/courses/${courseId}/sessions/${sessionId}`}
+    title="Chấm bài kiểm tra khóa học"
+    back={<button type="button" className="min-h-10 text-sm text-slate-600" onClick={() => navigate(`/submissions/courses?courseId=${encodeURIComponent(courseId)}`)}>← Quay lại danh sách</button>}>
+    <CourseAiSessionDetailPage courseId={courseId} sessionId={sessionId} />
+  </GradingWorkspace>
+}
+
+function CourseAiSessionDetailPage({
+  courseId,
+  sessionId,
+  comparisonOnly = true,
+}: CourseTestSessionDetailPageProps & { comparisonOnly?: boolean }) {
+  const navigate = useNavigate()
   const queryClient = useQueryClient()
-  const { t, i18n } = useTranslation()
+  const { i18n } = useTranslation()
   const isVi = i18n.language === 'vi'
 
   const {
@@ -131,6 +145,7 @@ export function CourseTestSessionDetailPage({
   })
 
   const handleSaveAll = () => {
+    if (comparisonOnly) return
     const reviewsArray = Object.entries(questionReviews).map(([idxStr, rev]) => ({
       question_index: Number(idxStr),
       is_correct: rev.is_correct,
@@ -145,6 +160,7 @@ export function CourseTestSessionDetailPage({
   }
 
   const handleSaveSingleQuestion = (index: number) => {
+    if (comparisonOnly) return
     const rev = questionReviews[index]
     reviewMutation.mutate({
       question_reviews: [
@@ -172,7 +188,7 @@ export function CourseTestSessionDetailPage({
     setQuestionReviews((prev) => {
       const next = { ...prev }
       if (next[index]) {
-        const { is_correct, ...rest } = next[index]
+        const { is_correct: _isCorrect, ...rest } = next[index]
         next[index] = rest
       }
       return next
@@ -370,7 +386,7 @@ export function CourseTestSessionDetailPage({
             type="primary"
             size="small"
             loading={reviewMutation.isPending}
-            disabled={awaitingGrade || (!isDirty && !reviewMutation.isPending)}
+            disabled={comparisonOnly || awaitingGrade || (!isDirty && !reviewMutation.isPending)}
             icon={<Save className="w-3.5 h-3.5" />}
             onClick={handleSaveAll}
             className="rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-500"
@@ -745,9 +761,7 @@ export function CourseTestSessionDetailPage({
                   {!!(q.audio_url || q.media_url) && (
                     <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 flex items-center gap-3">
                       <Volume2 className="w-4 h-4 text-slate-400 shrink-0" />
-                      <audio
-                        controls
-                        preload="metadata"
+                      <SeekableAudioPlayer
                         className="w-full h-8"
                         src={resolveMediaUrl(text(q.audio_url) || text(q.media_url))}
                       />
