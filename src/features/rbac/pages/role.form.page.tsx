@@ -1,12 +1,13 @@
-// Trang toàn màn hình tạo mới và cập nhật vai trò cùng phân quyền hạn tập trung theo Role.
+// Trang toàn màn hình tạo mới và cập nhật vai trò cùng ma trận phân quyền tập trung theo phân hệ.
 
 import { useState, useMemo, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ChevronLeft, ShieldAlert } from 'lucide-react'
+import { ChevronLeft, ShieldAlert, Shield } from 'lucide-react'
 import type { Permission } from '@/types/api.types'
 import { toast } from '@/store/toast.store'
 import { StickyFormActionBar } from '@/components/sticky.form.action.bar'
-import { RoleInfoPanel } from '@/features/rbac/components/role.info.panel'
+import { RoleInfoPanel, type RoleMethodBreakdown } from '@/features/rbac/components/role.info.panel'
+import { RoleModuleSidebar } from '@/features/rbac/components/role.module.sidebar'
 import { RoleModuleFilterBar } from '@/features/rbac/components/role.module.filter.bar'
 import {
   RoleModulePermissionGroup,
@@ -24,6 +25,7 @@ import {
   SYSTEM_ROLE_NAMES,
 } from '@/features/rbac/utils/rbac.access'
 import { RBAC_MODULE_LABELS } from '@/features/rbac/constants/rbac.constants'
+import { getRbacModuleMeta } from '@/features/rbac/constants/rbac.module.meta'
 
 interface RoleFormPageProps {
   editRoleId?: string
@@ -136,6 +138,24 @@ export function RoleFormPage({ editRoleId }: RoleFormPageProps) {
     [moduleNames, groupedPermissions, effectiveSelectedSet],
   )
 
+  const grantedModuleCount = useMemo(
+    () => moduleSummaries.filter((m) => m.selectedCount > 0).length,
+    [moduleSummaries],
+  )
+
+  const methodBreakdown = useMemo<RoleMethodBreakdown>(() => {
+    const breakdown: RoleMethodBreakdown = { GET: 0, POST: 0, PUT_PATCH: 0, DELETE: 0 }
+    for (const perm of assignablePermissions) {
+      if (!effectiveSelectedSet.has(perm._id)) continue
+      const method = (perm.method || 'GET').toUpperCase()
+      if (method === 'POST') breakdown.POST++
+      else if (method === 'PUT' || method === 'PATCH') breakdown.PUT_PATCH++
+      else if (method === 'DELETE') breakdown.DELETE++
+      else breakdown.GET++
+    }
+    return breakdown
+  }, [assignablePermissions, effectiveSelectedSet])
+
   const displayedModuleNames = useMemo(
     () =>
       activeModuleFilter === 'ALL'
@@ -149,6 +169,7 @@ export function RoleFormPage({ editRoleId }: RoleFormPageProps) {
     let count = 0
     for (const mod of displayedModuleNames) {
       const modLabel = (RBAC_MODULE_LABELS[mod] || '').toLowerCase()
+      const shortLabel = getRbacModuleMeta(mod).shortLabel.toLowerCase()
       const modLower = mod.toLowerCase()
       for (const p of groupedPermissions[mod] || []) {
         const isChecked = effectiveSelectedSet.has(p._id)
@@ -161,6 +182,7 @@ export function RoleFormPage({ editRoleId }: RoleFormPageProps) {
             (p.api_path || '').toLowerCase().includes(q) ||
             (p.description || '').toLowerCase().includes(q) ||
             modLower.includes(q) ||
+            shortLabel.includes(q) ||
             modLabel.includes(q)
           if (!matchesQuery) continue
         }
@@ -218,6 +240,13 @@ export function RoleFormPage({ editRoleId }: RoleFormPageProps) {
     isActive,
   ])
 
+  const handleModuleSelect = (mod: string) => {
+    setActiveModuleFilter(mod)
+    if (mod !== 'ALL') {
+      setExpandedModules((prev) => ({ ...prev, [mod]: true }))
+    }
+  }
+
   const toggleModuleExpand = (mod: string) => {
     setExpandedModules((prev) => ({
       ...prev,
@@ -254,6 +283,25 @@ export function RoleFormPage({ editRoleId }: RoleFormPageProps) {
       setSelectedPermIds((prev) => prev.filter((id) => !modPermIds.includes(id)))
     } else {
       setSelectedPermIds((prev) => Array.from(new Set([...prev, ...modPermIds])))
+    }
+  }
+
+  const handleToggleModuleReadOnly = (mod: string) => {
+    const getPermIds = (groupedPermissions[mod] || [])
+      .filter(
+        (p) =>
+          (p.method || 'GET').toUpperCase() === 'GET' &&
+          !(isAdminRole && isEssentialAdminPermission(p.method, p.api_path)),
+      )
+      .map((p) => p._id)
+
+    if (getPermIds.length === 0) return
+
+    const allGetChecked = getPermIds.every((id) => effectiveSelectedSet.has(id))
+    if (allGetChecked) {
+      setSelectedPermIds((prev) => prev.filter((id) => !getPermIds.includes(id)))
+    } else {
+      setSelectedPermIds((prev) => Array.from(new Set([...prev, ...getPermIds])))
     }
   }
 
@@ -301,7 +349,7 @@ export function RoleFormPage({ editRoleId }: RoleFormPageProps) {
 
   if ((isEditing && isRoleLoading) || isPermsLoading) {
     return (
-      <div className="space-y-6 animate-pulse">
+      <div className="space-y-5 animate-pulse">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-2xl bg-slate-200 dark:bg-slate-800" />
           <div className="space-y-2">
@@ -309,9 +357,10 @@ export function RoleFormPage({ editRoleId }: RoleFormPageProps) {
             <div className="h-3.5 w-96 rounded bg-slate-200 dark:bg-slate-800" />
           </div>
         </div>
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <div className="lg:col-span-4 h-96 rounded-3xl bg-slate-200/70 dark:bg-slate-800/70" />
-          <div className="lg:col-span-8 h-[520px] rounded-3xl bg-slate-200/70 dark:bg-slate-800/70" />
+        <div className="h-44 rounded-3xl bg-slate-200/70 dark:bg-slate-800/70" />
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <div className="lg:col-span-4 xl:col-span-3 h-[480px] rounded-3xl bg-slate-200/70 dark:bg-slate-800/70" />
+          <div className="lg:col-span-8 xl:col-span-9 h-[480px] rounded-3xl bg-slate-200/70 dark:bg-slate-800/70" />
         </div>
       </div>
     )
@@ -342,11 +391,12 @@ export function RoleFormPage({ editRoleId }: RoleFormPageProps) {
   }
 
   const allExpanded = moduleNames.every((mod) => expandedModules[mod] !== false)
+  const isFocusedMode = activeModuleFilter !== 'ALL'
 
   return (
-    <div className="w-full space-y-6">
+    <div className="w-full space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3.5">
           <button
             type="button"
             onClick={() => navigate('/roles')}
@@ -355,9 +405,12 @@ export function RoleFormPage({ editRoleId }: RoleFormPageProps) {
           >
             <ChevronLeft className="w-5 h-5" />
           </button>
+          <div className="w-11 h-11 rounded-2xl bg-gradient-to-tr from-indigo-600 to-violet-500 text-white flex items-center justify-center shadow-md shadow-indigo-500/25 shrink-0">
+            <Shield className="w-5 h-5" />
+          </div>
           <div>
             <div className="flex items-center gap-2.5 flex-wrap">
-              <h1 className="text-2xl font-black text-slate-900 dark:text-slate-100 tracking-tight">
+              <h1 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-slate-100 tracking-tight">
                 {isEditing ? `Cấu Hình Vai Trò: ${editingRole?.name}` : 'Tạo Vai Trò Mới'}
               </h1>
               {changeStats.hasUnsavedChanges && (
@@ -369,60 +422,68 @@ export function RoleFormPage({ editRoleId }: RoleFormPageProps) {
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
               {isAdminRole
                 ? 'Toàn bộ quyền hệ thống — các quyền quản trị RBAC thiết yếu được khóa bảo vệ cho ADMIN'
-                : 'Cấu hình quyền hạn tập trung theo Role — chỉ hiển thị các quyền nghiệp vụ hợp lệ được phép cấp'}
+                : 'Phân quyền tập trung theo phân hệ nghiệp vụ — chọn phân hệ bên trái để cấu hình nhanh từng nhóm API'}
             </p>
           </div>
         </div>
       </div>
 
-      <form onSubmit={handleSubmit} className="space-y-6">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          <div className="lg:col-span-4 lg:sticky lg:top-[84px]">
-            <RoleInfoPanel
-              name={name}
-              description={description}
-              isActive={isActive}
-              isEditing={isEditing}
-              isSystemRole={isSystemRole}
-              isAdminRole={isAdminRole}
-              affectedUserCount={affectedUserCount}
+      <form onSubmit={handleSubmit} className="space-y-5">
+        <RoleInfoPanel
+          name={name}
+          description={description}
+          isActive={isActive}
+          isEditing={isEditing}
+          isSystemRole={isSystemRole}
+          isAdminRole={isAdminRole}
+          affectedUserCount={affectedUserCount}
+          selectedCount={effectiveSelectedIds.length}
+          totalAssignableCount={assignablePermissions.length}
+          grantedModuleCount={grantedModuleCount}
+          totalModuleCount={moduleSummaries.length}
+          methodBreakdown={methodBreakdown}
+          addedCount={changeStats.added}
+          removedCount={changeStats.removed}
+          hasUnsavedChanges={changeStats.hasUnsavedChanges}
+          onNameChange={setName}
+          onDescriptionChange={setDescription}
+          onToggleActive={() => setIsActive((prev) => !prev)}
+          onResetChanges={handleResetChanges}
+        />
+
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          <div className="lg:col-span-4 xl:col-span-3 lg:sticky lg:top-[84px]">
+            <RoleModuleSidebar
+              activeModuleFilter={activeModuleFilter}
               selectedCount={effectiveSelectedIds.length}
               totalAssignableCount={assignablePermissions.length}
-              addedCount={changeStats.added}
-              removedCount={changeStats.removed}
-              hasUnsavedChanges={changeStats.hasUnsavedChanges}
-              onNameChange={setName}
-              onDescriptionChange={setDescription}
-              onToggleActive={() => setIsActive((prev) => !prev)}
-              onResetChanges={handleResetChanges}
+              moduleSummaries={moduleSummaries}
+              onModuleFilterChange={handleModuleSelect}
             />
           </div>
 
-          <div className="lg:col-span-8 space-y-4">
+          <div className="lg:col-span-8 xl:col-span-9 space-y-4">
             <RoleModuleFilterBar
               permFilter={permFilter}
               methodFilter={methodFilter}
               selectionFilter={selectionFilter}
-              activeModuleFilter={activeModuleFilter}
+              showExpandToggle={!isFocusedMode}
               allExpanded={allExpanded}
-              selectedCount={effectiveSelectedIds.length}
-              totalAssignableCount={assignablePermissions.length}
-              moduleSummaries={moduleSummaries}
+              matchedCount={matchedPermissionCount}
               onPermFilterChange={setPermFilter}
               onMethodFilterChange={setMethodFilter}
               onSelectionFilterChange={setSelectionFilter}
-              onModuleFilterChange={setActiveModuleFilter}
               onToggleExpandAll={() => handleExpandAll(!allExpanded)}
             />
 
             <div className="space-y-3.5">
               {matchedPermissionCount === 0 ? (
-                <div className="p-10 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-center space-y-3">
+                <div className="p-12 rounded-3xl border border-dashed border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-center space-y-3">
                   <p className="text-sm font-bold text-slate-700 dark:text-slate-200">
                     Không có quyền nào khớp với bộ lọc hiện tại
                   </p>
                   <p className="text-xs text-slate-500 dark:text-slate-400">
-                    Thử xóa từ khóa tìm kiếm, đổi HTTP Method hoặc chọn lại toàn bộ phân hệ.
+                    Thử xóa từ khóa tìm kiếm, đổi HTTP Method hoặc chuyển về chế độ Tất cả phân hệ.
                   </p>
                   <button
                     type="button"
@@ -445,6 +506,7 @@ export function RoleFormPage({ editRoleId }: RoleFormPageProps) {
                     modulePermissions={groupedPermissions[mod] || []}
                     selectedPermIds={effectiveSelectedIds}
                     isExpanded={expandedModules[mod] !== false}
+                    isFocusedMode={isFocusedMode}
                     permFilter={permFilter}
                     methodFilter={methodFilter}
                     selectionFilter={selectionFilter}
@@ -453,6 +515,7 @@ export function RoleFormPage({ editRoleId }: RoleFormPageProps) {
                     onToggleModuleAll={(currentChecked) =>
                       handleToggleModuleAll(mod, currentChecked)
                     }
+                    onToggleModuleReadOnly={() => handleToggleModuleReadOnly(mod)}
                     onTogglePerm={handleTogglePerm}
                   />
                 ))
