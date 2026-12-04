@@ -15,8 +15,7 @@ interface SidebarProps {
 }
 
 export function Sidebar({ mobile = false }: SidebarProps) {
-  const { t, i18n } = useTranslation()
-  const isVietnamese = i18n.language === 'vi'
+  const { t } = useTranslation()
   const location = useLocation()
   const activeNavItem = getEffectiveNavId(pathToNavItem(location.pathname))
   const { sidebarCollapsed, toggleSidebarCollapsed, setMobileSidebarOpen } = useAdminLayout()
@@ -104,6 +103,7 @@ export function Sidebar({ mobile = false }: SidebarProps) {
         case 'course-exams':
           return hasPermission('GET', '/courses') || hasModulePermission('COURSES')
         case 'practice-speaking-submissions':
+        case 'grading-work-queue':
         case 'practice-writing-submissions':
         case 'course-submissions':
         case 'submissions':
