@@ -14,6 +14,11 @@ export interface PracticeReview {
   reviewed_at?: string;
   feedback?: string;
   decision?: "KEEP" | "ADJUST";
+  score?: number;
+  raw_score?: number | null;
+  max_score?: number;
+  grading_standard?: string;
+  grading_method?: string;
   teacher_grading?: { criteria_scores: Record<string, number | null>; raw_score: number; max_score: number; rubric_snapshot: TeacherRubric } | null;
 }
 export interface PracticeSubmission {
@@ -37,6 +42,7 @@ export interface PracticeSubmission {
   grading_version?: string;
   grading_origin?: string;
   score_source?: string;
+  teacher_consensus_summary?: { score: number; feedback?: string; finalized_at?: string; ratings?: Array<{ reviewer_id: string; label?: string; score: number; feedback?: string }> } | null;
   official_score_approval?: { source: string; reassessment_id: string; batch_id: string; approved_at: string } | null;
   teacher_rubric?: TeacherRubric | null;
   requires_teacher_grading?: boolean;
