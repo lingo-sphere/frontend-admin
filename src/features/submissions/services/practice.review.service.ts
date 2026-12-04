@@ -36,6 +36,8 @@ export interface PracticeSubmission {
   grading_standard?: string;
   grading_version?: string;
   grading_origin?: string;
+  score_source?: string;
+  official_score_approval?: { source: string; reassessment_id: string; batch_id: string; approved_at: string } | null;
   teacher_rubric?: TeacherRubric | null;
   requires_teacher_grading?: boolean;
   revision: number;

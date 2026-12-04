@@ -641,7 +641,7 @@ function PracticeReviewContent({
               </div>
               <div className="space-y-2.5">
                 {item.review_history.map((entry) => entry.grading_method === 'AI_INDEPENDENT_REASSESSMENT' && entry.independent_assessment ? (
-                  <WritingReassessmentCard key={entry.reassessment_id} assessment={entry.independent_assessment} />
+                  <WritingReassessmentCard key={entry.reassessment_id} assessment={entry.independent_assessment} official={item.official_score_approval?.reassessment_id === entry.reassessment_id} />
                 ) : (
                   <div
                     key={entry.revision}
