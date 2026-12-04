@@ -2,6 +2,7 @@
 import { api, apiClient } from '@/services/api.client'
 import { API_CONFIG } from '@/config/api.config'
 import { storage, STORAGE_KEYS } from '@/lib/storage'
+import { getAuthSessionRevision } from '@/features/auth/helpers/auth.session'
 import type { PermissionItem } from '@/types/api.types'
 import {
   AuthUserSchema,
@@ -53,6 +54,7 @@ export const authService = {
   },
 
   async logout(): Promise<{ message: string }> {
+    const revision = getAuthSessionRevision()
     try {
       const refreshToken = storage.cookie.get(STORAGE_KEYS.REFRESH_TOKEN)
       const res = await apiClient.post<{ message: string }>(
@@ -66,15 +68,17 @@ export const authService = {
     } catch {
       return { message: 'Logged out successfully' }
     } finally {
-      storage.remove(STORAGE_KEYS.ACCESS_TOKEN)
-      storage.remove(STORAGE_KEYS.REFRESH_TOKEN)
-      storage.remove(STORAGE_KEYS.USER)
-      storage.session.remove(STORAGE_KEYS.ACCESS_TOKEN)
-      storage.session.remove(STORAGE_KEYS.REFRESH_TOKEN)
-      storage.session.remove(STORAGE_KEYS.USER)
-      storage.cookie.remove(STORAGE_KEYS.ACCESS_TOKEN)
-      storage.cookie.remove(STORAGE_KEYS.REFRESH_TOKEN)
-      storage.cookie.remove(STORAGE_KEYS.USER)
+      if (revision === getAuthSessionRevision()) {
+        storage.remove(STORAGE_KEYS.ACCESS_TOKEN)
+        storage.remove(STORAGE_KEYS.REFRESH_TOKEN)
+        storage.remove(STORAGE_KEYS.USER)
+        storage.session.remove(STORAGE_KEYS.ACCESS_TOKEN)
+        storage.session.remove(STORAGE_KEYS.REFRESH_TOKEN)
+        storage.session.remove(STORAGE_KEYS.USER)
+        storage.cookie.remove(STORAGE_KEYS.ACCESS_TOKEN)
+        storage.cookie.remove(STORAGE_KEYS.REFRESH_TOKEN)
+        storage.cookie.remove(STORAGE_KEYS.USER)
+      }
     }
   },
 

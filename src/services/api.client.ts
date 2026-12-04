@@ -4,10 +4,15 @@ import i18n from '@/i18n/i18n'
 import { API_CONFIG } from '@/config/api.config'
 import { storage, STORAGE_KEYS } from '@/lib/storage'
 import { coordinateTokenRefresh } from '@/lib/refresh-lock'
+import { getAuthSessionRevision } from '@/features/auth/helpers/auth.session'
 import type { ApiResponse } from '@/types/api.types'
 import type { ZodType } from 'zod'
 
 export interface ApiFieldError { path: (string | number)[]; messages: string[] }
+interface AdminRequestConfig extends InternalAxiosRequestConfig {
+  _retry?: boolean
+  adminSessionRevision?: number
+}
 export class ApiRequestError extends Error {
   constructor(message: string, public readonly status?: number, public readonly fieldErrors: ApiFieldError[] = []) { super(message); this.name = 'ApiRequestError' }
 }
@@ -62,7 +67,9 @@ export const apiClient: AxiosInstance = axios.create({
 })
 
 apiClient.interceptors.request.use(
-  (config: InternalAxiosRequestConfig) => {
+  (config: AdminRequestConfig) => {
+    if (config.adminSessionRevision === undefined) config.adminSessionRevision = getAuthSessionRevision()
+    if (config.adminSessionRevision !== getAuthSessionRevision()) throw new ApiRequestError('Phiên đăng nhập đã thay đổi')
     const token = readStoredAdminAccessToken()
     if (token && config.headers) {
       config.headers.Authorization = `Bearer ${token}`
@@ -75,29 +82,35 @@ apiClient.interceptors.request.use(
   (error) => Promise.reject(error),
 )
 
-let isRefreshing = false
+const refreshingRevisions = new Set<number>()
 let failedQueue: Array<{
+  revision: number
   resolve: (token: string) => void
   reject: (error: unknown) => void
 }> = []
 
-const processQueue = (error: unknown, token: string | null = null) => {
+const processQueue = (error: unknown, token: string | null, revision: number) => {
   failedQueue.forEach((prom) => {
+    if (prom.revision !== revision) return
     if (error) {
       prom.reject(error)
     } else if (token) {
       prom.resolve(token)
     }
   })
-  failedQueue = []
+  failedQueue = failedQueue.filter(prom => prom.revision !== revision)
 }
 
 apiClient.interceptors.response.use(
   (response) => {
+    const config: AdminRequestConfig = response.config
+    if (config.adminSessionRevision !== getAuthSessionRevision()) throw new ApiRequestError('Phiên đăng nhập đã thay đổi')
     return response
   },
   async (error: AxiosError<{ message?: string | string[]; error?: string; statusCode?: number; field_errors?: unknown }>) => {
-    const originalRequest = error.config as InternalAxiosRequestConfig & { _retry?: boolean }
+    const originalRequest = error.config as AdminRequestConfig | undefined
+    const revision = originalRequest?.adminSessionRevision ?? getAuthSessionRevision()
+    if (revision !== getAuthSessionRevision()) return Promise.reject(new ApiRequestError('Phiên đăng nhập đã thay đổi'))
 
     if (error.response?.status === 401 && originalRequest) {
       const rawMsg = error.response.data?.message || error.response.data?.error
@@ -134,11 +147,12 @@ apiClient.interceptors.response.use(
       }
 
       if (!originalRequest._retry) {
-        if (isRefreshing) {
+        if (refreshingRevisions.has(revision)) {
           return new Promise<string>((resolve, reject) => {
-            failedQueue.push({ resolve, reject })
+            failedQueue.push({ resolve, reject, revision })
           })
             .then((token) => {
+              if (revision !== getAuthSessionRevision()) throw new ApiRequestError('Phiên đăng nhập đã thay đổi')
               if (originalRequest.headers) {
                 originalRequest.headers.Authorization = `Bearer ${token}`
               }
@@ -148,7 +162,7 @@ apiClient.interceptors.response.use(
         }
 
         originalRequest._retry = true
-        isRefreshing = true
+        refreshingRevisions.add(revision)
 
         const authHeader = originalRequest.headers?.Authorization
         const failedAccessToken =
@@ -162,6 +176,7 @@ apiClient.interceptors.response.use(
             failedAccessToken,
             readStoredAdminAccessToken,
             async () => {
+              if (revision !== getAuthSessionRevision()) throw new ApiRequestError('Phiên đăng nhập đã thay đổi')
               const storedRefreshToken = storage.cookie.get(STORAGE_KEYS.REFRESH_TOKEN)
               const refreshHeaders: Record<string, string> = {}
               if (storedRefreshToken) {
@@ -176,6 +191,7 @@ apiClient.interceptors.response.use(
                   withCredentials: true,
                 },
               )
+              if (revision !== getAuthSessionRevision()) throw new ApiRequestError('Phiên đăng nhập đã thay đổi')
 
               const responseData = res.data as unknown as {
                 data?: { access_token?: string; refresh_token?: string }
@@ -220,18 +236,23 @@ apiClient.interceptors.response.use(
               return freshAccessToken
             },
           )
+          if (revision !== getAuthSessionRevision()) throw new ApiRequestError('Phiên đăng nhập đã thay đổi')
 
           if (newAccessToken) {
             if (originalRequest.headers) {
               originalRequest.headers.Authorization = `Bearer ${newAccessToken}`
             }
 
-            processQueue(null, newAccessToken)
+            processQueue(null, newAccessToken, revision)
             return apiClient(originalRequest)
           } else {
             throw new ApiRequestError('Invalid token response structure', 401)
           }
         } catch (refreshError: unknown) {
+          if (revision !== getAuthSessionRevision()) {
+            processQueue(refreshError, null, revision)
+            return Promise.reject(refreshError)
+          }
           const { status: refreshStatus, message: refreshMsg } = extractRefreshErrorInfo(refreshError)
 
           if (isKickoutMessage(refreshMsg)) {
@@ -239,7 +260,7 @@ apiClient.interceptors.response.use(
               refreshMsg || 'Tài khoản Quản trị vừa được đăng nhập trên một thiết bị khác. Bạn đã bị đăng xuất.',
               401,
             )
-            processQueue(kickoutErr, null)
+            processQueue(kickoutErr, null, revision)
             clearAllAdminTokens()
             if (typeof window !== 'undefined') {
               window.dispatchEvent(new CustomEvent('lingosphere:session_terminated', { detail: { message: kickoutErr.message } }))
@@ -249,7 +270,7 @@ apiClient.interceptors.response.use(
 
           if (refreshStatus === 401 || refreshStatus === 403) {
             const sessionExpiredError = new ApiRequestError('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.', 401)
-            processQueue(sessionExpiredError, null)
+            processQueue(sessionExpiredError, null, revision)
             clearAllAdminTokens()
             if (typeof window !== 'undefined') {
               window.dispatchEvent(new CustomEvent('lingosphere:unauthorized'))
@@ -261,10 +282,10 @@ apiClient.interceptors.response.use(
             refreshMsg || i18n.t('errors.serverErrorDesc'),
             refreshStatus,
           )
-          processQueue(transientError, null)
+          processQueue(transientError, null, revision)
           return Promise.reject(transientError)
         } finally {
-          isRefreshing = false
+          refreshingRevisions.delete(revision)
         }
       }
     }

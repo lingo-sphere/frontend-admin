@@ -36,7 +36,7 @@ export function DeckCardsManagerModal({
 }: DeckCardsManagerModalProps) {
   const deckId = deck?.id || deck?._id
   const { can } = usePermission()
-  const canAddCard = can('POST', '/vocabulary/flashcards/decks/:id/cards')
+  const canAddCard = can('POST', '/vocabulary/flashcards/decks/:deckId/cards')
   const canRemoveCard = can('DELETE', '/vocabulary/flashcards/decks/:deckId/cards/:cardId')
 
   const { data: deckDetail, isLoading: isDeckLoading, refetch } = useDeckDetailsQuery(deckId)
