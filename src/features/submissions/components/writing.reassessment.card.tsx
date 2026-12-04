@@ -13,14 +13,14 @@ const criteria: Array<{ key: WritingCriterionKey; label: string }> = [
   { key: 'register', label: 'Văn phong' },
 ]
 
-export function WritingReassessmentCard({ assessment }: { assessment: IndependentWritingAssessment }) {
+export function WritingReassessmentCard({ assessment, official = false }: { assessment: IndependentWritingAssessment; official?: boolean }) {
   return (
     <section className="space-y-4 rounded-xl border border-indigo-200 bg-indigo-50/40 p-4 text-sm dark:border-indigo-800 dark:bg-indigo-950/20">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="flex items-center gap-2 font-semibold"><Sparkles size={17} />AI chấm lại độc lập</h3>
         <strong className="text-lg text-indigo-700 dark:text-indigo-300">{assessment.raw_score}/{assessment.max_score}</strong>
       </div>
-      <p className="text-xs text-amber-700 dark:text-amber-300">Kết quả AI tham khảo · Chờ giáo viên xem xét · Giữ nguyên điểm đã chốt</p>
+      <p className={`text-xs ${official ? 'text-emerald-700 dark:text-emerald-300' : 'text-amber-700 dark:text-amber-300'}`}>{official ? 'Đã chốt thành điểm chính thức theo yêu cầu chủ hệ thống' : 'Kết quả AI tham khảo · Chờ giáo viên xem xét · Giữ nguyên điểm đã chốt'}</p>
       <p className="whitespace-pre-wrap">{assessment.summary}</p>
       <div className="grid gap-2 sm:grid-cols-2">
         {criteria.map(({ key, label }) => <div key={key} className="rounded-lg bg-white p-3 dark:bg-slate-900">

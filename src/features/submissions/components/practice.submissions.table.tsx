@@ -203,7 +203,7 @@ export function PracticeSubmissionsTable({ skill, onOpenReview }: {
         if (item.blind_required) return <span className="text-xs text-slate-500">Ẩn khi chấm độc lập</span>
         const latest = item.review_history?.findLast(entry => entry.grading_method === 'AI_INDEPENDENT_REASSESSMENT')
         if (!latest) return <span className="text-xs text-slate-400">Chưa chấm lại</span>
-        return <div className="space-y-1"><strong className="text-xs text-indigo-700 dark:text-indigo-300">{latest.raw_score ?? latest.score}/{latest.max_score ?? 100}</strong><p className="text-[10px] text-amber-700 dark:text-amber-300">Chờ giáo viên xem xét</p></div>
+        return <div className="space-y-1"><strong className="text-xs text-indigo-700 dark:text-indigo-300">{latest.raw_score ?? latest.score}/{latest.max_score ?? 100}</strong><p className="text-[10px] text-amber-700 dark:text-amber-300">{item.score_source === 'ADMIN_APPROVED_AI' ? 'Đã chốt chính thức' : 'Chờ giáo viên xem xét'}</p></div>
       },
     },
     {
