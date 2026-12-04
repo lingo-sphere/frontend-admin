@@ -19,6 +19,7 @@ export function AdminProfilePage() {
   const navigate = useNavigate()
 
   const fetchCurrentUser = useAuthStore((state) => state.fetchCurrentUser)
+  const authUser = useAuthStore((state) => state.user)
 
   const [profileData, setProfileData] = useState<AdminProfileData | null>(null)
   const [isLoading, setIsLoading] = useState<boolean>(false)
@@ -43,7 +44,7 @@ export function AdminProfilePage() {
       setIsLoading(true)
       try {
         const res = await userService.getMyProfile()
-        const userRole: 'ADMIN' | 'INSTRUCTOR' = res.role === 'INSTRUCTOR' ? 'INSTRUCTOR' : 'ADMIN'
+        const userRole = String(res.role || authUser?.role || '').trim().toUpperCase()
 
         const loaded: AdminProfileData = {
           user_id: res.user_id,
@@ -75,7 +76,7 @@ export function AdminProfilePage() {
     }
 
     loadProfile()
-  }, [])
+  }, [authUser?.role])
 
   const handleAvatarChange = async (url: string) => {
     if (!profileData) return
@@ -231,7 +232,13 @@ export function AdminProfilePage() {
         <StickyFormActionBar
           title={profileData.full_name || profileData.email}
           statusText="Tài khoản:"
-          badgeText={profileData.role === 'ADMIN' ? 'Quản trị viên' : 'Giảng viên'}
+          badgeText={
+            profileData.role === 'ADMIN'
+              ? 'Quản trị viên'
+              : profileData.role === 'INSTRUCTOR'
+              ? 'Giảng viên'
+              : profileData.role
+          }
           cancelText="Quay Lại"
           saveText="Lưu Thay Đổi Hồ Sơ"
           savingText="Đang lưu thay đổi..."

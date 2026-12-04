@@ -7,14 +7,8 @@ import type { AdminUser } from '@/features/users/helpers/admin.user.helper'
 import type { UserProfile } from '@/types/api.types'
 
 export async function fetchAdminUsers(): Promise<AdminUser[]> {
-  const [adminRes, teacherRes, allRes] = await Promise.allSettled([
-    userService.getAllUsers({ role: 'ADMIN', limit: 100 }),
-    userService.getAllUsers({ role: 'INSTRUCTOR', limit: 100 }),
-    userService.getAllUsers({ limit: 100 }),
-  ])
-
-  const items: UserProfile[] = []
-  const seenIds = new Set<string>()
+  const pageSize = 100
+  const firstPage = await userService.getAllUsers({ staffOnly: true, page: 1, limit: pageSize })
 
   const extractList = (val: unknown): UserProfile[] => {
     if (!val) return []
@@ -23,14 +17,28 @@ export async function fetchAdminUsers(): Promise<AdminUser[]> {
     return Array.isArray(paginated.result) ? paginated.result : []
   }
 
-  for (const res of [adminRes, teacherRes, allRes]) {
-    if (res.status === 'fulfilled' && res.value) {
-      extractList(res.value).forEach((u) => {
-        if (isStaffRole(u.role) && u.user_id && !seenIds.has(u.user_id)) {
-          seenIds.add(u.user_id)
-          items.push(u)
-        }
-      })
+  const collected: UserProfile[] = [...extractList(firstPage)]
+  const totalPages = !Array.isArray(firstPage) && firstPage?.meta?.pages ? firstPage.meta.pages : 1
+
+  if (totalPages > 1) {
+    const restPages = await Promise.allSettled(
+      Array.from({ length: totalPages - 1 }, (_, idx) =>
+        userService.getAllUsers({ staffOnly: true, page: idx + 2, limit: pageSize }),
+      ),
+    )
+    for (const res of restPages) {
+      if (res.status === 'fulfilled' && res.value) {
+        collected.push(...extractList(res.value))
+      }
+    }
+  }
+
+  const items: UserProfile[] = []
+  const seenIds = new Set<string>()
+  for (const u of collected) {
+    if (isStaffRole(u.role) && u.user_id && !seenIds.has(u.user_id)) {
+      seenIds.add(u.user_id)
+      items.push(u)
     }
   }
 
@@ -38,7 +46,7 @@ export async function fetchAdminUsers(): Promise<AdminUser[]> {
     id: u.user_id,
     name: u.full_name,
     email: u.email,
-    role: String(u.role || 'INSTRUCTOR').trim().toUpperCase(),
+    role: String(u.role || '').trim().toUpperCase(),
     is_active: u.status?.toUpperCase() === 'ACTIVE',
     avatar: u.avatar_url || undefined,
     created_at: u.created_at || new Date().toISOString(),

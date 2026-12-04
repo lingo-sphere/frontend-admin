@@ -1,6 +1,6 @@
 // Trang quản trị danh mục quyền hạn đồng bộ từ Backend và gán vai trò cho thành viên trong giao diện Admin.
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { KeyRound, UserCheck, AlertTriangle, X } from 'lucide-react'
 import { AdminTabs } from '@/components/admin.tabs'
 import { toast } from '@/store/toast.store'
@@ -24,8 +24,21 @@ type PermTabType = 'permissions' | 'assign'
 export function PermissionsPage() {
   const [activeTab, setActiveTab] = useState<PermTabType>('permissions')
 
+  const [userSearch, setUserSearch] = useState('')
+  const [debouncedUserSearch, setDebouncedUserSearch] = useState('')
+  const [selectedUser, setSelectedUser] = useState<UserProfile | null>(null)
+  const [assignRoleName, setAssignRoleName] = useState('')
+  const [isAssigning, setIsAssigning] = useState(false)
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setDebouncedUserSearch(userSearch.trim())
+    }, 250)
+    return () => window.clearTimeout(timer)
+  }, [userSearch])
+
   const { data: allRoles = [], isLoading: isRolesLoading } = useAllRolesQuery(activeTab === 'assign')
-  const { data: users = [], isLoading: isUsersLoading } = useRbacUsersQuery(activeTab === 'assign')
+  const { data: users = [], isLoading: isUsersLoading } = useRbacUsersQuery(activeTab === 'assign', debouncedUserSearch)
   const [isPermModalOpen, setIsPermModalOpen] = useState(false)
 
   const syncPermissionsMutation = useSyncPermissionsMutation()
@@ -36,11 +49,6 @@ export function PermissionsPage() {
   const [editingPerm, setEditingPerm] = useState<Permission | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [syncSummary, setSyncSummary] = useState<SyncPermissionsResult | null>(null)
-
-  const [userSearch, setUserSearch] = useState('')
-  const [selectedUser, setSelectedUser] = useState<UserProfile | null>(null)
-  const [assignRoleName, setAssignRoleName] = useState('')
-  const [isAssigning, setIsAssigning] = useState(false)
 
   const isLoading = activeTab === 'assign' ? (isRolesLoading || isUsersLoading) : false
 

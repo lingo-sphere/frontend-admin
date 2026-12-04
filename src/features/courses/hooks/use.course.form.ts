@@ -9,6 +9,7 @@ import { mediaService } from '@/features/media/services/media.service'
 import { collectCourseMediaUrls } from '@/features/courses/helpers/course.media.helper'
 import { pathToNavItem, navItemToPath } from '@/routes/navigation'
 import { authStore, useAuthStore } from '@/features/auth/store/auth.store'
+import { getStaffAuthorTitle } from '@/features/rbac/utils/rbac.access'
 import { toast } from '@/store/toast.store'
 import { validateCourseFormData, generateCourseR2Folder } from '@/features/courses/helpers/course.helper'
 import { queryClient } from '@/config/query.config'
@@ -63,8 +64,7 @@ export function useCourseForm(editCourseId?: string, isVi: boolean = true) {
     const resolvedEmail = profile?.email || user?.email || ''
     const resolvedAvatar = profile?.avatar_url || user?.avatar_url || ''
     const resolvedRole = profile?.role || user?.role
-    const resolvedTitle =
-      resolvedRole === 'INSTRUCTOR' ? 'Giảng viên chuyên môn' : 'Quản trị viên học thuật'
+    const resolvedTitle = getStaffAuthorTitle(resolvedRole)
     const resolvedBio = profile?.bio || ''
 
     return {
@@ -110,8 +110,7 @@ export function useCourseForm(editCourseId?: string, isVi: boolean = true) {
           const resolvedEmail = currentProfile?.email || currentUser?.email || ''
           const resolvedAvatar = currentProfile?.avatar_url || currentUser?.avatar_url || ''
           const resolvedRole = currentProfile?.role || currentUser?.role
-          const resolvedTitle =
-            resolvedRole === 'INSTRUCTOR' ? 'Giảng viên chuyên môn' : 'Quản trị viên học thuật'
+          const resolvedTitle = getStaffAuthorTitle(resolvedRole)
           const resolvedBio = currentProfile?.bio || ''
 
           return {
@@ -356,7 +355,7 @@ export function useCourseForm(editCourseId?: string, isVi: boolean = true) {
         author_name: finalCourseInfo.author_name || formData.author_name || currentUser?.full_name || currentProfile?.full_name || '',
         author_email: finalCourseInfo.author_email || formData.author_email || currentUser?.email || '',
         author_avatar: finalCourseInfo.author_avatar || formData.author_avatar || '',
-        author_title: finalCourseInfo.author_title || formData.author_title || ((currentUser?.role || currentProfile?.role) === 'INSTRUCTOR' ? 'Giảng viên chuyên môn' : 'Quản trị viên học thuật'),
+        author_title: finalCourseInfo.author_title || formData.author_title || getStaffAuthorTitle(currentUser?.role || currentProfile?.role),
         author_bio: finalCourseInfo.author_bio || formData.author_bio || '',
         pre_test_exam_id: finalCourseInfo.pre_test_exam_id || formData.pre_test_exam_id || undefined,
         final_test_exam_id: finalCourseInfo.final_test_exam_id || formData.final_test_exam_id || undefined,

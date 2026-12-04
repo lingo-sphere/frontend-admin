@@ -24,7 +24,7 @@ import { VuexySourceVisitsCard } from '@/features/dashboard/components/vuexy.sou
 import { VuexyProjectsTableCard } from '@/features/dashboard/components/vuexy.projects.table.card'
 import { DashboardRecentActivity } from '@/features/dashboard/components/dashboard.recent.activity'
 import { usePermission } from '@/features/rbac/hooks/use.permission'
-import { canAccessNavItem } from '@/features/rbac/utils/rbac.access'
+import { canAccessNavItem, isStaffRole } from '@/features/rbac/utils/rbac.access'
 
 interface DateRange {
   id: string
@@ -107,7 +107,9 @@ export function DashboardPage() {
   const maxUserStreak = analytics?.overview.max_user_streak ?? 0
 
   const studentsCount = usersData.filter((u) => !u.role || u.role.toUpperCase() === 'STUDENT').length
-  const instructorsCount = usersData.filter((u) => u.role?.toUpperCase() === 'INSTRUCTOR').length
+  const instructorsCount = usersData.filter(
+    (u) => isStaffRole(u.role) && u.role?.toUpperCase() !== 'ADMIN',
+  ).length
   const adminsCount = usersData.filter((u) => u.role?.toUpperCase() === 'ADMIN').length
 
   const totalCoursesCount = coursesData.length

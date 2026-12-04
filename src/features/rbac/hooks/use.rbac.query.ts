@@ -1,5 +1,5 @@
 // Custom hook quản lý truy vấn và đột biến vai trò, quyền hạn bằng TanStack Query.
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { useQuery, useMutation, useQueryClient, keepPreviousData } from '@tanstack/react-query'
 import { roleService, type UpdatePermissionPayload } from '@/features/rbac/services/role.service'
 import { userService } from '@/features/users/services/user.service'
 import { rbacKeys } from '@/features/rbac/keys/rbac.keys'
@@ -137,14 +137,20 @@ export function useAllPermissionsQuery(enabled = true) {
   })
 }
 
-export function useRbacUsersQuery(enabled = true) {
+export function useRbacUsersQuery(enabled = true, search = '') {
+  const trimmedSearch = search.trim()
+
   return useQuery<UserProfile[]>({
-    queryKey: rbacKeys.users(),
+    queryKey: rbacKeys.users(trimmedSearch || undefined),
     queryFn: async () => {
-      const res = await userService.getAllUsers({ limit: 100 })
+      const res = await userService.getAllUsers({
+        limit: 100,
+        ...(trimmedSearch ? { search: trimmedSearch } : {}),
+      })
       return Array.isArray(res) ? res : (res?.result || [])
     },
     enabled,
+    placeholderData: keepPreviousData,
     staleTime: 0,
   })
 }

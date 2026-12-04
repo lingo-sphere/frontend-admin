@@ -9,5 +9,6 @@ export const rbacKeys = {
     params
       ? ([...rbacKeys.all, 'permissions', params] as const)
       : ([...rbacKeys.all, 'permissions'] as const),
-  users: () => [...rbacKeys.all, 'users'] as const,
+  users: (search?: string) =>
+    search ? ([...rbacKeys.all, 'users', search] as const) : ([...rbacKeys.all, 'users'] as const),
 }
