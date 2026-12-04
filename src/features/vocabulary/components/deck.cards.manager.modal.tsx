@@ -1,3 +1,4 @@
+// Modal quản lý danh sách thẻ từ vựng bên trong một bộ thẻ flashcard.
 import { useState, useMemo } from 'react'
 import {
   X,
@@ -20,6 +21,7 @@ import { vocabularyService } from '@/features/vocabulary/services/vocabulary.ser
 import { playAudio } from '@/features/vocabulary/helpers/vocabulary.helper'
 import { toast } from '@/store/toast.store'
 import { Pagination } from '@/components/pagination'
+import { usePermission } from '@/features/rbac/hooks/use.permission'
 
 interface DeckCardsManagerModalProps {
   isOpen: boolean
@@ -33,19 +35,19 @@ export function DeckCardsManagerModal({
   deck,
 }: DeckCardsManagerModalProps) {
   const deckId = deck?.id || deck?._id
+  const { can } = usePermission()
+  const canAddCard = can('POST', '/vocabulary/flashcards/decks/:id/cards')
+  const canRemoveCard = can('DELETE', '/vocabulary/flashcards/decks/:deckId/cards/:cardId')
 
-  // Fetch full deck data including cards list
   const { data: deckDetail, isLoading: isDeckLoading, refetch } = useDeckDetailsQuery(deckId)
   const addCardMutation = useAddCardToDeckMutation()
   const removeCardMutation = useRemoveCardFromDeckMutation()
 
-  // State for search and add
   const [searchTerm, setSearchTerm] = useState('')
   const [isSearching, setIsSearching] = useState(false)
   const [searchResults, setSearchResults] = useState<LexicalItem[]>([])
   const [hasSearched, setHasSearched] = useState(false)
 
-  // Pagination for existing cards
   const [page, setPage] = useState(1)
   const pageSize = 8
 
@@ -75,7 +77,6 @@ export function DeckCardsManagerModal({
         limit: 10,
       })
       const items = Array.isArray(res) ? res : res.items
-      // Keep the legacy detail fields; normalize the identifier at the API boundary.
       setSearchResults(items.map(word => ({ ...word, id: word.id || word._id })) as unknown as LexicalItem[])
     } catch {
       toast.error('Lỗi khi tìm kiếm từ vựng')
@@ -144,7 +145,6 @@ export function DeckCardsManagerModal({
         className="w-full max-w-4xl rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 shadow-2xl ring-1 ring-black/5 dark:ring-white/10 space-y-5 max-h-[90vh] flex flex-col animate-in zoom-in-95 duration-150"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Header */}
         <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800 shrink-0">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-2xl bg-violet-50 dark:bg-violet-950/50 text-violet-600 dark:text-violet-400 flex items-center justify-center font-bold">
@@ -184,86 +184,85 @@ export function DeckCardsManagerModal({
           </button>
         </div>
 
-        {/* Search & Add bar */}
-        <div className="shrink-0 p-4 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200/80 dark:border-slate-800 space-y-3">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
-              <Plus className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
-              Thêm từ vựng mới vào bộ thẻ từ kho 102k từ
-            </span>
-          </div>
-
-          <form onSubmit={handleSearchWords} className="flex gap-2">
-            <div className="relative flex-1">
-              <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-              <input
-                type="text"
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                placeholder="Nhập từ tiếng Anh hoặc nghĩa tiếng Việt để tìm kiếm..."
-                className="w-full h-9 pl-9 pr-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:border-indigo-500"
-              />
+        {canAddCard && (
+          <div className="shrink-0 p-4 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200/80 dark:border-slate-800 space-y-3">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
+                <Plus className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+                Thêm từ vựng mới vào bộ thẻ từ kho 102k từ
+              </span>
             </div>
-            <button
-              type="submit"
-              disabled={isSearching}
-              className="px-4 h-9 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-60 text-white text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5"
-            >
-              {isSearching ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Search className="w-3.5 h-3.5" />}
-              <span>Tìm từ</span>
-            </button>
-          </form>
 
-          {/* Search Results list */}
-          {searchResults.length > 0 && (
-            <div className="mt-2 max-h-48 overflow-y-auto rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 divide-y divide-slate-100 dark:divide-slate-800">
-              {searchResults.map((item) => {
-                const meaning = item.meanings?.[0]?.definition_vi || item.primary_meaning_vi || ''
-                const isInDeck = cards.some(
-                  (c) => c.lexical_item_id === item.id || c.front_text?.toLowerCase() === item.word.toLowerCase()
-                )
-                return (
-                  <div key={item.id} className="p-2.5 flex items-center justify-between hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
-                    <div className="flex items-center gap-3">
-                      <span className="font-bold text-xs text-slate-900 dark:text-slate-100">{item.word}</span>
-                      {item.pronunciation && (
-                        <span className="text-[11px] font-mono text-slate-400">/{item.pronunciation}/</span>
-                      )}
-                      {item.lexical_type && (
-                        <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400">
-                          {item.lexical_type}
-                        </span>
-                      )}
-                      <span className="text-xs text-slate-600 dark:text-slate-300 truncate max-w-xs">{meaning}</span>
+            <form onSubmit={handleSearchWords} className="flex gap-2">
+              <div className="relative flex-1">
+                <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                <input
+                  type="text"
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  placeholder="Nhập từ tiếng Anh hoặc nghĩa tiếng Việt để tìm kiếm..."
+                  className="w-full h-9 pl-9 pr-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:border-indigo-500"
+                />
+              </div>
+              <button
+                type="submit"
+                disabled={isSearching}
+                className="px-4 h-9 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-60 text-white text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5"
+              >
+                {isSearching ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Search className="w-3.5 h-3.5" />}
+                <span>Tìm từ</span>
+              </button>
+            </form>
+
+            {searchResults.length > 0 && (
+              <div className="mt-2 max-h-48 overflow-y-auto rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 divide-y divide-slate-100 dark:divide-slate-800">
+                {searchResults.map((item) => {
+                  const meaning = item.meanings?.[0]?.definition_vi || item.primary_meaning_vi || ''
+                  const isInDeck = cards.some(
+                    (c) => c.lexical_item_id === item.id || c.front_text?.toLowerCase() === item.word.toLowerCase()
+                  )
+                  return (
+                    <div key={item.id} className="p-2.5 flex items-center justify-between hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
+                      <div className="flex items-center gap-3">
+                        <span className="font-bold text-xs text-slate-900 dark:text-slate-100">{item.word}</span>
+                        {item.pronunciation && (
+                          <span className="text-[11px] font-mono text-slate-400">/{item.pronunciation}/</span>
+                        )}
+                        {item.lexical_type && (
+                          <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400">
+                            {item.lexical_type}
+                          </span>
+                        )}
+                        <span className="text-xs text-slate-600 dark:text-slate-300 truncate max-w-xs">{meaning}</span>
+                      </div>
+
+                      <button
+                        type="button"
+                        disabled={isInDeck || addCardMutation.isPending}
+                        onClick={() => handleAddCard(item)}
+                        className={`px-3 py-1 rounded-lg text-xs font-semibold flex items-center gap-1 transition-all ${
+                          isInDeck
+                            ? 'bg-slate-100 text-slate-400 dark:bg-slate-800 cursor-not-allowed'
+                            : 'bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-600 hover:text-white cursor-pointer'
+                        }`}
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                        <span>{isInDeck ? 'Đã có' : 'Thêm'}</span>
+                      </button>
                     </div>
+                  )
+                })}
+              </div>
+            )}
 
-                    <button
-                      type="button"
-                      disabled={isInDeck || addCardMutation.isPending}
-                      onClick={() => handleAddCard(item)}
-                      className={`px-3 py-1 rounded-lg text-xs font-semibold flex items-center gap-1 transition-all ${
-                        isInDeck
-                          ? 'bg-slate-100 text-slate-400 dark:bg-slate-800 cursor-not-allowed'
-                          : 'bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-600 hover:text-white cursor-pointer'
-                      }`}
-                    >
-                      <Plus className="w-3.5 h-3.5" />
-                      <span>{isInDeck ? 'Đã có' : 'Thêm'}</span>
-                    </button>
-                  </div>
-                )
-              })}
-            </div>
-          )}
+            {hasSearched && searchResults.length === 0 && !isSearching && (
+              <p className="text-xs text-slate-400 text-center py-2">
+                Không tìm thấy từ vựng nào khớp với từ khóa "{searchTerm}".
+              </p>
+            )}
+          </div>
+        )}
 
-          {hasSearched && searchResults.length === 0 && !isSearching && (
-            <p className="text-xs text-slate-400 text-center py-2">
-              Không tìm thấy từ vựng nào khớp với từ khóa "{searchTerm}".
-            </p>
-          )}
-        </div>
-
-        {/* Existing Cards Section */}
         <div className="flex-1 overflow-hidden flex flex-col min-h-0">
           <div className="flex items-center justify-between mb-2">
             <h4 className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
@@ -336,24 +335,25 @@ export function DeckCardsManagerModal({
                       </div>
                     </div>
 
-                    <div className="shrink-0">
-                      <button
-                        type="button"
-                        disabled={removeCardMutation.isPending}
-                        onClick={() => handleRemoveCard(cardId, card.front_text)}
-                        className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
-                        title="Xóa thẻ khỏi bộ thẻ"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    </div>
+                    {canRemoveCard && (
+                      <div className="shrink-0">
+                        <button
+                          type="button"
+                          disabled={removeCardMutation.isPending}
+                          onClick={() => handleRemoveCard(cardId, card.front_text)}
+                          className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
+                          title="Xóa thẻ khỏi bộ thẻ"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    )}
                   </div>
                 )
               })}
             </div>
           )}
 
-          {/* Pagination */}
           {totalPages > 1 && (
             <div className="shrink-0 pt-3 border-t border-slate-100 dark:border-slate-800">
               <Pagination currentPage={page} totalPages={totalPages} onPageChange={setPage} />
@@ -361,7 +361,6 @@ export function DeckCardsManagerModal({
           )}
         </div>
 
-        {/* Footer */}
         <div className="flex items-center justify-between pt-3 border-t border-slate-100 dark:border-slate-800 shrink-0">
           <span className="text-xs text-slate-400">
             Tổng cộng: <strong className="text-slate-700 dark:text-slate-200">{totalCards}</strong> từ trong bộ thẻ

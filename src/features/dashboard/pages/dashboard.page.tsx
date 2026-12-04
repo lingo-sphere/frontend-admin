@@ -23,6 +23,8 @@ import { VuexyMonthlyCampaignCard } from '@/features/dashboard/components/vuexy.
 import { VuexySourceVisitsCard } from '@/features/dashboard/components/vuexy.source.visits.card'
 import { VuexyProjectsTableCard } from '@/features/dashboard/components/vuexy.projects.table.card'
 import { DashboardRecentActivity } from '@/features/dashboard/components/dashboard.recent.activity'
+import { usePermission } from '@/features/rbac/hooks/use.permission'
+import { canAccessNavItem } from '@/features/rbac/utils/rbac.access'
 
 interface DateRange {
   id: string
@@ -42,6 +44,20 @@ export function DashboardPage() {
   const { i18n } = useTranslation()
   const isVietnamese = (i18n.resolvedLanguage || i18n.language).startsWith('vi')
   const navigate = useNavigate()
+  const { isAdmin, can } = usePermission()
+  const canViewUserAnalytics = can('GET', '/users/admin/analytics/overview')
+  const canViewUsers = can('GET', '/users/admin/users')
+  const canViewCourses = canAccessNavItem('courses-list', { isAdmin, can })
+  const canViewExams = canAccessNavItem('toeic-tests', { isAdmin, can })
+  const canViewToeicAttempts = can('GET', '/exams/admin/toeic-attempts')
+  const canViewPlatformStats =
+    canAccessNavItem('vocabulary', { isAdmin, can }) ||
+    canAccessNavItem('practice-grammar', { isAdmin, can }) ||
+    canAccessNavItem('practice-listening', { isAdmin, can }) ||
+    canAccessNavItem('practice-speaking', { isAdmin, can }) ||
+    canAccessNavItem('practice-writing', { isAdmin, can })
+  const canViewNotifications = canAccessNavItem('notifications', { isAdmin, can })
+
   const [selectedRange, setSelectedRange] = useState<DateRange>(dateRanges[1])
   const [showDatePicker, setShowDatePicker] = useState(false)
   const pickerRef = useRef<HTMLDivElement>(null)
@@ -50,49 +66,49 @@ export function DashboardPage() {
     data: analytics = null,
     isLoading: isLoadingAnalytics,
     refetch: refetchAnalytics,
-  } = useSystemAnalyticsQuery()
+  } = useSystemAnalyticsQuery(canViewUserAnalytics)
 
   const {
     data: coursesData = [],
     isLoading: isLoadingCourses,
     refetch: refetchCourses,
-  } = useDashboardCoursesQuery()
+  } = useDashboardCoursesQuery(canViewCourses)
 
   const {
     data: examsData = [],
     refetch: refetchExams,
-  } = useDashboardExamsQuery()
+  } = useDashboardExamsQuery(canViewExams)
 
   const {
     data: toeicAttemptsData,
     refetch: refetchToeicAttempts,
-  } = useDashboardToeicAttemptsQuery()
+  } = useDashboardToeicAttemptsQuery(canViewToeicAttempts)
 
   const {
     data: platformStats,
     refetch: refetchPlatformStats,
-  } = useDashboardPlatformStatsQuery()
+  } = useDashboardPlatformStatsQuery(canViewPlatformStats)
 
   const {
     data: usersData = [],
     refetch: refetchUsers,
-  } = useDashboardUsersQuery()
+  } = useDashboardUsersQuery(canViewUsers)
 
   const {
     data: notificationsData = [],
     refetch: refetchNotifications,
-  } = useNotificationsAdminQuery()
+  } = useNotificationsAdminQuery(canViewNotifications)
 
-  const totalUsersCount = analytics?.overview.total_users ?? (usersData.length > 0 ? usersData.length : 7)
+  const totalUsersCount = analytics?.overview.total_users ?? usersData.length
   const activeTodayCount = analytics?.overview.active_users_today ?? 0
-  const vipUsersCount = analytics?.overview.total_vip_users ?? (usersData.filter((u) => u.is_premium).length || 3)
+  const vipUsersCount = analytics?.overview.total_vip_users ?? usersData.filter((u) => u.is_premium).length
   const standardUsersCount = Math.max(0, totalUsersCount - vipUsersCount)
   const totalSystemXp = analytics?.overview.total_system_xp ?? 0
   const maxUserStreak = analytics?.overview.max_user_streak ?? 0
 
-  const studentsCount = usersData.filter((u) => !u.role || u.role.toUpperCase() === 'STUDENT').length || 5
-  const instructorsCount = usersData.filter((u) => u.role?.toUpperCase() === 'INSTRUCTOR').length || 1
-  const adminsCount = usersData.filter((u) => u.role?.toUpperCase() === 'ADMIN').length || 1
+  const studentsCount = usersData.filter((u) => !u.role || u.role.toUpperCase() === 'STUDENT').length
+  const instructorsCount = usersData.filter((u) => u.role?.toUpperCase() === 'INSTRUCTOR').length
+  const adminsCount = usersData.filter((u) => u.role?.toUpperCase() === 'ADMIN').length
 
   const totalCoursesCount = coursesData.length
   const totalCoursePrice = coursesData.reduce((sum, c) => sum + (c.price || 0), 0)
@@ -116,13 +132,13 @@ export function DashboardPage() {
   const isLoadingStats = (isLoadingAnalytics && !analytics) || (isLoadingCourses && coursesData.length === 0)
 
   const fetchDashboardData = () => {
-    refetchAnalytics()
-    refetchCourses()
-    refetchExams()
-    refetchToeicAttempts()
-    refetchPlatformStats()
-    refetchUsers()
-    refetchNotifications()
+    if (canViewUserAnalytics) refetchAnalytics()
+    if (canViewCourses) refetchCourses()
+    if (canViewExams) refetchExams()
+    if (canViewToeicAttempts) refetchToeicAttempts()
+    if (canViewPlatformStats) refetchPlatformStats()
+    if (canViewUsers) refetchUsers()
+    if (canViewNotifications) refetchNotifications()
   }
 
   useEffect(() => {
@@ -310,12 +326,18 @@ export function DashboardPage() {
         </div>
       </div>
 
-      <DashboardRecentActivity
-        activities={analytics?.recent_activities}
-        onViewAll={() => navigate('/users')}
-        onSelectUser={(userId) => navigate(`/users/${userId}`)}
-        isVietnamese={isVietnamese}
-      />
+      {canViewUserAnalytics && (
+        <DashboardRecentActivity
+          activities={analytics?.recent_activities}
+          onViewAll={() => {
+            if (canViewUsers) navigate('/users')
+          }}
+          onSelectUser={(userId) => {
+            if (canViewUsers || can('GET', '/users/profile/:userId')) navigate(`/users/${userId}`)
+          }}
+          isVietnamese={isVietnamese}
+        />
+      )}
     </div>
   )
 }

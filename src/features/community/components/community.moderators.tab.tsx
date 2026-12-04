@@ -25,8 +25,8 @@ import { resolveMediaUrl } from '@/lib/media.utils'
 interface CommunityModeratorsTabProps {
   moderators: AdminCommunityMember[]
   isLoading: boolean
-  onSetModerator: (payload: SetModeratorPayload | SetModeratorPayload[]) => Promise<void>
-  onRemoveModerator: (userId: string) => Promise<void>
+  onSetModerator?: (payload: SetModeratorPayload | SetModeratorPayload[]) => Promise<void>
+  onRemoveModerator?: (userId: string) => Promise<void>
   onRefresh?: () => void | Promise<void>
 }
 
@@ -181,9 +181,9 @@ export function CommunityModeratorsTab({
       align: 'center',
       render: (mod) => (
         <TableRowActions
-          onEdit={() => handleOpenEdit(mod)}
+          onEdit={onSetModerator ? () => handleOpenEdit(mod) : undefined}
           editTitle={t('community.editPermsTitle')}
-          onDelete={() => onRemoveModerator(mod.user_id)}
+          onDelete={onRemoveModerator ? () => onRemoveModerator(mod.user_id) : undefined}
           deleteTitle={t('community.removeModConfirmTitle')}
           deleteDescription={t('community.removeModConfirmMessage')}
         />
@@ -212,7 +212,7 @@ export function CommunityModeratorsTab({
     </form>
   )
 
-  const extraActions = (
+  const extraActions = onSetModerator ? (
     <button
       type="button"
       onClick={handleOpenAdd}
@@ -221,7 +221,7 @@ export function CommunityModeratorsTab({
       <UserPlus className="w-4 h-4" />
       <span>{t('community.assignModerator')}</span>
     </button>
-  )
+  ) : undefined
 
   return (
     <div className="space-y-6">
@@ -258,13 +258,15 @@ export function CommunityModeratorsTab({
         }}
       />
 
-      <CommunityModeratorModal
-        isOpen={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
-        initialUserId={selectedUserId}
-        initialPermissions={selectedPermissions}
-        onSave={onSetModerator}
-      />
+      {onSetModerator && (
+        <CommunityModeratorModal
+          isOpen={isModalOpen}
+          onClose={() => setIsModalOpen(false)}
+          initialUserId={selectedUserId}
+          initialPermissions={selectedPermissions}
+          onSave={onSetModerator}
+        />
+      )}
     </div>
   )
 }

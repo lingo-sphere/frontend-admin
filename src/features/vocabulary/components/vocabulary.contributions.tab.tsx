@@ -1,3 +1,4 @@
+// Tab duyệt các từ vựng do người dùng đóng góp vào kho từ điển chung.
 import { Check, Pencil, Search, Trash2, Volume2 } from 'lucide-react'
 import type { LexicalItem } from '@/features/vocabulary/schemas/vocabulary.schema'
 
@@ -8,9 +9,9 @@ interface VocabularyContributionsTabProps {
   searchValue: string
   onSearchChange: (val: string) => void
   onViewDetail: (id: string) => void
-  onEdit: (id: string) => void
-  onApprove: (id: string, word: string) => void
-  onReject: (id: string, word: string) => void
+  onEdit?: (id: string) => void
+  onApprove?: (id: string, word: string) => void
+  onReject?: (id: string, word: string) => void
   isPendingAction?: boolean
 }
 
@@ -128,36 +129,42 @@ export function VocabularyContributionsTab({
                       </td>
                       <td className="px-4 py-3 text-right" onClick={(e) => e.stopPropagation()}>
                         <div className="inline-flex items-center gap-1.5">
-                          <button
-                            type="button"
-                            title="Chỉnh sửa dữ liệu từ vựng"
-                            disabled={isPendingAction}
-                            onClick={() => onEdit(id)}
-                            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
-                          >
-                            <Pencil className="w-3.5 h-3.5" />
-                            Sửa
-                          </button>
-                          <button
-                            type="button"
-                            title="Duyệt vào kho từ vựng chính thức"
-                            disabled={isPendingAction}
-                            onClick={() => onApprove(id, item.word)}
-                            className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 px-2.5 py-1.5 text-xs font-semibold text-white cursor-pointer disabled:opacity-50"
-                          >
-                            <Check className="w-3.5 h-3.5" />
-                            Duyệt
-                          </button>
-                          <button
-                            type="button"
-                            title="Từ chối đưa vào từ điển chung (chỉ giữ riêng trong sổ tay người tạo)"
-                            disabled={isPendingAction}
-                            onClick={() => onReject(id, item.word)}
-                            className="inline-flex items-center gap-1 rounded-lg bg-rose-600 hover:bg-rose-500 px-2.5 py-1.5 text-xs font-semibold text-white cursor-pointer disabled:opacity-50"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                            Từ chối
-                          </button>
+                          {onEdit && (
+                            <button
+                              type="button"
+                              title="Chỉnh sửa dữ liệu từ vựng"
+                              disabled={isPendingAction}
+                              onClick={() => onEdit(id)}
+                              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                            >
+                              <Pencil className="w-3.5 h-3.5" />
+                              Sửa
+                            </button>
+                          )}
+                          {onApprove && (
+                            <button
+                              type="button"
+                              title="Duyệt vào kho từ vựng chính thức"
+                              disabled={isPendingAction}
+                              onClick={() => onApprove(id, item.word)}
+                              className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 px-2.5 py-1.5 text-xs font-semibold text-white cursor-pointer disabled:opacity-50"
+                            >
+                              <Check className="w-3.5 h-3.5" />
+                              Duyệt
+                            </button>
+                          )}
+                          {onReject && (
+                            <button
+                              type="button"
+                              title="Từ chối đưa vào từ điển chung (chỉ giữ riêng trong sổ tay người tạo)"
+                              disabled={isPendingAction}
+                              onClick={() => onReject(id, item.word)}
+                              className="inline-flex items-center gap-1 rounded-lg bg-rose-600 hover:bg-rose-500 px-2.5 py-1.5 text-xs font-semibold text-white cursor-pointer disabled:opacity-50"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                              Từ chối
+                            </button>
+                          )}
                         </div>
                       </td>
                     </tr>

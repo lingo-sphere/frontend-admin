@@ -8,10 +8,10 @@ import { TableRowActions } from '@/components/table.row.actions'
 
 interface VocabularyTopicsTabProps {
   topics: Topic[]
-  onEditTopic: (topic: Topic) => void
-  onCreateTopic: () => void
-  onDeleteTopic: (topicId: string) => void
-  onViewDecksOfTopic: (topicId: string) => void
+  onEditTopic?: (topic: Topic) => void
+  onCreateTopic?: () => void
+  onDeleteTopic?: (topicId: string) => void
+  onViewDecksOfTopic?: (topicId: string) => void
 }
 
 export function VocabularyTopicsTab({
@@ -45,6 +45,7 @@ export function VocabularyTopicsTab({
   const handleDelete = useCallback(
     (e: React.MouseEvent, topic: Topic) => {
       e.stopPropagation()
+      if (!onDeleteTopic) return
       const id = topic.id || topic._id
       if (!id) return
       const topicName = topic.name_vi || topic.name_en || 'chủ đề này'
@@ -120,7 +121,7 @@ export function VocabularyTopicsTab({
         align: 'center',
         render: (topic) => {
           const topicId = topic.id || topic._id || ''
-          return (
+          return onViewDecksOfTopic ? (
             <button
               type="button"
               onClick={() => onViewDecksOfTopic(topicId)}
@@ -129,6 +130,11 @@ export function VocabularyTopicsTab({
               <Layers className="w-3.5 h-3.5" />
               <span>{topic.deck_count || 0} bộ thẻ</span>
             </button>
+          ) : (
+            <span className="px-2.5 py-1 rounded-md bg-violet-50 dark:bg-violet-950/40 text-violet-600 dark:text-violet-400 font-semibold text-xs inline-flex items-center gap-1">
+              <Layers className="w-3.5 h-3.5" />
+              <span>{topic.deck_count || 0} bộ thẻ</span>
+            </span>
           )
         },
       },
@@ -143,8 +149,8 @@ export function VocabularyTopicsTab({
           const topicName = topic.name_vi || topic.name_en || 'chủ đề này'
           return (
             <TableRowActions
-              onEdit={() => onEditTopic(topic)}
-              onDelete={() => onDeleteTopic(id)}
+              onEdit={onEditTopic ? () => onEditTopic(topic) : undefined}
+              onDelete={onDeleteTopic ? () => onDeleteTopic(id) : undefined}
               deleteTitle={`Xóa chủ đề "${topicName}"?`}
               deleteDescription="Các liên kết từ vựng sẽ không bị mất."
             />
@@ -176,13 +182,15 @@ export function VocabularyTopicsTab({
         setCurrentPage(1)
       }}
       extraActions={
-        <button
-          onClick={onCreateTopic}
-          className="flex items-center gap-1.5 h-9 px-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-bold text-white shadow-xs transition-all cursor-pointer shrink-0"
-        >
-          <Plus className="w-4 h-4" />
-          <span>Thêm Chủ Đề</span>
-        </button>
+        onCreateTopic ? (
+          <button
+            onClick={onCreateTopic}
+            className="flex items-center gap-1.5 h-9 px-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-bold text-white shadow-xs transition-all cursor-pointer shrink-0"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Thêm Chủ Đề</span>
+          </button>
+        ) : undefined
       }
       filterSlot={
         <div className="relative">
@@ -207,8 +215,8 @@ export function VocabularyTopicsTab({
         return (
           <div
             key={topicId}
-            onClick={() => onViewDecksOfTopic(topicId)}
-            className="group p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs hover:border-indigo-500/50 hover:shadow-md transition-all flex flex-col justify-between cursor-pointer min-h-[220px]"
+            onClick={onViewDecksOfTopic ? () => onViewDecksOfTopic(topicId) : undefined}
+            className={`group p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs hover:border-indigo-500/50 hover:shadow-md transition-all flex flex-col justify-between min-h-[220px] ${onViewDecksOfTopic ? 'cursor-pointer' : ''}`}
           >
             <div>
               <div className="flex items-center justify-between mb-3">
@@ -245,39 +253,50 @@ export function VocabularyTopicsTab({
                 <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-semibold text-[11px]">
                   {wordCount} từ
                 </span>
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation()
-                    onViewDecksOfTopic(topicId)
-                  }}
-                  className="px-2 py-0.5 rounded-md bg-violet-50 dark:bg-violet-950/40 text-violet-600 dark:text-violet-400 hover:bg-violet-100 font-semibold text-[11px] flex items-center gap-1 transition-colors"
-                >
-                  <Layers className="w-3 h-3" />
-                  <span>{deckCount} bộ thẻ</span>
-                </button>
+                {onViewDecksOfTopic ? (
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      onViewDecksOfTopic(topicId)
+                    }}
+                    className="px-2 py-0.5 rounded-md bg-violet-50 dark:bg-violet-950/40 text-violet-600 dark:text-violet-400 hover:bg-violet-100 font-semibold text-[11px] flex items-center gap-1 transition-colors"
+                  >
+                    <Layers className="w-3 h-3" />
+                    <span>{deckCount} bộ thẻ</span>
+                  </button>
+                ) : (
+                  <span className="px-2 py-0.5 rounded-md bg-violet-50 dark:bg-violet-950/40 text-violet-600 dark:text-violet-400 font-semibold text-[11px] flex items-center gap-1">
+                    <Layers className="w-3 h-3" />
+                    <span>{deckCount} bộ thẻ</span>
+                  </span>
+                )}
               </div>
 
               <div className="flex items-center gap-1">
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation()
-                    onEditTopic(topic)
-                  }}
-                  className="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
-                  title="Chỉnh sửa chủ đề"
-                >
-                  <Edit2 className="w-3.5 h-3.5" />
-                </button>
-                <button
-                  type="button"
-                  onClick={(e) => handleDelete(e, topic)}
-                  className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
-                  title="Xóa chủ đề"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                </button>
+                {onEditTopic && (
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      onEditTopic(topic)
+                    }}
+                    className="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                    title="Chỉnh sửa chủ đề"
+                  >
+                    <Edit2 className="w-3.5 h-3.5" />
+                  </button>
+                )}
+                {onDeleteTopic && (
+                  <button
+                    type="button"
+                    onClick={(e) => handleDelete(e, topic)}
+                    className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
+                    title="Xóa chủ đề"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                )}
               </div>
             </div>
           </div>

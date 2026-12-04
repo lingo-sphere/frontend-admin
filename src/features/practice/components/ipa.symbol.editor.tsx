@@ -13,12 +13,15 @@ import { ipaAdminKeys, useIpaMutations } from '@/features/practice/hooks/use.ipa
 import { ipaAudioFields, ipaLevels, type SaveIpaSymbol } from '@/features/practice/types/ipa-admin.types'
 import { ipaError, mediaKeyRule, symbolPayload } from '@/features/practice/helpers/ipa-admin.helper'
 import { IpaAudioField } from '@/features/practice/components/ipa.audio.field'
+import { usePermission } from '@/features/rbac/hooks/use.permission'
 
 export function IpaSymbolEditor({ id, readOnly, onClose }: { id: string; readOnly: boolean; onClose: () => void }) {
   const p = usePracticeText()
+  const { can } = usePermission()
+  const canEdit = can('PUT', '/vocabulary/admin/ipa-symbols/:id')
   const [form] = Form.useForm<SaveIpaSymbol>()
   const [modal, contextHolder] = Modal.useModal()
-  const [editing, setEditing] = useState(!readOnly)
+  const [editing, setEditing] = useState(!readOnly && canEdit)
   const [dirty, setDirty] = useState(false)
   const [busy, setBusy] = useState(0)
   const [saving, setSaving] = useState(false)
@@ -49,7 +52,7 @@ export function IpaSymbolEditor({ id, readOnly, onClose }: { id: string; readOnl
     const keys = ipaAudioFields.map(field => values[field]).filter((key): key is string => Boolean(key))
     try { await confirm(keys) } catch { setUnconfirmed(keys) } finally { setSaving(false) }
   }
-  return <Drawer open title={p("{{p0}} ký hiệu /{{p1}}/", { p0: editing ? p("Chỉnh sửa") : p("Chi tiết"), p1: data?.symbol || '…' })} width="min(760px, calc(100vw - 16px))" onClose={close} maskClosable={false} footer={<Space><Button onClick={close} disabled={busy > 0 || saving}>{p("Đóng")}</Button>{!editing ? <Button type="primary" onClick={() => setEditing(true)}>{p("Chỉnh sửa")}</Button> : <Button type="primary" loading={saving} disabled={busy > 0 || !data || Boolean(unconfirmed)} onClick={() => form.submit()}>{p("Lưu thay đổi")}</Button>}</Space>}>
+  return <Drawer open title={p("{{p0}} ký hiệu /{{p1}}/", { p0: editing ? p("Chỉnh sửa") : p("Chi tiết"), p1: data?.symbol || '…' })} width="min(760px, calc(100vw - 16px))" onClose={close} maskClosable={false} footer={<Space><Button onClick={close} disabled={busy > 0 || saving}>{p("Đóng")}</Button>{!editing ? (canEdit ? <Button type="primary" onClick={() => setEditing(true)}>{p("Chỉnh sửa")}</Button> : null) : <Button type="primary" loading={saving} disabled={busy > 0 || !data || Boolean(unconfirmed)} onClick={() => form.submit()}>{p("Lưu thay đổi")}</Button>}</Space>}>
     {contextHolder}
     {isPending ? <Spin /> : loadError ? <Alert type="error" title={loadError.message} action={<Button onClick={() => refetch()}>{p("Thử lại")}</Button>} /> : <>
       <Alert type="info" showIcon title={p("Ký hiệu /{{p0}}/ cố định, không thể thay đổi hoặc xóa.", { p0: data?.symbol })} style={{ marginBottom: 16 }} />

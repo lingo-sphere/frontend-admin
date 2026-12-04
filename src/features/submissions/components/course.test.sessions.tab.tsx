@@ -1,7 +1,4 @@
-import { useAuthStore } from '@/features/auth/store/auth.store'
-import { GradingClaimBadge } from './grading.claim.badge'
 // Component hiển thị danh sách các phiên kiểm tra khóa học và thống kê tổng quan.
-
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import dayjs, { type Dayjs } from 'dayjs'
@@ -12,6 +9,9 @@ import { DataTable, type DataTableColumn } from '@/components/data.table'
 import { TableTextCell } from '@/components/table.text.cell'
 import { CustomSelect } from '@/components/custom.select'
 import { StatCard } from '@/components/stat.card'
+import { useAuthStore } from '@/features/auth/store/auth.store'
+import { usePermission } from '@/features/rbac/hooks/use.permission'
+import { GradingClaimBadge } from '@/features/submissions/components/grading.claim.badge'
 import { type CourseSimple } from '@/features/courses/hooks/use.course.learners.data'
 import { progressService, type CourseTestSession } from '@/features/progress/services/progress.service'
 import { userService } from '@/features/users/services/user.service'
@@ -54,6 +54,14 @@ export function CourseTestSessionsTab({
   const navigate = useNavigate()
   const client = useQueryClient()
   const reviewer = useAuthStore(s => s.user?.user_id || s.profile?.user_id)
+  const { can } = usePermission()
+  const canViewUserProfile = can('GET', '/users/admin/users') || can('GET', '/users/profile/:userId')
+  const canViewSessionDetail =
+    can('GET', '/progress/teacher/courses/:courseId/test-sessions/:sessionId') ||
+    can('POST', '/progress/teacher/independent/courses/:courseId/sessions/:id/:action')
+  const canGradeSession =
+    can('POST', '/progress/teacher/independent/courses/:courseId/sessions/:id/:action') ||
+    can('POST', '/progress/teacher/courses/:courseId/test-sessions/:sessionId/review')
   const [type, setType] = useState('ALL')
   const [status, setStatus] = useState('ALL')
   const [search, setSearch] = useState('')
@@ -78,7 +86,7 @@ export function CourseTestSessionsTab({
         })
       )
       const sessions = results.flat()
-      const userIds = [...new Set(sessions.map((s) => s.user_id))]
+      const userIds = canViewUserProfile ? [...new Set(sessions.map((s) => s.user_id))] : []
       const profiles = new Map(
         await Promise.all(
           userIds.map(async (id) => {
@@ -294,17 +302,23 @@ export function CourseTestSessionsTab({
       title: 'Thao tác',
       width: 120,
       align: 'center',
-      render: (row) => (
-        <Button
-          size="small"
-          type="primary"
-          ghost
-          onClick={() => navigate(`/submissions/courses/${row.course_id}/sessions/${row._id}${row.read_only ? '?viewOnly=1' : ''}`)}
-          className="rounded-lg text-xs font-semibold"
-        >
-          Xem bài làm
-        </Button>
-      ),
+      render: (row) => {
+        if (!canViewSessionDetail) {
+          return <span className="text-xs text-slate-400">—</span>
+        }
+        const isReadOnly = Boolean(row.read_only) || !canGradeSession
+        return (
+          <Button
+            size="small"
+            type="primary"
+            ghost
+            onClick={() => navigate(`/submissions/courses/${row.course_id}/sessions/${row._id}${isReadOnly ? '?viewOnly=1' : ''}`)}
+            className="rounded-lg text-xs font-semibold"
+          >
+            Xem bài làm
+          </Button>
+        )
+      },
     },
   ]
 

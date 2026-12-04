@@ -1,9 +1,3 @@
-import { TeacherReviewDecisionSelect } from '@/features/submissions/components/teacher.review.decision'
-import { SubmissionReviewSummary } from '@/features/submissions/components/submission.review.summary'
-import { GradingComparison } from '@/features/submissions/components/grading.comparison'
-import { teacherDraftFromAi } from '@/features/submissions/helpers/teacher.ai.draft'
-import { composeTeacherFeedback } from '@/features/submissions/helpers/teacher.quick.feedback'
-import { useAuthStore } from '@/features/auth/store/auth.store'
 // Trang chi tiết xem bài làm và xử lý chấm điểm, phúc khảo bài luyện tập hỗ trợ đa ngôn ngữ.
 import { useState, useEffect } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
@@ -23,6 +17,8 @@ import {
 import { useTranslation } from 'react-i18next'
 import { api } from '@/services/api.client'
 import { toast } from '@/store/toast.store'
+import { useAuthStore } from '@/features/auth/store/auth.store'
+import { usePermission } from '@/features/rbac/hooks/use.permission'
 import { resolveMediaUrl, IMAGE_FALLBACK_PLACEHOLDER } from '@/features/media/utils/media.utils'
 import {
   practiceReviewService,
@@ -40,6 +36,12 @@ import { useTeacherGrade } from '@/features/submissions/hooks/use.teacher.grade'
 import { TeacherRubricEditor } from '@/features/submissions/components/teacher.rubric.editor'
 import { SeekableAudioPlayer } from '@/features/submissions/components/seekable.audio.player'
 import { GradingWorkspace } from '@/features/submissions/components/grading.workspace'
+import { WritingReassessmentCard } from '@/features/submissions/components/writing.reassessment.card'
+import { TeacherReviewDecisionSelect } from '@/features/submissions/components/teacher.review.decision'
+import { SubmissionReviewSummary } from '@/features/submissions/components/submission.review.summary'
+import { GradingComparison } from '@/features/submissions/components/grading.comparison'
+import { teacherDraftFromAi } from '@/features/submissions/helpers/teacher.ai.draft'
+import { composeTeacherFeedback } from '@/features/submissions/helpers/teacher.quick.feedback'
 
 function PracticeMediaRenderer({
   value,
@@ -125,18 +127,25 @@ export function PracticeSubmissionReviewPage({
 }: PracticeSubmissionReviewPageProps) {
   const navigate = useNavigate()
   const [params] = useSearchParams()
-  const viewOnly = params.get('viewOnly') === '1'
+  const { can } = usePermission()
+  const canIndependentGrade = can('POST', '/practice/admin/submissions/:skill/:id/independent/:action')
+  const canReview = can('POST', '/practice/admin/submissions/:skill/:id/review')
+  const viewOnly = params.get('viewOnly') === '1' || (!canIndependentGrade && !canReview)
+  if (!canIndependentGrade) {
+    return <PracticeAiReviewPage skill={skill} id={id} comparisonOnly={viewOnly || !canReview} />
+  }
   return <GradingWorkspace key={`${skill}:${id}:${viewOnly}`} viewOnly={viewOnly} endpoint={`/practice/admin/submissions/${skill}/${id}/independent`}
     title={`Chấm bài luyện tập ${skill === 'SPEAKING' ? 'Speaking' : 'Writing'}`}
     back={<button type="button" className="min-h-10 text-sm text-slate-600" onClick={() => navigate(`/submissions/practice/${skill.toLowerCase()}`)}>← Quay lại danh sách</button>}>
-    <PracticeAiReviewPage skill={skill} id={id} />
+    <PracticeAiReviewPage skill={skill} id={id} comparisonOnly />
   </GradingWorkspace>
 }
 
 function PracticeAiReviewPage({
   skill,
   id,
-}: PracticeSubmissionReviewPageProps) {
+  comparisonOnly = true,
+}: PracticeSubmissionReviewPageProps & { comparisonOnly?: boolean }) {
   const navigate = useNavigate()
   const client = useQueryClient()
   const { i18n } = useTranslation()
@@ -202,7 +211,7 @@ function PracticeAiReviewPage({
 
       {item && (
         <PracticeReviewContent
-          comparisonOnly
+          comparisonOnly={comparisonOnly}
           key={`${item.record_type || 'ATTEMPT'}:${item.id}`}
           item={item}
           skill={skill}
@@ -232,8 +241,11 @@ function PracticeReviewContent({
 
   const authUser = useAuthStore(state => state.user)
   const authProfile = useAuthStore(state => state.profile)
+  const { can } = usePermission()
+  const canClaimPerm = can('POST', '/practice/admin/submissions/:skill/:id/claim')
+  const canReviewPerm = can('POST', '/practice/admin/submissions/:skill/:id/review')
   const actor = { user_id: authUser?.user_id || authProfile?.user_id, role: authUser?.role || authProfile?.role }
-  const ownsClaim = !comparisonOnly && item.review?.status === 'CLAIMED' && item.review.claimed_by === actor?.user_id
+  const ownsClaim = !comparisonOnly && canReviewPerm && item.review?.status === 'CLAIMED' && item.review.claimed_by === actor?.user_id
   const claim = useMutation({ mutationFn: (release: boolean) => practiceReviewService.claim(item.skill, item.id, release, item.revision),
     onSuccess: onDecisionSuccess, onError: (error: Error) => toast.error(error.message) })
   const manual = item.record_type === 'GRADING_REQUEST'
@@ -242,7 +254,7 @@ function PracticeReviewContent({
     item.task_snapshot?.grading_version === 'writing-v4' ||
     item.grading_version === 'speaking-v4' || item.grading_version === 'writing-v4'
 
-  const canClaim = !comparisonOnly && (item.can_claim ?? (item.review?.status === 'REQUESTED' ||
+  const canClaim = !comparisonOnly && canClaimPerm && (item.can_claim ?? (item.review?.status === 'REQUESTED' ||
     (!manual && !item.review?.status && item.status === 'COMPLETED' &&
       ['ADMIN', 'INSTRUCTOR'].includes(actor.role || ''))))
   const [decision, setDecision] = useState<'KEEP' | 'ADJUST'>(item.teacher_rubric ? 'ADJUST' : manual ? 'ADJUST' : 'KEEP')
@@ -303,7 +315,7 @@ function PracticeReviewContent({
         reason={item.review?.reason}
         actions={<>
           {canClaim && <Button type="primary" loading={claim.isPending} onClick={() => claim.mutate(false)}>Nhận chấm</Button>}
-          {item.review?.status === 'CLAIMED' && (ownsClaim || actor?.role === 'ADMIN') && <Button loading={claim.isPending} onClick={() => claim.mutate(true)}>Trả về hàng đợi</Button>}
+          {canClaimPerm && item.review?.status === 'CLAIMED' && (ownsClaim || actor?.role === 'ADMIN') && <Button loading={claim.isPending} onClick={() => claim.mutate(true)}>Trả về hàng đợi</Button>}
         </>}
       />
       <GradingComparison aiScore={item.ai_score} teacherScore={teacherGrade?.overall ?? (item.review?.status === 'RESOLVED' || decision === 'KEEP' ? item.overall_score : null)} />
@@ -628,7 +640,9 @@ function PracticeReviewContent({
                 <span>{isVi ? 'Lịch sử đánh giá' : 'Evaluation History'} ({item.review_history.length})</span>
               </div>
               <div className="space-y-2.5">
-                {item.review_history.map((entry) => (
+                {item.review_history.map((entry) => entry.grading_method === 'AI_INDEPENDENT_REASSESSMENT' && entry.independent_assessment ? (
+                  <WritingReassessmentCard key={entry.reassessment_id} assessment={entry.independent_assessment} official={item.official_score_approval?.reassessment_id === entry.reassessment_id} />
+                ) : (
                   <div
                     key={entry.revision}
                     className="p-3 rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/40 text-xs space-y-1"
@@ -657,7 +671,6 @@ function PracticeReviewContent({
         </div>
       </div>
 
-      {/* Khung Quyết định của giáo viên: 1 frame rộng toàn chiều ngang nối tiếp xuống dưới */}
       {!comparisonOnly && <div className="rounded-2xl border border-indigo-200 dark:border-indigo-900 bg-white dark:bg-slate-900 p-6 space-y-5 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800/80 pb-4">
           <div className="flex items-center gap-2 text-indigo-700 dark:text-indigo-400 font-bold text-base">

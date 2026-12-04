@@ -20,13 +20,28 @@ interface VocabularyWordsResponse {
   next_cursor: string | null
 }
 
+interface PaginatedVocabularyResult {
+  items?: ApiLexicalItem[]
+  data?: ApiLexicalItem[]
+  total?: number
+  page?: number
+  limit?: number
+  total_pages?: number
+  next_cursor?: string | null
+}
+
+interface PaginatedTopicsResult {
+  items?: ApiTopic[]
+  data?: ApiTopic[]
+}
+
 export function useVocabularyWordsQuery(params?: SearchVocabParams & { page?: number; limit?: number; cursor?: string }) {
   return useQuery<VocabularyWordsResponse>({
     queryKey: vocabAdminKeys.words(params as Record<string, unknown>),
     queryFn: async () => {
       const res = await vocabularyService.listVocabulary(params)
 
-      let items: any[] = []
+      let items: ApiLexicalItem[] = []
       let total = 0
       let page = 1
       let limit = params?.limit || 10
@@ -37,20 +52,21 @@ export function useVocabularyWordsQuery(params?: SearchVocabParams & { page?: nu
         items = res
         total = res.length
       } else if (res && typeof res === 'object') {
-        if ('items' in res && Array.isArray((res as any).items)) {
-          items = (res as any).items
-          total = (res as any).total || items.length
-          page = (res as any).page || 1
-          limit = (res as any).limit || params?.limit || 10
-          totalPages = (res as any).total_pages || 1
-          nextCursor = (res as any).next_cursor || null
-        } else if ('data' in res && Array.isArray((res as any).data)) {
-          items = (res as any).data
-          total = (res as any).total || items.length
-          page = (res as any).page || 1
-          limit = (res as any).limit || params?.limit || 10
-          totalPages = (res as any).total_pages || 1
-          nextCursor = (res as any).next_cursor || null
+        const paginated = res as PaginatedVocabularyResult
+        if (Array.isArray(paginated.items)) {
+          items = paginated.items
+          total = paginated.total || items.length
+          page = paginated.page || 1
+          limit = paginated.limit || params?.limit || 10
+          totalPages = paginated.total_pages || 1
+          nextCursor = paginated.next_cursor || null
+        } else if (Array.isArray(paginated.data)) {
+          items = paginated.data
+          total = paginated.total || items.length
+          page = paginated.page || 1
+          limit = paginated.limit || params?.limit || 10
+          totalPages = paginated.total_pages || 1
+          nextCursor = paginated.next_cursor || null
         }
       }
 
@@ -99,14 +115,15 @@ export function useVocabularyTopicsQuery(options?: { enabled?: boolean }) {
     queryKey: vocabAdminKeys.topics(),
     queryFn: async () => {
       const res = await vocabularyService.getAllTopics()
-      let items: any[] = []
+      let items: ApiTopic[] = []
       if (Array.isArray(res)) {
         items = res
       } else if (res && typeof res === 'object') {
-        if ('items' in res && Array.isArray((res as any).items)) {
-          items = (res as any).items
-        } else if ('data' in res && Array.isArray((res as any).data)) {
-          items = (res as any).data
+        const paginated = res as PaginatedTopicsResult
+        if (Array.isArray(paginated.items)) {
+          items = paginated.items
+        } else if (Array.isArray(paginated.data)) {
+          items = paginated.data
         }
       }
       return (items || []).map((t: ApiTopic) => ({
@@ -394,10 +411,14 @@ export function useCreatePublicDeckMutation() {
   })
 }
 
-export function useVocabularyContributionsQuery(params?: { q?: string; page?: number; limit?: number }) {
+export function useVocabularyContributionsQuery(
+  params?: { q?: string; page?: number; limit?: number },
+  options?: { enabled?: boolean }
+) {
   return useQuery({
     queryKey: vocabAdminKeys.contributions(params as Record<string, unknown>),
     queryFn: () => vocabularyService.listContributions(params),
+    enabled: options?.enabled !== false,
     placeholderData: keepPreviousData,
     staleTime: 30 * 1000,
     refetchOnWindowFocus: false,

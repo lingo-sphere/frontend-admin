@@ -14,12 +14,15 @@ import { ipaAdminService } from '@/features/practice/services/ipa-admin.service'
 import { ipaLevels, ipaTypeLabels, ipaTypes, type IpaExerciseRecord, type IpaExerciseType, type SaveIpaExercise } from '@/features/practice/types/ipa-admin.types'
 import { exercisePayload, ipaError, mediaKeyRule } from '@/features/practice/helpers/ipa-admin.helper'
 import { IpaAudioField } from '@/features/practice/components/ipa.audio.field'
+import { usePermission } from '@/features/rbac/hooks/use.permission'
 
 export function IpaExerciseEditor({ id, type, readOnly, trash, onClose }: { id: string | null; type: IpaExerciseType; readOnly: boolean; trash: boolean; onClose: () => void }) {
   const p = usePracticeText()
+  const { can } = usePermission()
+  const canWrite = id ? can('PUT', '/practice/admin/ipa-exercises/:id') : can('POST', '/practice/admin/ipa-exercises')
   const [form] = Form.useForm<SaveIpaExercise>()
   const [modal, contextHolder] = Modal.useModal()
-  const [editing, setEditing] = useState(!readOnly)
+  const [editing, setEditing] = useState(!readOnly && canWrite)
   const [dirty, setDirty] = useState(false)
   const [busy, setBusy] = useState(0)
   const [saving, setSaving] = useState(false)
@@ -61,7 +64,7 @@ export function IpaExerciseEditor({ id, type, readOnly, trash, onClose }: { id: 
   const choices: string[] = selectedType === 'MINIMAL_PAIR_LISTEN' ? [pair?.word_a, pair?.word_b].filter((value): value is string => typeof value === 'string' && Boolean(value)) : options
   return <Drawer open width="min(850px, calc(100vw - 16px))" maskClosable={false} title={id ? p("{{p0}} bài tập IPA", { p0: editing ? p("Sửa") : p("Chi tiết") }) : p("Thêm bài tập IPA")} onClose={close} footer={<Space wrap>
     <Button onClick={close} disabled={busy > 0 || saving}>{p("Đóng")}</Button>
-    {!editing && !trash && <Button type="primary" onClick={() => setEditing(true)}>{p("Chỉnh sửa")}</Button>}
+    {!editing && !trash && canWrite && <Button type="primary" onClick={() => setEditing(true)}>{p("Chỉnh sửa")}</Button>}
     {editing && <><Button disabled={busy > 0 || saving || Boolean(unconfirmed)} onClick={() => { void save('DRAFT') }}>{p("Lưu nháp")}</Button><Button loading={saving} disabled={busy > 0 || Boolean(unconfirmed)} onClick={() => { void save() }}>{p("Lưu thay đổi")}</Button><Button type="primary" disabled={busy > 0 || saving || Boolean(unconfirmed)} onClick={() => { void save('PUBLISHED') }}>{p("Lưu & xuất bản")}</Button></>}
   </Space>}>
     {contextHolder}

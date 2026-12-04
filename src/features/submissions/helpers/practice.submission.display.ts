@@ -15,6 +15,7 @@ export function practiceDateLabel(date?: string | null) {
 }
 
 export function practiceHistoryScoreLabel(entry: NonNullable<PracticeSubmission['review_history']>[number], item: PracticeSubmission) {
+  if (entry.grading_method === 'ADMIN_APPROVED_AI') return `Điểm chính thức: ${entry.raw_score ?? entry.score}/${entry.max_score ?? 100} · AI được chủ hệ thống yêu cầu chốt`
   const toeic = (entry.grading_standard || item.grading_standard) === 'TOEIC'
   const max = entry.max_score ?? (toeic ? item.max_score : 100)
   const before = toeic ? entry.previous_raw_score : entry.previous_score

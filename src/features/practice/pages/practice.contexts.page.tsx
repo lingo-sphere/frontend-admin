@@ -27,6 +27,7 @@ import { DataTable, type DataTableColumn } from '@/components/data.table'
 import { TableRowActions } from '@/components/table.row.actions'
 import { TableStatusSwitch } from '@/components/table.status.switch'
 import { usePracticeContextsAdmin } from '@/features/practice/hooks/use.practice.contexts'
+import { usePermission } from '@/features/rbac/hooks/use.permission'
 import type {
   CreatePracticeContextPayload,
   PracticeContext,
@@ -61,6 +62,10 @@ interface ContextFormValues {
 export function PracticeContextsPage() {
   const { t, i18n } = useTranslation()
   const isVi = i18n.language === 'vi'
+  const { can } = usePermission()
+  const canCreate = can('POST', '/practice/contexts')
+  const canUpdate = can('PUT', '/practice/contexts/:id')
+  const canDelete = can('DELETE', '/practice/contexts/:id')
   const domainOptions = useMemo(() => getDomainOptions(isVi), [isVi])
 
   const [searchTerm, setSearchTerm] = useState('')
@@ -525,11 +530,13 @@ export function PracticeContextsPage() {
         <TableStatusSwitch
           checked={record.status === 'ACTIVE'}
           loading={togglingId === record._id}
-          disabled={Boolean(togglingId)}
+          disabled={Boolean(togglingId) || !canUpdate}
           checkedChildren={isVi ? 'Bật' : 'ON'}
           unCheckedChildren={isVi ? 'Ẩn' : 'OFF'}
           ariaLabel={isVi ? `Trạng thái ngữ cảnh ${record.name_vi || record.name_en}` : `Status for context ${record.name_en || record.name_vi}`}
-          onChange={(checked) => handleToggleStatus(record, checked)}
+          onChange={(checked) => {
+            if (canUpdate) void handleToggleStatus(record, checked)
+          }}
         />
       ),
     },
@@ -539,12 +546,12 @@ export function PracticeContextsPage() {
       width: 150,
       align: 'center',
       render: (record: PracticeContext) => {
-        const canAddChild = record.level < 2
+        const canAddChild = canCreate && record.level < 2
 
         return (
           <TableRowActions
-            onEdit={() => handleOpenEditModal(record)}
-            onDelete={() => handleDeleteContext(record._id)}
+            onEdit={canUpdate ? () => handleOpenEditModal(record) : undefined}
+            onDelete={canDelete ? () => handleDeleteContext(record._id) : undefined}
             deleteTitle={t('practice.contexts.deleteTitle')}
             deleteDescription={t('practice.contexts.deleteDesc')}
             extraActions={
@@ -601,16 +608,18 @@ export function PracticeContextsPage() {
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
-          <Button
-            type="primary"
-            icon={<Plus size={16} />}
-            className="bg-indigo-600 hover:bg-indigo-700"
-            onClick={() => handleOpenCreateModal()}
-          >
-            {t('practice.contexts.addRoot')}
-          </Button>
-        </div>
+        {canCreate && (
+          <div className="flex items-center gap-2">
+            <Button
+              type="primary"
+              icon={<Plus size={16} />}
+              className="bg-indigo-600 hover:bg-indigo-700"
+              onClick={() => handleOpenCreateModal()}
+            >
+              {t('practice.contexts.addRoot')}
+            </Button>
+          </div>
+        )}
       </div>
 
       <DataTable<PracticeContext>

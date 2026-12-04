@@ -29,6 +29,7 @@ import { examService, type AdminAttemptQuestion } from '@/features/exams/service
 import { resolveMediaUrl } from '@/lib/media.utils'
 import { CustomAudioPlayer } from '@/components/custom.audio.player'
 import { toast } from '@/store/toast.store'
+import { usePermission } from '@/features/rbac/hooks/use.permission'
 
 interface PlacementAttemptDetailModalProps {
   attemptId: string | null
@@ -42,6 +43,8 @@ export function PlacementAttemptDetailModal({
   onClose,
 }: PlacementAttemptDetailModalProps) {
   const queryClient = useQueryClient()
+  const { can } = usePermission()
+  const canOverrideScore = can('PUT', '/exams/admin/attempts/:attemptId/score')
   const [filterStatus, setFilterStatus] = useState<'ALL' | 'CORRECT' | 'INCORRECT' | 'SKIPPED'>('ALL')
   const [filterPart, setFilterPart] = useState<number | 'ALL'>('ALL')
   const [searchQuestion, setSearchQuestion] = useState<string>('')
@@ -318,19 +321,21 @@ export function PlacementAttemptDetailModal({
                       <div className={`px-3 py-1 rounded-xl text-xs font-bold border ${getScoreBand(attempt.total_scaled_score).color}`}>
                         {getScoreBand(attempt.total_scaled_score).text}
                       </div>
-                      <button
-                        type="button"
-                        onClick={handleOpenEditScore}
-                        className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-xs cursor-pointer transition-colors"
-                        title="Chỉnh sửa điểm bài thi và gửi email thông báo học viên"
-                      >
-                        <Edit3 className="w-3.5 h-3.5" />
-                        <span>Chỉnh Sửa Điểm</span>
-                      </button>
+                      {canOverrideScore && (
+                        <button
+                          type="button"
+                          onClick={handleOpenEditScore}
+                          className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-xs cursor-pointer transition-colors"
+                          title="Chỉnh sửa điểm bài thi và gửi email thông báo học viên"
+                        >
+                          <Edit3 className="w-3.5 h-3.5" />
+                          <span>Chỉnh Sửa Điểm</span>
+                        </button>
+                      )}
                     </div>
                   </div>
 
-                  {isEditingScore ? (
+                  {isEditingScore && canOverrideScore ? (
                     <div className="mt-4 p-4 rounded-2xl bg-white/95 dark:bg-slate-900/95 border border-blue-500/30 space-y-4 shadow-sm animate-in fade-in duration-200">
                       <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-2.5">
                         <div className="flex items-center gap-2 text-xs font-bold text-blue-700 dark:text-blue-300">

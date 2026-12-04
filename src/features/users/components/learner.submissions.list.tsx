@@ -6,7 +6,7 @@ import type { SkillSubmissionItem } from '@/features/progress/services/progress.
 
 interface LearnerSubmissionsListProps {
   submissions: SkillSubmissionItem[]
-  onOpenReview: (sub: SkillSubmissionItem) => void
+  onOpenReview?: (sub: SkillSubmissionItem) => void
 }
 
 export function LearnerSubmissionsList({
@@ -60,14 +60,16 @@ export function LearnerSubmissionsList({
                     </div>
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={() => onOpenReview(sub)}
-                    className="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs transition-colors cursor-pointer flex items-center gap-1.5"
-                  >
-                    <Edit3 className="w-3.5 h-3.5" />
-                    <span>{isReviewed ? 'Sửa điểm' : 'Chấm điểm'}</span>
-                  </button>
+                  {onOpenReview && (
+                    <button
+                      type="button"
+                      onClick={() => onOpenReview(sub)}
+                      className="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs transition-colors cursor-pointer flex items-center gap-1.5"
+                    >
+                      <Edit3 className="w-3.5 h-3.5" />
+                      <span>{isReviewed ? 'Sửa điểm' : 'Chấm điểm'}</span>
+                    </button>
+                  )}
                 </div>
 
                 {isSpeaking && sub.audio_url && (

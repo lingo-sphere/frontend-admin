@@ -1,0 +1,48 @@
+// Hiển thị nhận xét AI chấm lại độc lập, không thay đổi phiếu chấm của giáo viên.
+import { Sparkles } from 'lucide-react'
+import { practiceDateLabel } from '@/features/submissions/helpers/practice.submission.display'
+import type { IndependentWritingAssessment, WritingCriterionKey } from '@/features/submissions/types/writing.reassessment'
+import { WritingTaskAssessmentSummary } from '@/features/submissions/components/writing.task.assessment'
+
+const criteria: Array<{ key: WritingCriterionKey; label: string }> = [
+  { key: 'task_achievement', label: 'Đáp ứng đề' },
+  { key: 'grammatical_accuracy', label: 'Ngữ pháp' },
+  { key: 'lexical_resource', label: 'Từ vựng' },
+  { key: 'coherence', label: 'Mạch lạc' },
+  { key: 'naturalness', label: 'Tự nhiên' },
+  { key: 'register', label: 'Văn phong' },
+]
+
+export function WritingReassessmentCard({ assessment, official = false }: { assessment: IndependentWritingAssessment; official?: boolean }) {
+  return (
+    <section className="space-y-4 rounded-xl border border-indigo-200 bg-indigo-50/40 p-4 text-sm dark:border-indigo-800 dark:bg-indigo-950/20">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="flex items-center gap-2 font-semibold"><Sparkles size={17} />AI chấm lại độc lập</h3>
+        <strong className="text-lg text-indigo-700 dark:text-indigo-300">{assessment.raw_score}/{assessment.max_score}</strong>
+      </div>
+      <p className={`text-xs ${official ? 'text-emerald-700 dark:text-emerald-300' : 'text-amber-700 dark:text-amber-300'}`}>{official ? 'Đã chốt thành điểm chính thức theo yêu cầu chủ hệ thống' : 'Kết quả AI tham khảo · Chờ giáo viên xem xét · Giữ nguyên điểm đã chốt'}</p>
+      <p className="whitespace-pre-wrap">{assessment.summary}</p>
+      <div className="grid gap-2 sm:grid-cols-2">
+        {criteria.map(({ key, label }) => <div key={key} className="rounded-lg bg-white p-3 dark:bg-slate-900">
+          <p className="flex justify-between gap-2 font-medium"><span>{label}</span><span>{assessment.criteria_scores[key]}/100</span></p>
+          <p className="mt-1 text-xs text-slate-500">{assessment.rubric_snapshot.weights[key] > 0 ? `Trọng số ${assessment.rubric_snapshot.weights[key]}%` : 'Chẩn đoán riêng, không cộng vào tổng'}</p>
+          <p className="mt-2 text-xs leading-5">{assessment.criteria_feedback[key].comment}</p>
+        </div>)}
+      </div>
+      <WritingTaskAssessmentSummary evaluation={{ task_assessment: assessment.task_assessment, score_policy: assessment.score_policy }} title="Đối chiếu đề gốc" />
+      <details className="space-y-3">
+        <summary className="cursor-pointer font-medium">Điểm tốt, lỗi cụ thể và cách cải thiện</summary>
+        <ul className="list-disc space-y-1 pl-5">{assessment.strengths.map(text => <li key={text}>{text}</li>)}</ul>
+        {assessment.corrections.length === 0 && <p>Không phát hiện lỗi bắt buộc sửa.</p>}
+        {assessment.corrections.map((error, index) => <div key={`${index}:${error.original}`} className="space-y-1 rounded-lg border border-slate-200 p-3 dark:border-slate-700">
+          <p className="whitespace-pre-wrap break-words"><span className="font-medium">Bài gốc: </span>{error.original}</p>
+          <p className="whitespace-pre-wrap break-words"><span className="font-medium">Gợi ý: </span>{error.corrected}</p>
+          <p className="text-xs leading-5">{error.category}: {error.explanation}</p>
+        </div>)}
+        <p>{assessment.mechanics_feedback}</p>
+        <ul className="list-disc space-y-1 pl-5">{assessment.actionable_tips.map(text => <li key={text}>{text}</li>)}</ul>
+      </details>
+      <p className="break-all text-xs text-slate-500">{practiceDateLabel(assessment.assessed_at)} · {assessment.assessment_version} · {assessment.rubric_snapshot.rubric_policy}</p>
+    </section>
+  )
+}

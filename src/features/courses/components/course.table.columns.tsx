@@ -53,9 +53,11 @@ export function getCourseColumns({
           </div>
           <div className="min-w-0 flex-1 max-w-[205px]">
             <p
-              className="font-bold text-xs text-slate-900 dark:text-slate-100 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors cursor-pointer truncate"
+              className={`font-bold text-xs text-slate-900 dark:text-slate-100 truncate ${
+                canEdit ? 'hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors cursor-pointer' : ''
+              }`}
               title={course.title}
-              onClick={() => onEdit(course.id)}
+              onClick={canEdit ? () => onEdit(course.id) : undefined}
             >
               {course.title}
             </p>
@@ -186,15 +188,22 @@ export function getCourseColumns({
       sortable: true,
       render: (course) => (
         <div className="whitespace-nowrap py-1">
-          <button
-            onClick={() => onViewStudentScores?.(course)}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-indigo-50 dark:bg-slate-800 dark:hover:bg-indigo-950/40 text-slate-700 hover:text-indigo-600 dark:text-slate-300 dark:hover:text-indigo-400 border border-slate-200 hover:border-indigo-300 dark:border-slate-700 dark:hover:border-indigo-700 font-bold text-xs transition-all cursor-pointer shadow-2xs group"
-            title={isVi ? 'Xem bảng điểm & tiến độ học viên của khóa này' : 'View student scores & progress'}
-            type="button"
-          >
-            <Users className="w-3.5 h-3.5 text-slate-400 group-hover:text-indigo-500 transition-colors" />
-            <span>{formatNumber(course.enrollments || 0)} {isVi ? 'học viên' : 'learners'}</span>
-          </button>
+          {onViewStudentScores ? (
+            <button
+              onClick={() => onViewStudentScores(course)}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-indigo-50 dark:bg-slate-800 dark:hover:bg-indigo-950/40 text-slate-700 hover:text-indigo-600 dark:text-slate-300 dark:hover:text-indigo-400 border border-slate-200 hover:border-indigo-300 dark:border-slate-700 dark:hover:border-indigo-700 font-bold text-xs transition-all cursor-pointer shadow-2xs group"
+              title={isVi ? 'Xem bảng điểm & tiến độ học viên của khóa này' : 'View student scores & progress'}
+              type="button"
+            >
+              <Users className="w-3.5 h-3.5 text-slate-400 group-hover:text-indigo-500 transition-colors" />
+              <span>{formatNumber(course.enrollments || 0)} {isVi ? 'học viên' : 'learners'}</span>
+            </button>
+          ) : (
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 font-bold text-xs">
+              <Users className="w-3.5 h-3.5 text-slate-400" />
+              <span>{formatNumber(course.enrollments || 0)} {isVi ? 'học viên' : 'learners'}</span>
+            </span>
+          )}
         </div>
       ),
     },

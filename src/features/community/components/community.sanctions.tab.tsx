@@ -11,9 +11,9 @@ import { resolveMediaUrl } from '@/lib/media.utils'
 interface CommunitySanctionsTabProps {
   bannedMembers: AdminCommunityMember[]
   isLoading: boolean
-  onOpenSanctionModal: () => void
-  onUnbanMember: (userId: string) => Promise<void>
-  onUnmuteMember: (userId: string) => Promise<void>
+  onOpenSanctionModal?: () => void
+  onUnbanMember?: (userId: string) => Promise<void>
+  onUnmuteMember?: (userId: string) => Promise<void>
   onRefresh?: () => void | Promise<void>
 }
 
@@ -190,7 +190,7 @@ export function CommunitySanctionsTab({
         const muted = isMutedActive(member.muted_until)
         return (
           <Space size={4} onClick={(e: React.MouseEvent) => e.stopPropagation()}>
-            {member.is_banned && (
+            {member.is_banned && onUnbanMember && (
               <Popconfirm
                 title={t('community.unbanConfirmTitle')}
                 description={t('community.unbanConfirmMessage')}
@@ -209,7 +209,7 @@ export function CommunitySanctionsTab({
                 </Tooltip>
               </Popconfirm>
             )}
-            {muted && (
+            {muted && onUnmuteMember && (
               <Popconfirm
                 title={t('community.unmuteConfirmTitle')}
                 description={t('community.unmuteConfirmMessage')}
@@ -255,7 +255,7 @@ export function CommunitySanctionsTab({
     </form>
   )
 
-  const extraActions = (
+  const extraActions = onOpenSanctionModal ? (
     <button
       type="button"
       onClick={onOpenSanctionModal}
@@ -264,7 +264,7 @@ export function CommunitySanctionsTab({
       <UserX className="w-4 h-4" />
       <span>{t('community.disciplineLearner')}</span>
     </button>
-  )
+  ) : undefined
 
   return (
     <div className="space-y-6">

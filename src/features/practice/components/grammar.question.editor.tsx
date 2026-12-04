@@ -17,12 +17,15 @@ import { ipaLevels } from '@/features/practice/types/ipa-admin.types'
 import { newGrammarData, grammarLabels, grammarTypes, grammarCategories, grammarCategoryLabels, type GrammarQuestionPayload, type GrammarType } from '@/features/practice/types/grammar-admin.types'
 import { GrammarMediaField } from '@/features/practice/components/grammar.media.field'
 import { GrammarOrderingFields } from '@/features/practice/components/grammar.ordering.fields'
+import { usePermission } from '@/features/rbac/hooks/use.permission'
 
 export function GrammarQuestionEditor({ id, readOnly, trash, initialTopic, onClose }: { initialTopic?: string; id: string | null; readOnly: boolean; trash: boolean; onClose: () => void }) {
   const p = usePracticeText()
+  const { can } = usePermission()
+  const canWrite = id ? can('PUT', '/practice/admin/grammar/:kind/:id') : can('POST', '/practice/admin/grammar/:kind')
   const [form] = Form.useForm<GrammarQuestionPayload>()
   const [modal, holder] = Modal.useModal()
-  const [editing, setEditing] = useState(!readOnly)
+  const [editing, setEditing] = useState(!readOnly && canWrite)
   const [dirty, setDirty] = useState(false)
   const [busy, setBusy] = useState(0)
   const [saving, setSaving] = useState(false)
@@ -60,7 +63,7 @@ export function GrammarQuestionEditor({ id, readOnly, trash, initialTopic, onClo
   const unavailable = disabled || Boolean(id && !result.data)
   return <Drawer open width="min(1000px, calc(100vw - 16px))" maskClosable={false} title={`${id ? editing ? p("Sửa") : p("Xem") : p("Thêm")} · ${p(grammarLabels[type])}`} onClose={close} footer={<Space wrap>
     <Button disabled={busy > 0 || saving} onClick={close}>{p("Đóng")}</Button>
-    {!editing && !trash && <Button type="primary" onClick={() => setEditing(true)}>{p("Chỉnh sửa")}</Button>}
+    {!editing && !trash && canWrite && <Button type="primary" onClick={() => setEditing(true)}>{p("Chỉnh sửa")}</Button>}
     {editing && <><Button disabled={unavailable} onClick={() => { void save('DRAFT') }}>{p("Lưu nháp")}</Button><Button aria-label={p("Lưu thay đổi")} aria-busy={saving} loading={saving} disabled={unavailable} onClick={() => { void save() }}>{p("Lưu thay đổi")}</Button><Button type="primary" disabled={unavailable} onClick={() => { void save('PUBLISHED') }}>{p("Lưu & xuất bản")}</Button></>}
   </Space>}>
     {holder}

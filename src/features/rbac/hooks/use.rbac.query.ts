@@ -54,7 +54,7 @@ export function useAllRolesQuery(enabled = true) {
   return useQuery<Role[]>({
     queryKey: ['rbac', 'roles', 'all'] as const,
     queryFn: async () => {
-      const res = await roleService.getAllRoles({ pageSize: 50 })
+      const res = await roleService.getAllRoles({ pageSize: 100 })
       return Array.isArray(res) ? res : (res?.result || [])
     },
     enabled,
@@ -98,8 +98,29 @@ export function useAllPermissionsQuery(enabled = true) {
   return useQuery<Permission[]>({
     queryKey: ['rbac', 'permissions', 'all'] as const,
     queryFn: async () => {
-      const res = await roleService.getAllPermissions({ pageSize: 100 })
-      return Array.isArray(res) ? res : (res?.result || [])
+      const pageSize = 500
+      const firstPage = await roleService.getAllPermissions({ current: 1, pageSize })
+      if (Array.isArray(firstPage)) {
+        return firstPage
+      }
+      const collected: Permission[] = [...(firstPage?.result || [])]
+      const totalPages = firstPage?.meta?.pages || 1
+      if (totalPages > 1) {
+        const restPages = await Promise.all(
+          Array.from({ length: totalPages - 1 }, (_, idx) =>
+            roleService.getAllPermissions({ current: idx + 2, pageSize }),
+          ),
+        )
+        for (const page of restPages) {
+          const items = Array.isArray(page) ? page : (page?.result || [])
+          collected.push(...items)
+        }
+      }
+      const uniqueMap = new Map<string, Permission>()
+      for (const perm of collected) {
+        if (perm?._id) uniqueMap.set(perm._id, perm)
+      }
+      return Array.from(uniqueMap.values())
     },
     enabled,
     staleTime: 0,
@@ -110,7 +131,7 @@ export function useRbacUsersQuery(enabled = true) {
   return useQuery<UserProfile[]>({
     queryKey: rbacKeys.users(),
     queryFn: async () => {
-      const res = await userService.getAllUsers({ limit: 50 })
+      const res = await userService.getAllUsers({ limit: 100 })
       return Array.isArray(res) ? res : (res?.result || [])
     },
     enabled,
@@ -125,7 +146,7 @@ export function useCreateRoleMutation() {
     mutationFn: (payload: { name: string; description?: string; permissions?: string[]; is_active?: boolean }) =>
       roleService.createRole(payload),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: rbacKeys.roles() })
+      queryClient.invalidateQueries({ queryKey: rbacKeys.all })
     },
   })
 }
@@ -137,7 +158,7 @@ export function useUpdateRoleMutation() {
     mutationFn: ({ id, payload }: { id: string; payload: { name?: string; description?: string; permissions?: string[]; is_active?: boolean } }) =>
       roleService.updateRole(id, payload),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: rbacKeys.roles() })
+      queryClient.invalidateQueries({ queryKey: rbacKeys.all })
     },
   })
 }
@@ -148,7 +169,7 @@ export function useDeleteRoleMutation() {
   return useMutation({
     mutationFn: (id: string) => roleService.deleteRole(id),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: rbacKeys.roles() })
+      queryClient.invalidateQueries({ queryKey: rbacKeys.all })
     },
   })
 }
@@ -160,7 +181,7 @@ export function useCreatePermissionMutation() {
     mutationFn: (payload: { name: string; api_path: string; method: string; module: string; description?: string }) =>
       roleService.createPermission(payload),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: rbacKeys.permissions() })
+      queryClient.invalidateQueries({ queryKey: rbacKeys.all })
     },
   })
 }
@@ -172,7 +193,7 @@ export function useUpdatePermissionMutation() {
     mutationFn: ({ id, payload }: { id: string; payload: { name?: string; api_path?: string; method?: string; module?: string; description?: string } }) =>
       roleService.updatePermission(id, payload),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: rbacKeys.permissions() })
+      queryClient.invalidateQueries({ queryKey: rbacKeys.all })
     },
   })
 }
@@ -183,7 +204,7 @@ export function useDeletePermissionMutation() {
   return useMutation({
     mutationFn: (id: string) => roleService.deletePermission(id),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: rbacKeys.permissions() })
+      queryClient.invalidateQueries({ queryKey: rbacKeys.all })
     },
   })
 }

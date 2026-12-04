@@ -11,7 +11,6 @@ import { IpaDataTable, type IpaColumn } from '@/components/data.table'
 import { AdminTabs } from '@/components/admin.tabs'
 import { BookOpen, Sparkles, Layers, ListTree, HelpCircle } from 'lucide-react'
 import dayjs from 'dayjs'
-import { useAdminLayout } from '@/contexts/admin.layout.context'
 import { toast } from '@/store/toast.store'
 import { GrammarTopicEditor } from '@/features/practice/components/grammar.topic.editor'
 import { GrammarQuestionEditor } from '@/features/practice/components/grammar.question.editor'
@@ -26,6 +25,7 @@ import { grammarQuestionPayload, grammarTopicPayload } from '@/features/practice
 import { ipaError } from '@/features/practice/helpers/ipa-admin.helper'
 import { ipaLevels, type IpaPage } from '@/features/practice/types/ipa-admin.types'
 import { grammarTypes, grammarLabels, grammarCategories, grammarCategoryLabels, type GrammarKind, type GrammarTopic, type GrammarQuestion, type GrammarTreeNode } from '@/features/practice/types/grammar-admin.types'
+import { usePermission } from '@/features/rbac/hooks/use.permission'
 
 interface TopicTreeData {
   key: string
@@ -44,6 +44,11 @@ const grammarEnLabels: Record<string, string> = {
 function GrammarBank({ kind, tree = [] }: { kind: GrammarKind; tree?: GrammarTreeNode[] }) {
   const { i18n } = useTranslation()
   const isVi = i18n.language === 'vi'
+  const { can } = usePermission()
+  const canCreate = can('POST', '/practice/admin/grammar/:kind')
+  const canUpdate = can('PUT', '/practice/admin/grammar/:kind/:id')
+  const canDelete = can('DELETE', '/practice/admin/grammar/:kind/:id')
+  const canRestore = can('POST', '/practice/admin/grammar/:kind/:id/restore')
 
   const safeTree = useMemo(() => Array.isArray(tree) ? tree : [], [tree])
   const levels = useMemo(() => ipaLevels.map(value => ({ value, label: value })), [])
@@ -200,10 +205,10 @@ function GrammarBank({ kind, tree = [] }: { kind: GrammarKind; tree?: GrammarTre
   ]
 
   const sharedColumns: IpaColumn<GrammarRecord>[] = [
-    { key: 'status', label: isVi ? 'Trạng thái' : 'Status', width: 110, align: 'center', filterKind: 'enum', filterOptions: statuses, render: (_, row) => trash ? <Tag>{isVi ? 'Đã xóa' : 'Deleted'}</Tag> : <TableStatusSwitch checked={kind === 'topics' ? (row as GrammarTopic).status === 'ACTIVE' : (row as GrammarQuestion).status === 'PUBLISHED'} disabled={Boolean(working)} loading={working === row._id} checkedChildren="Bật" unCheckedChildren="Ẩn" ariaLabel={`Trạng thái ${row._id}`} onChange={value => { void toggle(row, value) }} /> },
+    { key: 'status', label: isVi ? 'Trạng thái' : 'Status', width: 110, align: 'center', filterKind: 'enum', filterOptions: statuses, render: (_, row) => trash ? <Tag>{isVi ? 'Đã xóa' : 'Deleted'}</Tag> : <TableStatusSwitch checked={kind === 'topics' ? (row as GrammarTopic).status === 'ACTIVE' : (row as GrammarQuestion).status === 'PUBLISHED'} disabled={Boolean(working) || !canUpdate} loading={working === row._id} checkedChildren="Bật" unCheckedChildren="Ẩn" ariaLabel={`Trạng thái ${row._id}`} onChange={value => { if (canUpdate) void toggle(row, value) }} /> },
     { key: 'created_at', label: isVi ? 'Ngày tạo' : 'Created At', width: 115, filterKind: 'date', initiallyHidden: true, render: value => value ? <div className="font-mono text-xs leading-tight text-slate-600 dark:text-slate-400"><div className="whitespace-nowrap font-medium">{dayjs(value).format('DD/MM/YYYY')}</div><div className="text-[10px] text-slate-400 dark:text-slate-500 whitespace-nowrap">{dayjs(value).format('HH:mm')}</div></div> : '—' },
     { key: 'updated_at', label: isVi ? 'Cập nhật' : 'Updated At', width: 115, filterKind: 'date', render: value => value ? <div className="font-mono text-xs leading-tight text-slate-600 dark:text-slate-400"><div className="whitespace-nowrap font-medium">{dayjs(value).format('DD/MM/YYYY')}</div><div className="text-[10px] text-slate-400 dark:text-slate-500 whitespace-nowrap">{dayjs(value).format('HH:mm')}</div></div> : '—' },
-    { key: 'actions', label: isVi ? 'Thao tác' : 'Actions', width: 95, render: (_, row) => <IpaRowActions onView={() => setEditor({ id: row._id, readOnly: true })} onEdit={!trash ? () => setEditor({ id: row._id, readOnly: false }) : undefined} onDeleteOrRestore={() => removeOrRestore(row)} trash={trash} loading={working === row._id} disabled={Boolean(working)} isVi={isVi} deleteTitle={trash ? (isVi ? 'Khôi phục bản ghi?' : 'Restore record?') : (isVi ? 'Chuyển vào thùng rác?' : 'Move to trash?')} deleteDescription={isVi ? 'Giữ lại lịch sử liên kết dữ liệu.' : 'Preserves linked attempt data.'} /> },
+    { key: 'actions', label: isVi ? 'Thao tác' : 'Actions', width: 95, render: (_, row) => <IpaRowActions onView={() => setEditor({ id: row._id, readOnly: true })} onEdit={!trash && canUpdate ? () => setEditor({ id: row._id, readOnly: false }) : undefined} onDeleteOrRestore={(trash ? canRestore : canDelete) ? () => removeOrRestore(row) : undefined} trash={trash} loading={working === row._id} disabled={Boolean(working)} isVi={isVi} deleteTitle={trash ? (isVi ? 'Khôi phục bản ghi?' : 'Restore record?') : (isVi ? 'Chuyển vào thùng rác?' : 'Move to trash?')} deleteDescription={isVi ? 'Giữ lại lịch sử liên kết dữ liệu.' : 'Preserves linked attempt data.'} /> },
   ]
 
   return <>
@@ -227,7 +232,7 @@ function GrammarBank({ kind, tree = [] }: { kind: GrammarKind; tree?: GrammarTre
             ]}
             onChange={value => state.change({ trash: value, page: '1' })}
           />
-          {!trash && (
+          {!trash && canCreate && (
             <button
               type="button"
               onClick={() => setEditor({ id: null, readOnly: false })}
@@ -324,13 +329,30 @@ function GrammarBank({ kind, tree = [] }: { kind: GrammarKind; tree?: GrammarTre
 export function PracticeGrammarPage() {
   const [params] = useSearchParams()
   const state = useIpaTableState()
-  const { data: treeData, isFetching, error, refetch } = useGrammarTree()
+  const { can } = usePermission()
+  const canViewHandbook = can('GET', '/vocabulary/admin/grammar-points')
+  const canViewTips = can('GET', '/vocabulary/admin/toeic-tips')
+  const canViewBank =
+    can('GET', '/practice/admin/grammar/:kind') ||
+    can('GET', '/practice/admin/grammar/tree')
+
+  const { data: treeData, isFetching, error, refetch } = useGrammarTree(canViewBank)
   const tree = Array.isArray(treeData) ? treeData : []
-  const { theme } = useAdminLayout()
   const { i18n } = useTranslation()
   const isVi = i18n.language === 'vi'
 
   const [mainTab, setMainTab] = useState<'handbook' | 'toeic_tips' | 'practice_bank'>('handbook')
+  const defaultTab: 'handbook' | 'toeic_tips' | 'practice_bank' = canViewHandbook
+    ? 'handbook'
+    : canViewTips
+      ? 'toeic_tips'
+      : 'practice_bank'
+  const effectiveMainTab: 'handbook' | 'toeic_tips' | 'practice_bank' =
+    (mainTab === 'handbook' && !canViewHandbook) ||
+    (mainTab === 'toeic_tips' && !canViewTips) ||
+    (mainTab === 'practice_bank' && !canViewBank)
+      ? defaultTab
+      : mainTab
   const kind: GrammarKind = params.get('tab') === 'questions' ? 'questions' : 'topics'
 
   const allIds = new Set(tree.map(r => String(r._id)))
@@ -363,124 +385,130 @@ export function PracticeGrammarPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5 p-1.5 rounded-2xl bg-slate-100/90 dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800 shadow-2xs backdrop-blur-md w-fit">
-          <button
-            type="button"
-            onClick={() => setMainTab('handbook')}
-            className={`group flex items-center gap-3 px-4 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-              mainTab === 'handbook'
-                ? 'bg-white dark:bg-slate-800 text-indigo-600 dark:text-indigo-400 shadow-sm border border-slate-200/80 dark:border-slate-700'
-                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-white/50 dark:hover:bg-slate-800/50'
-            }`}
-          >
-            <div
-              className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors ${
-                mainTab === 'handbook'
-                  ? 'bg-indigo-600 text-white shadow-xs shadow-indigo-600/30'
-                  : 'bg-slate-200/80 dark:bg-slate-800 text-slate-500 group-hover:text-slate-800 dark:group-hover:text-slate-200'
+          {canViewHandbook && (
+            <button
+              type="button"
+              onClick={() => setMainTab('handbook')}
+              className={`group flex items-center gap-3 px-4 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                effectiveMainTab === 'handbook'
+                  ? 'bg-white dark:bg-slate-800 text-indigo-600 dark:text-indigo-400 shadow-sm border border-slate-200/80 dark:border-slate-700'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-white/50 dark:hover:bg-slate-800/50'
               }`}
             >
-              <BookOpen className="w-4 h-4" />
-            </div>
-            <div className="text-left">
-              <div className="leading-tight flex items-center gap-1.5">
-                <span>{isVi ? 'Sổ tay 44 Ngữ pháp' : '44 Grammar Points'}</span>
-                <span
-                  className={`text-[10px] px-1.5 py-0.2 rounded-full font-semibold ${
-                    mainTab === 'handbook'
-                      ? 'bg-indigo-50 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300 border border-indigo-200/60 dark:border-indigo-800/50'
-                      : 'bg-slate-200/70 dark:bg-slate-800 text-slate-500'
-                  }`}
-                >
-                  44
-                </span>
+              <div
+                className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors ${
+                  effectiveMainTab === 'handbook'
+                    ? 'bg-indigo-600 text-white shadow-xs shadow-indigo-600/30'
+                    : 'bg-slate-200/80 dark:bg-slate-800 text-slate-500 group-hover:text-slate-800 dark:group-hover:text-slate-200'
+                }`}
+              >
+                <BookOpen className="w-4 h-4" />
               </div>
-              <div className="text-[11px] font-normal text-slate-400 dark:text-slate-500 mt-0.5">
-                {isVi ? '44 chủ điểm & thể công thức' : '44 core topics & formulas'}
+              <div className="text-left">
+                <div className="leading-tight flex items-center gap-1.5">
+                  <span>{isVi ? 'Sổ tay 44 Ngữ pháp' : '44 Grammar Points'}</span>
+                  <span
+                    className={`text-[10px] px-1.5 py-0.2 rounded-full font-semibold ${
+                      effectiveMainTab === 'handbook'
+                        ? 'bg-indigo-50 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300 border border-indigo-200/60 dark:border-indigo-800/50'
+                        : 'bg-slate-200/70 dark:bg-slate-800 text-slate-500'
+                    }`}
+                  >
+                    44
+                  </span>
+                </div>
+                <div className="text-[11px] font-normal text-slate-400 dark:text-slate-500 mt-0.5">
+                  {isVi ? '44 chủ điểm & thể công thức' : '44 core topics & formulas'}
+                </div>
               </div>
-            </div>
-          </button>
+            </button>
+          )}
 
-          <button
-            type="button"
-            onClick={() => setMainTab('toeic_tips')}
-            className={`group flex items-center gap-3 px-4 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-              mainTab === 'toeic_tips'
-                ? 'bg-white dark:bg-slate-800 text-amber-600 dark:text-amber-400 shadow-sm border border-slate-200/80 dark:border-slate-700'
-                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-white/50 dark:hover:bg-slate-800/50'
-            }`}
-          >
-            <div
-              className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors ${
-                mainTab === 'toeic_tips'
-                  ? 'bg-amber-500 text-white shadow-xs shadow-amber-500/30'
-                  : 'bg-slate-200/80 dark:bg-slate-800 text-slate-500 group-hover:text-slate-800 dark:group-hover:text-slate-200'
+          {canViewTips && (
+            <button
+              type="button"
+              onClick={() => setMainTab('toeic_tips')}
+              className={`group flex items-center gap-3 px-4 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                effectiveMainTab === 'toeic_tips'
+                  ? 'bg-white dark:bg-slate-800 text-amber-600 dark:text-amber-400 shadow-sm border border-slate-200/80 dark:border-slate-700'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-white/50 dark:hover:bg-slate-800/50'
               }`}
             >
-              <Sparkles className="w-4 h-4" />
-            </div>
-            <div className="text-left">
-              <div className="leading-tight flex items-center gap-1.5">
-                <span>{isVi ? 'Tips làm bài TOEIC' : 'TOEIC Exam Tips'}</span>
-                <span
-                  className={`text-[10px] px-1.5 py-0.2 rounded-full font-semibold ${
-                    mainTab === 'toeic_tips'
-                      ? 'bg-amber-50 dark:bg-amber-950/70 text-amber-700 dark:text-amber-300 border border-amber-200/60 dark:border-amber-800/50'
-                      : 'bg-slate-200/70 dark:bg-slate-800 text-slate-500'
-                  }`}
-                >
-                  {isVi ? 'Chiến thuật' : 'Tips'}
-                </span>
+              <div
+                className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors ${
+                  effectiveMainTab === 'toeic_tips'
+                    ? 'bg-amber-500 text-white shadow-xs shadow-amber-500/30'
+                    : 'bg-slate-200/80 dark:bg-slate-800 text-slate-500 group-hover:text-slate-800 dark:group-hover:text-slate-200'
+                }`}
+              >
+                <Sparkles className="w-4 h-4" />
               </div>
-              <div className="text-[11px] font-normal text-slate-400 dark:text-slate-500 mt-0.5">
-                {isVi ? 'Bẫy đề & mẹo thi 4 kỹ năng' : 'Traps & 4-skill exam tactics'}
+              <div className="text-left">
+                <div className="leading-tight flex items-center gap-1.5">
+                  <span>{isVi ? 'Tips làm bài TOEIC' : 'TOEIC Exam Tips'}</span>
+                  <span
+                    className={`text-[10px] px-1.5 py-0.2 rounded-full font-semibold ${
+                      effectiveMainTab === 'toeic_tips'
+                        ? 'bg-amber-50 dark:bg-amber-950/70 text-amber-700 dark:text-amber-300 border border-amber-200/60 dark:border-amber-800/50'
+                        : 'bg-slate-200/70 dark:bg-slate-800 text-slate-500'
+                    }`}
+                  >
+                    {isVi ? 'Chiến thuật' : 'Tips'}
+                  </span>
+                </div>
+                <div className="text-[11px] font-normal text-slate-400 dark:text-slate-500 mt-0.5">
+                  {isVi ? 'Bẫy đề & mẹo thi 4 kỹ năng' : 'Traps & 4-skill exam tactics'}
+                </div>
               </div>
-            </div>
-          </button>
+            </button>
+          )}
 
-          <button
-            type="button"
-            onClick={() => setMainTab('practice_bank')}
-            className={`group flex items-center gap-3 px-4 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-              mainTab === 'practice_bank'
-                ? 'bg-white dark:bg-slate-800 text-emerald-600 dark:text-emerald-400 shadow-sm border border-slate-200/80 dark:border-slate-700'
-                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-white/50 dark:hover:bg-slate-800/50'
-            }`}
-          >
-            <div
-              className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors ${
-                mainTab === 'practice_bank'
-                  ? 'bg-emerald-600 text-white shadow-xs shadow-emerald-600/30'
-                  : 'bg-slate-200/80 dark:bg-slate-800 text-slate-500 group-hover:text-slate-800 dark:group-hover:text-slate-200'
+          {canViewBank && (
+            <button
+              type="button"
+              onClick={() => setMainTab('practice_bank')}
+              className={`group flex items-center gap-3 px-4 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                effectiveMainTab === 'practice_bank'
+                  ? 'bg-white dark:bg-slate-800 text-emerald-600 dark:text-emerald-400 shadow-sm border border-slate-200/80 dark:border-slate-700'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-white/50 dark:hover:bg-slate-800/50'
               }`}
             >
-              <Layers className="w-4 h-4" />
-            </div>
-            <div className="text-left">
-              <div className="leading-tight flex items-center gap-1.5">
-                <span>{isVi ? 'Ngân hàng bài tập thực hành' : 'Practice Question Bank'}</span>
-                <span
-                  className={`text-[10px] px-1.5 py-0.2 rounded-full font-semibold ${
-                    mainTab === 'practice_bank'
-                      ? 'bg-emerald-50 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 border border-emerald-200/60 dark:border-emerald-800/50'
-                      : 'bg-slate-200/70 dark:bg-slate-800 text-slate-500'
-                  }`}
-                >
-                  {isVi ? 'Thực hành' : 'Practice'}
-                </span>
+              <div
+                className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors ${
+                  effectiveMainTab === 'practice_bank'
+                    ? 'bg-emerald-600 text-white shadow-xs shadow-emerald-600/30'
+                    : 'bg-slate-200/80 dark:bg-slate-800 text-slate-500 group-hover:text-slate-800 dark:group-hover:text-slate-200'
+                }`}
+              >
+                <Layers className="w-4 h-4" />
               </div>
-              <div className="text-[11px] font-normal text-slate-400 dark:text-slate-500 mt-0.5">
-                {isVi ? 'Cây chủ điểm & ngân hàng câu hỏi' : 'Topics tree & question bank'}
+              <div className="text-left">
+                <div className="leading-tight flex items-center gap-1.5">
+                  <span>{isVi ? 'Ngân hàng bài tập thực hành' : 'Practice Question Bank'}</span>
+                  <span
+                    className={`text-[10px] px-1.5 py-0.2 rounded-full font-semibold ${
+                      effectiveMainTab === 'practice_bank'
+                        ? 'bg-emerald-50 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 border border-emerald-200/60 dark:border-emerald-800/50'
+                        : 'bg-slate-200/70 dark:bg-slate-800 text-slate-500'
+                    }`}
+                  >
+                    {isVi ? 'Thực hành' : 'Practice'}
+                  </span>
+                </div>
+                <div className="text-[11px] font-normal text-slate-400 dark:text-slate-500 mt-0.5">
+                  {isVi ? 'Cây chủ điểm & ngân hàng câu hỏi' : 'Topics tree & question bank'}
+                </div>
               </div>
-            </div>
-          </button>
+            </button>
+          )}
         </div>
 
-        <div key={mainTab} className="animate-in fade-in slide-in-from-bottom-2 duration-200 ease-out min-w-0">
-          {mainTab === 'handbook' && <GrammarHandbookTab />}
+        <div key={effectiveMainTab} className="animate-in fade-in slide-in-from-bottom-2 duration-200 ease-out min-w-0">
+          {effectiveMainTab === 'handbook' && canViewHandbook && <GrammarHandbookTab />}
 
-          {mainTab === 'toeic_tips' && <ToeicTipsTab />}
+          {effectiveMainTab === 'toeic_tips' && canViewTips && <ToeicTipsTab />}
 
-          {mainTab === 'practice_bank' && (
+          {effectiveMainTab === 'practice_bank' && canViewBank && (
             <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[260px_minmax(0,1fr)] pt-1">
               <Card
                 size="small"

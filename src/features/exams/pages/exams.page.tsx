@@ -19,13 +19,23 @@ import { ExamListTable } from '@/features/exams/components/exam.list.table'
 import { CreateExamModal } from '@/features/exams/components/create.exam.modal'
 import { ToeicAttemptsTable } from '@/features/exams/components/toeic.attempts.table'
 import { storage, STORAGE_KEYS } from '@/lib/storage'
+import { usePermission } from '@/features/rbac/hooks/use.permission'
 
 export function ExamsPage() {
   const { i18n } = useTranslation()
   const isVi = i18n.language === 'vi'
   const navigate = useNavigate()
+  const { can } = usePermission()
+
+  const canCreate = can('POST', '/exams')
+  const canUpdate = can('PUT', '/exams/:id')
+  const canDelete = can('DELETE', '/exams/:id')
+  const canManageQuestions = canUpdate || can('POST', '/exams/:id/questions')
+  const canViewAttempts = can('GET', '/exams/admin/toeic-attempts')
+  const canViewLearnerProfile = can('GET', '/users/admin/users') || can('GET', '/users/profile/:userId')
 
   const [activeTab, setActiveTab] = useState<'exams' | 'attempts'>('exams')
+  const effectiveTab = activeTab === 'attempts' && !canViewAttempts ? 'exams' : activeTab
   const queryParams = useMemo(() => ({ isSystemPlacement: 'false' }), [])
   const { data: rawExams = [], refetch } = useAdminExamsQuery(queryParams)
 
@@ -148,7 +158,7 @@ export function ExamsPage() {
           </p>
         </div>
 
-        {activeTab === 'exams' && (
+        {effectiveTab === 'exams' && (
           <div className="flex items-center gap-2.5">
             <button
               onClick={() => handleRefresh()}
@@ -159,19 +169,21 @@ export function ExamsPage() {
               <span>{isVi ? 'Làm mới' : 'Refresh'}</span>
             </button>
 
-            <button
-              onClick={() => setShowAddModal(true)}
-              className="flex items-center gap-2 h-10 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer"
-            >
-              <Plus className="w-4 h-4" />
-              <span>{isVi ? 'Thêm đề thi mới' : 'Create Exam'}</span>
-            </button>
+            {canCreate && (
+              <button
+                onClick={() => setShowAddModal(true)}
+                className="flex items-center gap-2 h-10 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer"
+              >
+                <Plus className="w-4 h-4" />
+                <span>{isVi ? 'Thêm đề thi mới' : 'Create Exam'}</span>
+              </button>
+            )}
           </div>
         )}
       </div>
 
       <AdminTabs
-        activeKey={activeTab}
+        activeKey={effectiveTab}
         onChange={(k) => setActiveTab(k as 'exams' | 'attempts')}
         items={[
           {
@@ -179,15 +191,19 @@ export function ExamsPage() {
             label: isVi ? 'Ngân hàng đề thi TOEIC' : 'TOEIC Exam Bank',
             icon: BookOpen,
           },
-          {
-            key: 'attempts',
-            label: isVi ? 'Lịch sử làm đề thi TOEIC của học viên' : 'Student TOEIC Practice History',
-            icon: GraduationCap,
-          },
+          ...(canViewAttempts
+            ? [
+                {
+                  key: 'attempts',
+                  label: isVi ? 'Lịch sử làm đề thi TOEIC của học viên' : 'Student TOEIC Practice History',
+                  icon: GraduationCap,
+                },
+              ]
+            : []),
         ]}
       />
 
-      {activeTab === 'exams' ? (
+      {effectiveTab === 'exams' ? (
         <div className="space-y-6">
           <ExamStatsOverview stats={stats} />
 
@@ -197,19 +213,23 @@ export function ExamsPage() {
             onSearchChange={setSearchQuery}
             selectedSkill={selectedSkill}
             onSkillChange={setSelectedSkill}
-            onTogglePublish={handleTogglePublish}
-            onDeleteExam={handleDeleteExam}
-            onManageQuestions={handleManageQuestions}
+            onTogglePublish={canUpdate ? handleTogglePublish : undefined}
+            onDeleteExam={canDelete ? handleDeleteExam : undefined}
+            onManageQuestions={canManageQuestions ? handleManageQuestions : undefined}
           />
 
-          <CreateExamModal
-            isOpen={showAddModal}
-            onClose={() => setShowAddModal(false)}
-            onSubmit={handleCreateExam}
-          />
+          {canCreate && (
+            <CreateExamModal
+              isOpen={showAddModal}
+              onClose={() => setShowAddModal(false)}
+              onSubmit={handleCreateExam}
+            />
+          )}
         </div>
       ) : (
-        <ToeicAttemptsTable onViewLearnerProfile={(userId) => navigate(`/users/${userId}`)} />
+        <ToeicAttemptsTable
+          onViewLearnerProfile={canViewLearnerProfile ? (userId) => navigate(`/users/${userId}`) : undefined}
+        />
       )}
     </div>
   )

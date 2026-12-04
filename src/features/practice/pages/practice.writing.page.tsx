@@ -22,6 +22,7 @@ import { writingPayload } from '@/features/practice/helpers/writing-admin.helper
 import { ipaError } from '@/features/practice/helpers/ipa-admin.helper'
 import { ipaLevels } from '@/features/practice/types/ipa-admin.types'
 import { writingLabels, writingTypes, type WritingRecord, type WritingType } from '@/features/practice/types/writing-admin.types'
+import { usePermission } from '@/features/rbac/hooks/use.permission'
 
 const writingEnLabels: Record<WritingType, string> = {
   DESCRIBE_PICTURE: 'Describe Picture',
@@ -33,6 +34,11 @@ const writingEnLabels: Record<WritingType, string> = {
 function WritingTable({ type }: { type: WritingType }) {
   const { i18n } = useTranslation()
   const isVi = i18n.language === 'vi'
+  const { can } = usePermission()
+  const canCreate = can('POST', '/practice/admin/writing')
+  const canUpdate = can('PUT', '/practice/admin/writing/:id')
+  const canDelete = can('DELETE', '/practice/admin/writing/:id')
+  const canRestore = can('POST', '/practice/admin/writing/:id/restore')
 
   const statuses = [
     { value: 'DRAFT', label: isVi ? 'Nháp' : 'Draft' },
@@ -144,10 +150,10 @@ function WritingTable({ type }: { type: WritingType }) {
     { key: 'max_words', label: isVi ? 'Từ tối đa' : 'Max Words', width: 125, filterKind: 'number', render: value => (typeof value === 'number' && value === 0) ? <span className="text-slate-400 italic text-xs">{isVi ? 'Không giới hạn' : 'Unlimited'}</span> : (value ?? '—') },
     { key: 'cefr_level', label: 'CEFR', width: 90, filterKind: 'enum', filterOptions: levels },
     { key: 'difficulty_level', label: isVi ? 'Độ khó' : 'Difficulty', width: 105, filterKind: 'enum', filterOptions: difficulties, render: value => difficulties.find(item => item.value === value)?.label || value },
-    { key: 'status', label: isVi ? 'Trạng thái' : 'Status', width: 110, align: 'center', filterKind: 'enum', filterOptions: statuses, render: (_, row) => trash ? <Tag>{isVi ? 'Đã xóa' : 'Deleted'}</Tag> : <TableStatusSwitch checked={row.status === 'PUBLISHED'} disabled={Boolean(working)} loading={working === row._id} checkedChildren="Bật" unCheckedChildren="Ẩn" ariaLabel={`Xuất bản ${row.title}`} onChange={value => { void status(row, value) }} /> },
+    { key: 'status', label: isVi ? 'Trạng thái' : 'Status', width: 110, align: 'center', filterKind: 'enum', filterOptions: statuses, render: (_, row) => trash ? <Tag>{isVi ? 'Đã xóa' : 'Deleted'}</Tag> : <TableStatusSwitch checked={row.status === 'PUBLISHED'} disabled={Boolean(working) || !canUpdate} loading={working === row._id} checkedChildren="Bật" unCheckedChildren="Ẩn" ariaLabel={`Xuất bản ${row.title}`} onChange={value => { if (canUpdate) void status(row, value) }} /> },
     { key: 'created_at', label: isVi ? 'Ngày tạo' : 'Created At', width: 115, filterKind: 'date', initiallyHidden: true, render: value => value ? <div className="font-mono text-xs leading-tight text-slate-600 dark:text-slate-400"><div className="whitespace-nowrap font-medium">{dayjs(value).format('DD/MM/YYYY')}</div><div className="text-[10px] text-slate-400 dark:text-slate-500 whitespace-nowrap">{dayjs(value).format('HH:mm')}</div></div> : '—' },
     { key: 'updated_at', label: isVi ? 'Cập nhật' : 'Updated At', width: 115, filterKind: 'date', render: value => value ? <div className="font-mono text-xs leading-tight text-slate-600 dark:text-slate-400"><div className="whitespace-nowrap font-medium">{dayjs(value).format('DD/MM/YYYY')}</div><div className="text-[10px] text-slate-400 dark:text-slate-500 whitespace-nowrap">{dayjs(value).format('HH:mm')}</div></div> : '—' },
-    { key: 'actions', label: isVi ? 'Thao tác' : 'Actions', width: 95, render: (_, row) => <IpaRowActions onView={() => setEditor({ id: row._id, readOnly: true })} onEdit={!trash ? () => setEditor({ id: row._id, readOnly: false }) : undefined} onDeleteOrRestore={() => removeOrRestore(row)} trash={trash} loading={working === row._id} disabled={Boolean(working)} isVi={isVi} /> },
+    { key: 'actions', label: isVi ? 'Thao tác' : 'Actions', width: 95, render: (_, row) => <IpaRowActions onView={() => setEditor({ id: row._id, readOnly: true })} onEdit={!trash && canUpdate ? () => setEditor({ id: row._id, readOnly: false }) : undefined} onDeleteOrRestore={(trash ? canRestore : canDelete) ? () => removeOrRestore(row) : undefined} trash={trash} loading={working === row._id} disabled={Boolean(working)} isVi={isVi} /> },
   ]
 
   return <>
@@ -155,7 +161,7 @@ function WritingTable({ type }: { type: WritingType }) {
       <Segmented value={String(trash)} options={[{ value: 'false', label: isVi ? 'Bài viết' : 'Exercises' }, { value: 'true', label: isVi ? 'Thùng rác' : 'Trash' }]} onChange={value => state.change({ trash: value, page: '1' })} />
       <Space>
         <Button icon={<RotateCcw size={14} />} loading={result.isFetching} onClick={() => result.refetch()}>{isVi ? 'Làm mới' : 'Refresh'}</Button>
-        {!trash && <Button type="primary" icon={<Plus size={15} />} onClick={() => setEditor({ id: null, readOnly: false })}>{isVi ? 'Thêm bài viết' : 'Add Exercise'}</Button>}
+        {!trash && canCreate && <Button type="primary" icon={<Plus size={15} />} onClick={() => setEditor({ id: null, readOnly: false })}>{isVi ? 'Thêm bài viết' : 'Add Exercise'}</Button>}
       </Space>
     </div>
     <DataTable columns={columns} items={result.data?.items || []} total={result.data?.pagination.total || 0} loading={result.isFetching} error={result.error} retry={result.refetch} state={state} searchLabel={isVi ? 'Tìm kiếm bài viết' : 'Search writing exercises'} searchPlaceholder={isVi ? 'Tìm tiêu đề, đề bài, gợi ý...' : 'Search title, prompt, hints...'} extraFilters={<>

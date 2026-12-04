@@ -9,7 +9,7 @@ interface PublicDeckCardProps {
   deck: FlashcardDeck
   onClick?: (deck: FlashcardDeck) => void
   onEdit?: (deck: FlashcardDeck) => void
-  onDelete: (id: string) => Promise<void> | void
+  onDelete?: (id: string) => Promise<void> | void
 }
 
 export function PublicDeckCard({ deck, onClick, onEdit, onDelete }: PublicDeckCardProps) {
@@ -65,23 +65,25 @@ export function PublicDeckCard({ deck, onClick, onEdit, onDelete }: PublicDeckCa
             </Tooltip>
           )}
 
-          <Popconfirm
-            title="Xóa bộ thẻ này?"
-            description="Hành động này không thể hoàn tác."
-            okText="Xóa"
-            cancelText="Hủy"
-            okType="danger"
-            placement="topRight"
-            onConfirm={() => onDelete(deckId)}
-          >
-            <button
-              className="p-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 border border-rose-500/20 transition-colors cursor-pointer"
-              title="Xóa bộ thẻ công khai"
-              type="button"
+          {onDelete && (
+            <Popconfirm
+              title="Xóa bộ thẻ này?"
+              description="Hành động này không thể hoàn tác."
+              okText="Xóa"
+              cancelText="Hủy"
+              okType="danger"
+              placement="topRight"
+              onConfirm={() => onDelete(deckId)}
             >
-              <Trash2 className="w-3.5 h-3.5" />
-            </button>
-          </Popconfirm>
+              <button
+                className="p-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 border border-rose-500/20 transition-colors cursor-pointer"
+                title="Xóa bộ thẻ công khai"
+                type="button"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+              </button>
+            </Popconfirm>
+          )}
         </div>
       </div>
     </div>

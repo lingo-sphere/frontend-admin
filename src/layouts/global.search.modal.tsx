@@ -8,6 +8,8 @@ import { navItemToPath } from '@/routes/navigation'
 import { NAVIGATION_INDEX } from '@/layouts/global.search.config'
 import { GlobalSearchResultItem } from '@/layouts/global.search.result.item'
 import { usePreventScrollChain } from '@/hooks/use.prevent.scroll.chain'
+import { usePermission } from '@/features/rbac/hooks/use.permission'
+import { canAccessNavItem } from '@/features/rbac/utils/rbac.access'
 
 interface GlobalSearchModalProps {
   isOpen: boolean
@@ -18,6 +20,7 @@ export function GlobalSearchModal({ isOpen, onClose }: GlobalSearchModalProps) {
   const { i18n } = useTranslation()
   const isVi = i18n.language === 'vi'
   const navigate = useNavigate()
+  const { isAdmin, can } = usePermission()
   const [query, setQuery] = useState('')
   const [selectedIndex, setSelectedIndex] = useState(0)
   const inputRef = useRef<HTMLInputElement>(null)
@@ -34,12 +37,14 @@ export function GlobalSearchModal({ isOpen, onClose }: GlobalSearchModalProps) {
   }, [isOpen])
 
   const localizedItems = useMemo(() => {
-    return NAVIGATION_INDEX.map((item) => ({
-      ...item,
-      title: isVi ? item.titleVi : item.titleEn,
-      subtitle: isVi ? item.subtitleVi : item.subtitleEn,
-    }))
-  }, [isVi])
+    return NAVIGATION_INDEX
+      .filter((item) => canAccessNavItem(item.navTarget, { isAdmin, can }))
+      .map((item) => ({
+        ...item,
+        title: isVi ? item.titleVi : item.titleEn,
+        subtitle: isVi ? item.subtitleVi : item.subtitleEn,
+      }))
+  }, [isVi, isAdmin, can])
 
   const filteredItems = useMemo(() => {
     if (!query.trim()) return localizedItems

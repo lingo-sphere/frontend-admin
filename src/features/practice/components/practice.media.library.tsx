@@ -9,10 +9,13 @@ import { useDebounce } from '@/hooks/use.debounce'
 import { DataTable, type DataTableColumn } from '@/components/data.table'
 import { mediaAdminService, type LibraryMedia, type LibraryMediaKind } from '@/features/media/services/media.service'
 import { resolveMediaUrl } from '@/lib/media.utils'
+import { usePermission } from '@/features/rbac/hooks/use.permission'
 
 export function PracticeMediaLibrary({ kind, disabled, onSelect }: { kind: LibraryMediaKind; disabled?: boolean; onSelect: (file: LibraryMedia) => void }) {
   const { i18n } = useTranslation()
   const vi = i18n.language === 'vi'
+  const { can } = usePermission()
+  const canViewLibrary = can('GET', '/media/admin/library')
   const [open, setOpen] = useState(false)
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(1)
@@ -21,8 +24,10 @@ export function PracticeMediaLibrary({ kind, disabled, onSelect }: { kind: Libra
   const result = useQuery({
     queryKey: ['practice-media-library', kind, debounced, page],
     queryFn: () => mediaAdminService.library({ kind, search: debounced || undefined, page, limit: 12 }),
-    enabled: open,
+    enabled: open && canViewLibrary,
   })
+
+  if (!canViewLibrary) return null
 
   const columns: DataTableColumn<LibraryMedia>[] = [
     {
