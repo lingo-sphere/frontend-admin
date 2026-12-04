@@ -94,13 +94,19 @@ export function RolesListTab({
       minWidth: 220,
       sortable: true,
       render: (role) => (
-        <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-xl bg-blue-50 dark:bg-blue-500/10 text-blue-600 dark:text-blue-400 flex items-center justify-center border border-blue-200 dark:border-blue-500/20">
+        <button
+          type="button"
+          onClick={() => onOpenEditRole(role)}
+          className="flex items-center gap-3 text-left group cursor-pointer"
+        >
+          <div className="w-8 h-8 rounded-xl bg-blue-50 dark:bg-blue-500/10 text-blue-600 dark:text-blue-400 flex items-center justify-center border border-blue-200 dark:border-blue-500/20 group-hover:bg-blue-600 group-hover:text-white transition-colors shrink-0">
             <Shield className="w-4 h-4" />
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <span className="font-bold text-slate-900 dark:text-slate-100">{role.name}</span>
+              <span className="font-bold text-slate-900 dark:text-slate-100 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
+                {role.name}
+              </span>
               {SYSTEM_ROLE_NAMES.has(role.name) && (
                 <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-500/20">
                   {isVi ? 'Hệ thống' : 'System'}
@@ -122,7 +128,7 @@ export function RolesListTab({
               </p>
             )}
           </div>
-        </div>
+        </button>
       ),
     },
     {

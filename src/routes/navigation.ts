@@ -99,6 +99,11 @@ export function navItemToPath(navItem: string): string {
   if (navItem === 'settings' || navItem === 'settings-plans') return '/settings/plans'
   if (navItem === 'settings-ai') return '/settings/ai'
   if (navItem === 'roles') return '/roles'
+  if (navItem === 'role-create') return '/roles/create'
+  if (navItem.startsWith('role-edit:') || navItem.startsWith('role-form:')) {
+    const id = navItem.split(':')[1]
+    return `/roles/${id}/edit`
+  }
   if (navItem === 'permissions') return '/permissions'
   if (navItem === 'admin-profile') return '/profile'
   if (navItem.startsWith('admin-profile:')) {
@@ -217,6 +222,11 @@ export function pathToNavItem(pathname: string): string {
   if (cleanPath === '/settings' || cleanPath === '/settings/plans') return 'settings-plans'
   if (cleanPath === '/settings/ai' || cleanPath === '/ai-management' || cleanPath === '/ai') return 'settings-ai'
   if (cleanPath === '/roles') return 'roles'
+  if (cleanPath === '/roles/create') return 'role-create'
+  if (cleanPath.startsWith('/roles/') && cleanPath.endsWith('/edit')) {
+    const id = cleanPath.replace('/roles/', '').replace('/edit', '')
+    return `role-edit:${id}`
+  }
   if (cleanPath === '/permissions') return 'permissions'
   if (cleanPath === '/profile') return 'admin-profile'
   if (cleanPath.startsWith('/profile/')) {
@@ -314,6 +324,15 @@ export function getEffectiveNavId(navItem: string): string {
 
   if (navItem === 'settings-ai' || navItem === 'ai-management' || navItem === 'ai') {
     return 'settings-ai'
+  }
+
+  if (
+    navItem === 'roles' ||
+    navItem === 'role-create' ||
+    navItem.startsWith('role-edit:') ||
+    navItem.startsWith('role-form:')
+  ) {
+    return 'roles'
   }
 
   if (navItem === 'admin-profile' || navItem.startsWith('admin-profile:')) {

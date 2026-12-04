@@ -63,6 +63,15 @@ export function useAllRolesQuery(enabled = true) {
   })
 }
 
+export function useRoleByIdQuery(roleId?: string) {
+  return useQuery<Role>({
+    queryKey: rbacKeys.roleDetail(roleId || ''),
+    queryFn: () => roleService.getRoleById(roleId || ''),
+    enabled: Boolean(roleId),
+    staleTime: 0,
+  })
+}
+
 export function usePermissionsQuery(
   params?: { current?: number; pageSize?: number; search?: string; module?: string; name?: string; api_path?: string },
   enabled = true,

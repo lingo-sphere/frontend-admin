@@ -117,6 +117,9 @@ export function canAccessNavItem(navItem: string, ctx: RbacAccessContext): boole
     navItem.startsWith('admin-user-') ||
     navItem === 'access_control' ||
     navItem === 'roles' ||
+    navItem === 'role-create' ||
+    navItem.startsWith('role-edit:') ||
+    navItem.startsWith('role-form:') ||
     navItem === 'permissions' ||
     navItem === 'analytics' ||
     navItem === 'progress' ||

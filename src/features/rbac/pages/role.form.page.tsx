@@ -1,0 +1,478 @@
+// Trang toàn màn hình tạo mới và cập nhật vai trò cùng phân quyền hạn tập trung theo Role.
+
+import { useState, useMemo, useEffect } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { ChevronLeft, ShieldAlert } from 'lucide-react'
+import type { Permission } from '@/types/api.types'
+import { toast } from '@/store/toast.store'
+import { StickyFormActionBar } from '@/components/sticky.form.action.bar'
+import { RoleInfoPanel } from '@/features/rbac/components/role.info.panel'
+import { RoleModuleFilterBar } from '@/features/rbac/components/role.module.filter.bar'
+import {
+  RoleModulePermissionGroup,
+  type PermissionSelectionFilter,
+} from '@/features/rbac/components/role.module.permission.group'
+import {
+  useAllPermissionsQuery,
+  useRoleByIdQuery,
+  useCreateRoleMutation,
+  useUpdateRoleMutation,
+} from '@/features/rbac/hooks/use.rbac.query'
+import {
+  isAdminOnlyPermission,
+  isEssentialAdminPermission,
+  SYSTEM_ROLE_NAMES,
+} from '@/features/rbac/utils/rbac.access'
+import { RBAC_MODULE_LABELS } from '@/features/rbac/constants/rbac.constants'
+
+interface RoleFormPageProps {
+  editRoleId?: string
+}
+
+export function RoleFormPage({ editRoleId }: RoleFormPageProps) {
+  const navigate = useNavigate()
+  const isEditing = Boolean(editRoleId)
+
+  const {
+    data: editingRole,
+    isLoading: isRoleLoading,
+    isError: isRoleError,
+  } = useRoleByIdQuery(editRoleId)
+  const { data: allPermissions = [], isLoading: isPermsLoading } = useAllPermissionsQuery(true)
+
+  const createRoleMutation = useCreateRoleMutation()
+  const updateRoleMutation = useUpdateRoleMutation()
+  const isSubmitting = createRoleMutation.isPending || updateRoleMutation.isPending
+
+  const [name, setName] = useState('')
+  const [description, setDescription] = useState('')
+  const [isActive, setIsActive] = useState(true)
+  const [selectedPermIds, setSelectedPermIds] = useState<string[]>([])
+  const [initialPermIds, setInitialPermIds] = useState<string[]>([])
+  const [expandedModules, setExpandedModules] = useState<Record<string, boolean>>({})
+  const [permFilter, setPermFilter] = useState('')
+  const [methodFilter, setMethodFilter] = useState<string>('ALL')
+  const [selectionFilter, setSelectionFilter] = useState<PermissionSelectionFilter>('ALL')
+  const [activeModuleFilter, setActiveModuleFilter] = useState<string>('ALL')
+
+  const isAdminRole = name.trim().toUpperCase() === 'ADMIN'
+  const isSystemRole = Boolean(editingRole && SYSTEM_ROLE_NAMES.has(editingRole.name))
+  const affectedUserCount = editingRole?.user_count ?? 0
+
+  useEffect(() => {
+    if (editingRole) {
+      setName(editingRole.name || '')
+      setDescription(editingRole.description || '')
+      setIsActive(editingRole.is_active !== false)
+      const ids = Array.from(
+        new Set(
+          (editingRole.permissions || [])
+            .map((p) => (typeof p === 'string' ? p : p._id))
+            .filter(Boolean),
+        ),
+      )
+      setSelectedPermIds(ids)
+      setInitialPermIds(ids)
+    } else if (!isEditing) {
+      setName('')
+      setDescription('')
+      setIsActive(true)
+      setSelectedPermIds([])
+      setInitialPermIds([])
+    }
+  }, [editingRole, isEditing])
+
+  const assignablePermissions = useMemo(() => {
+    const activePerms = allPermissions.filter((p) => p.is_active !== false)
+    if (isAdminRole) return activePerms
+    return activePerms.filter((p) => !isAdminOnlyPermission(p.method, p.api_path))
+  }, [allPermissions, isAdminRole])
+
+  const assignableIdSet = useMemo(
+    () => new Set(assignablePermissions.map((p) => p._id)),
+    [assignablePermissions],
+  )
+
+  const groupedPermissions = useMemo(() => {
+    const map: Record<string, Permission[]> = {}
+    for (const perm of assignablePermissions) {
+      const mod = (perm.module || 'GENERAL').toUpperCase()
+      if (!map[mod]) map[mod] = []
+      map[mod].push(perm)
+    }
+    return map
+  }, [assignablePermissions])
+
+  const moduleNames = useMemo(
+    () => Object.keys(groupedPermissions).sort(),
+    [groupedPermissions],
+  )
+
+  const effectiveSelectedIds = useMemo(() => {
+    const filtered = selectedPermIds.filter((id) => assignableIdSet.has(id))
+    if (!isAdminRole) return filtered
+    const essentialIds = assignablePermissions
+      .filter((p) => isEssentialAdminPermission(p.method, p.api_path))
+      .map((p) => p._id)
+    return Array.from(new Set([...filtered, ...essentialIds]))
+  }, [selectedPermIds, assignableIdSet, isAdminRole, assignablePermissions])
+
+  const effectiveSelectedSet = useMemo(
+    () => new Set(effectiveSelectedIds),
+    [effectiveSelectedIds],
+  )
+
+  const moduleSummaries = useMemo(
+    () =>
+      moduleNames.map((mod) => {
+        const list = groupedPermissions[mod] || []
+        const selectedCount = list.filter((p) => effectiveSelectedSet.has(p._id)).length
+        return {
+          moduleName: mod,
+          selectedCount,
+          totalCount: list.length,
+        }
+      }),
+    [moduleNames, groupedPermissions, effectiveSelectedSet],
+  )
+
+  const displayedModuleNames = useMemo(
+    () =>
+      activeModuleFilter === 'ALL'
+        ? moduleNames
+        : moduleNames.filter((mod) => mod === activeModuleFilter),
+    [moduleNames, activeModuleFilter],
+  )
+
+  const matchedPermissionCount = useMemo(() => {
+    const q = permFilter.trim().toLowerCase()
+    let count = 0
+    for (const mod of displayedModuleNames) {
+      const modLabel = (RBAC_MODULE_LABELS[mod] || '').toLowerCase()
+      const modLower = mod.toLowerCase()
+      for (const p of groupedPermissions[mod] || []) {
+        const isChecked = effectiveSelectedSet.has(p._id)
+        if (methodFilter !== 'ALL' && (p.method || 'GET').toUpperCase() !== methodFilter) continue
+        if (selectionFilter === 'SELECTED' && !isChecked) continue
+        if (selectionFilter === 'UNSELECTED' && isChecked) continue
+        if (q) {
+          const matchesQuery =
+            p.name.toLowerCase().includes(q) ||
+            (p.api_path || '').toLowerCase().includes(q) ||
+            (p.description || '').toLowerCase().includes(q) ||
+            modLower.includes(q) ||
+            modLabel.includes(q)
+          if (!matchesQuery) continue
+        }
+        count++
+      }
+    }
+    return count
+  }, [
+    displayedModuleNames,
+    groupedPermissions,
+    effectiveSelectedSet,
+    methodFilter,
+    selectionFilter,
+    permFilter,
+  ])
+
+  const changeStats = useMemo(() => {
+    const initialSet = new Set(initialPermIds.filter((id) => assignableIdSet.has(id)))
+    if (isAdminRole) {
+      for (const p of assignablePermissions) {
+        if (isEssentialAdminPermission(p.method, p.api_path)) {
+          initialSet.add(p._id)
+        }
+      }
+    }
+    const currentSet = new Set(effectiveSelectedIds)
+    let added = 0
+    let removed = 0
+    for (const id of currentSet) {
+      if (!initialSet.has(id)) added++
+    }
+    for (const id of initialSet) {
+      if (!currentSet.has(id)) removed++
+    }
+    const metaChanged = editingRole
+      ? name.trim().toUpperCase() !== (editingRole.name || '').trim().toUpperCase() ||
+        description.trim() !== (editingRole.description || '').trim() ||
+        isActive !== (editingRole.is_active !== false)
+      : Boolean(name.trim() || description.trim() || effectiveSelectedIds.length > 0)
+
+    return {
+      added,
+      removed,
+      hasUnsavedChanges: metaChanged || added > 0 || removed > 0,
+    }
+  }, [
+    initialPermIds,
+    effectiveSelectedIds,
+    assignableIdSet,
+    assignablePermissions,
+    isAdminRole,
+    editingRole,
+    name,
+    description,
+    isActive,
+  ])
+
+  const toggleModuleExpand = (mod: string) => {
+    setExpandedModules((prev) => ({
+      ...prev,
+      [mod]: prev[mod] === undefined ? false : !prev[mod],
+    }))
+  }
+
+  const handleExpandAll = (expand: boolean) => {
+    const next: Record<string, boolean> = {}
+    for (const mod of moduleNames) {
+      next[mod] = expand
+    }
+    setExpandedModules(next)
+  }
+
+  const handleTogglePerm = (permId: string) => {
+    const targetPerm = assignablePermissions.find((p) => p._id === permId)
+    if (!targetPerm) return
+    if (isAdminRole && isEssentialAdminPermission(targetPerm.method, targetPerm.api_path)) {
+      return
+    }
+    setSelectedPermIds((prev) =>
+      prev.includes(permId) ? prev.filter((id) => id !== permId) : [...prev, permId],
+    )
+  }
+
+  const handleToggleModuleAll = (mod: string, currentChecked: boolean) => {
+    const modPerms = (groupedPermissions[mod] || []).filter(
+      (p) => !(isAdminRole && isEssentialAdminPermission(p.method, p.api_path)),
+    )
+    const modPermIds = modPerms.map((p) => p._id)
+
+    if (currentChecked) {
+      setSelectedPermIds((prev) => prev.filter((id) => !modPermIds.includes(id)))
+    } else {
+      setSelectedPermIds((prev) => Array.from(new Set([...prev, ...modPermIds])))
+    }
+  }
+
+  const handleResetChanges = () => {
+    if (!editingRole) return
+    setName(editingRole.name || '')
+    setDescription(editingRole.description || '')
+    setIsActive(editingRole.is_active !== false)
+    setSelectedPermIds(initialPermIds)
+  }
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    const cleanName = name.trim().toUpperCase()
+    if (!cleanName) {
+      toast.error('Vui lòng nhập tên vai trò')
+      return
+    }
+    if (!description.trim()) {
+      toast.error('Vui lòng nhập miêu tả cho vai trò')
+      return
+    }
+
+    const payload = {
+      name: cleanName,
+      description: description.trim(),
+      permissions: Array.from(new Set(effectiveSelectedIds)),
+      is_active: isActive,
+    }
+
+    try {
+      if (isEditing && editRoleId) {
+        await updateRoleMutation.mutateAsync({ id: editRoleId, payload })
+        toast.success(`Đã cập nhật vai trò ${cleanName} thành công!`)
+      } else {
+        await createRoleMutation.mutateAsync(payload)
+        toast.success(`Đã tạo vai trò ${cleanName} mới thành công!`)
+      }
+      navigate('/roles')
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Lưu vai trò thất bại'
+      toast.error(msg)
+    }
+  }
+
+  if ((isEditing && isRoleLoading) || isPermsLoading) {
+    return (
+      <div className="space-y-6 animate-pulse">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-2xl bg-slate-200 dark:bg-slate-800" />
+          <div className="space-y-2">
+            <div className="h-6 w-64 rounded-lg bg-slate-200 dark:bg-slate-800" />
+            <div className="h-3.5 w-96 rounded bg-slate-200 dark:bg-slate-800" />
+          </div>
+        </div>
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div className="lg:col-span-4 h-96 rounded-3xl bg-slate-200/70 dark:bg-slate-800/70" />
+          <div className="lg:col-span-8 h-[520px] rounded-3xl bg-slate-200/70 dark:bg-slate-800/70" />
+        </div>
+      </div>
+    )
+  }
+
+  if (isEditing && (isRoleError || !editingRole)) {
+    return (
+      <div className="max-w-xl mx-auto py-16 text-center space-y-4">
+        <div className="w-14 h-14 mx-auto rounded-2xl bg-rose-50 dark:bg-rose-500/10 text-rose-600 dark:text-rose-400 flex items-center justify-center">
+          <ShieldAlert className="w-7 h-7" />
+        </div>
+        <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">
+          Không tìm thấy vai trò cần chỉnh sửa
+        </h2>
+        <p className="text-xs text-slate-500 dark:text-slate-400">
+          Vai trò này có thể đã bị xóa hoặc mã định danh không hợp lệ.
+        </p>
+        <button
+          type="button"
+          onClick={() => navigate('/roles')}
+          className="inline-flex items-center gap-2 h-10 px-5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-bold text-white cursor-pointer"
+        >
+          <ChevronLeft className="w-4 h-4" />
+          <span>Quay lại danh sách Vai trò</span>
+        </button>
+      </div>
+    )
+  }
+
+  const allExpanded = moduleNames.every((mod) => expandedModules[mod] !== false)
+
+  return (
+    <div className="w-full space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={() => navigate('/roles')}
+            className="p-2.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 transition-colors cursor-pointer shadow-xs"
+            title="Quay lại danh sách Vai trò"
+          >
+            <ChevronLeft className="w-5 h-5" />
+          </button>
+          <div>
+            <div className="flex items-center gap-2.5 flex-wrap">
+              <h1 className="text-2xl font-black text-slate-900 dark:text-slate-100 tracking-tight">
+                {isEditing ? `Cấu Hình Vai Trò: ${editingRole?.name}` : 'Tạo Vai Trò Mới'}
+              </h1>
+              {changeStats.hasUnsavedChanges && (
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300 border border-amber-300/70 dark:border-amber-500/30">
+                  Có thay đổi chưa lưu
+                </span>
+              )}
+            </div>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              {isAdminRole
+                ? 'Toàn bộ quyền hệ thống — các quyền quản trị RBAC thiết yếu được khóa bảo vệ cho ADMIN'
+                : 'Cấu hình quyền hạn tập trung theo Role — chỉ hiển thị các quyền nghiệp vụ hợp lệ được phép cấp'}
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <form onSubmit={handleSubmit} className="space-y-6">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <div className="lg:col-span-4 lg:sticky lg:top-[84px]">
+            <RoleInfoPanel
+              name={name}
+              description={description}
+              isActive={isActive}
+              isEditing={isEditing}
+              isSystemRole={isSystemRole}
+              isAdminRole={isAdminRole}
+              affectedUserCount={affectedUserCount}
+              selectedCount={effectiveSelectedIds.length}
+              totalAssignableCount={assignablePermissions.length}
+              addedCount={changeStats.added}
+              removedCount={changeStats.removed}
+              hasUnsavedChanges={changeStats.hasUnsavedChanges}
+              onNameChange={setName}
+              onDescriptionChange={setDescription}
+              onToggleActive={() => setIsActive((prev) => !prev)}
+              onResetChanges={handleResetChanges}
+            />
+          </div>
+
+          <div className="lg:col-span-8 space-y-4">
+            <RoleModuleFilterBar
+              permFilter={permFilter}
+              methodFilter={methodFilter}
+              selectionFilter={selectionFilter}
+              activeModuleFilter={activeModuleFilter}
+              allExpanded={allExpanded}
+              selectedCount={effectiveSelectedIds.length}
+              totalAssignableCount={assignablePermissions.length}
+              moduleSummaries={moduleSummaries}
+              onPermFilterChange={setPermFilter}
+              onMethodFilterChange={setMethodFilter}
+              onSelectionFilterChange={setSelectionFilter}
+              onModuleFilterChange={setActiveModuleFilter}
+              onToggleExpandAll={() => handleExpandAll(!allExpanded)}
+            />
+
+            <div className="space-y-3.5">
+              {matchedPermissionCount === 0 ? (
+                <div className="p-10 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-center space-y-3">
+                  <p className="text-sm font-bold text-slate-700 dark:text-slate-200">
+                    Không có quyền nào khớp với bộ lọc hiện tại
+                  </p>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    Thử xóa từ khóa tìm kiếm, đổi HTTP Method hoặc chọn lại toàn bộ phân hệ.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPermFilter('')
+                      setMethodFilter('ALL')
+                      setSelectionFilter('ALL')
+                      setActiveModuleFilter('ALL')
+                    }}
+                    className="inline-flex items-center gap-1.5 h-9 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-bold text-white cursor-pointer"
+                  >
+                    Đặt lại bộ lọc
+                  </button>
+                </div>
+              ) : (
+                displayedModuleNames.map((mod) => (
+                  <RoleModulePermissionGroup
+                    key={mod}
+                    moduleName={mod}
+                    modulePermissions={groupedPermissions[mod] || []}
+                    selectedPermIds={effectiveSelectedIds}
+                    isExpanded={expandedModules[mod] !== false}
+                    permFilter={permFilter}
+                    methodFilter={methodFilter}
+                    selectionFilter={selectionFilter}
+                    isAdminRole={isAdminRole}
+                    onToggleExpand={() => toggleModuleExpand(mod)}
+                    onToggleModuleAll={(currentChecked) =>
+                      handleToggleModuleAll(mod, currentChecked)
+                    }
+                    onTogglePerm={handleTogglePerm}
+                  />
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+
+        <StickyFormActionBar
+          title={name.trim().toUpperCase() || (isEditing ? editingRole?.name : 'Vai trò mới')}
+          statusText={isEditing ? 'Đang cấu hình vai trò:' : 'Đang tạo vai trò:'}
+          badgeText={`${effectiveSelectedIds.length} / ${assignablePermissions.length} quyền`}
+          cancelText="Quay Lại"
+          saveText={isEditing ? 'Lưu Cấu Hình Role' : 'Tạo Vai Trò Mới'}
+          savingText="Đang lưu..."
+          isSubmitting={isSubmitting}
+          disabled={isEditing && !changeStats.hasUnsavedChanges}
+          onCancel={() => navigate('/roles')}
+        />
+      </form>
+    </div>
+  )
+}

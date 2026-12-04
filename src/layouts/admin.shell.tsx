@@ -5,6 +5,7 @@ import { Sidebar } from '@/layouts/sidebar'
 import { Topbar } from '@/layouts/topbar'
 import { useAdminLayout } from '@/contexts/admin.layout.context'
 import { PageTransition } from '@/components/page.transition'
+import { ScrollToTopButton } from '@/components/scroll.to.top.button'
 
 interface AdminShellProps {
   children: React.ReactNode
@@ -30,6 +31,8 @@ export function AdminShell({ children }: AdminShellProps) {
           </PageTransition>
         </main>
       </div>
+
+      <ScrollToTopButton />
     </div>
   )
 }

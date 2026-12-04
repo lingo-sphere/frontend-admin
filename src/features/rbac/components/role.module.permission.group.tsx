@@ -1,9 +1,11 @@
-// Nhóm danh sách quyền hạn (Permissions) theo module trong RoleEditModal kèm toggle mở rộng và chọn tất cả.
+// Nhóm danh sách quyền hạn (Permissions) theo module trong trang cấu hình vai trò kèm lọc và chọn tất cả.
 
 import { ChevronDown, ChevronRight, Lock } from 'lucide-react'
 import type { Permission } from '@/types/api.types'
 import { RBAC_MODULE_LABELS } from '@/features/rbac/constants/rbac.constants'
 import { isEssentialAdminPermission } from '@/features/rbac/utils/rbac.access'
+
+export type PermissionSelectionFilter = 'ALL' | 'SELECTED' | 'UNSELECTED'
 
 interface RoleModulePermissionGroupProps {
   moduleName: string
@@ -11,6 +13,8 @@ interface RoleModulePermissionGroupProps {
   selectedPermIds: string[]
   isExpanded: boolean
   permFilter: string
+  methodFilter?: string
+  selectionFilter?: PermissionSelectionFilter
   isAdminRole?: boolean
   onToggleExpand: () => void
   onToggleModuleAll: (currentChecked: boolean) => void
@@ -38,18 +42,36 @@ export function RoleModulePermissionGroup({
   selectedPermIds,
   isExpanded,
   permFilter,
+  methodFilter = 'ALL',
+  selectionFilter = 'ALL',
   isAdminRole = false,
   onToggleExpand,
   onToggleModuleAll,
   onTogglePerm,
 }: RoleModulePermissionGroupProps) {
+  const selectedSet = new Set(selectedPermIds)
+
   const filteredModPerms = modulePermissions.filter((p) => {
+    const essentialLocked = isAdminRole && isEssentialAdminPermission(p.method, p.api_path)
+    const isChecked = essentialLocked || selectedSet.has(p._id)
+
+    if (methodFilter !== 'ALL' && (p.method || 'GET').toUpperCase() !== methodFilter) {
+      return false
+    }
+    if (selectionFilter === 'SELECTED' && !isChecked) {
+      return false
+    }
+    if (selectionFilter === 'UNSELECTED' && isChecked) {
+      return false
+    }
     if (!permFilter) return true
     const q = permFilter.toLowerCase()
     return (
       p.name.toLowerCase().includes(q) ||
       (p.api_path || '').toLowerCase().includes(q) ||
-      moduleName.toLowerCase().includes(q)
+      (p.description || '').toLowerCase().includes(q) ||
+      moduleName.toLowerCase().includes(q) ||
+      (RBAC_MODULE_LABELS[moduleName] || '').toLowerCase().includes(q)
     )
   })
 
@@ -59,39 +81,52 @@ export function RoleModulePermissionGroup({
     (p) => !(isAdminRole && isEssentialAdminPermission(p.method, p.api_path)),
   )
   const toggleableIds = toggleablePerms.map((p) => p._id)
-  const selectedInMod = modulePermissions.filter((p) => selectedPermIds.includes(p._id)).length
+  const selectedInMod = modulePermissions.filter(
+    (p) => (isAdminRole && isEssentialAdminPermission(p.method, p.api_path)) || selectedSet.has(p._id),
+  ).length
   const isAllToggleableSelected =
-    toggleableIds.length > 0 && toggleableIds.every((id) => selectedPermIds.includes(id))
+    toggleableIds.length > 0 && toggleableIds.every((id) => selectedSet.has(id))
 
   return (
-    <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden shadow-2xs">
-      <div className="flex items-center justify-between px-4 py-3 bg-slate-100/70 dark:bg-slate-800/60 select-none">
+    <div
+      id={`role-module-${moduleName}`}
+      className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden shadow-2xs scroll-mt-6"
+    >
+      <div className="flex items-center justify-between px-4 py-3.5 bg-slate-50/90 dark:bg-slate-800/60 select-none">
         <button
           type="button"
           onClick={onToggleExpand}
-          className="flex items-center gap-2 text-left flex-1 font-bold text-xs text-slate-800 dark:text-slate-200 hover:text-blue-600 dark:hover:text-blue-400 transition-colors cursor-pointer"
+          className="flex items-center gap-2.5 text-left flex-1 font-bold text-xs sm:text-sm text-slate-800 dark:text-slate-100 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors cursor-pointer"
         >
           {isExpanded ? (
-            <ChevronDown className="w-4 h-4 text-slate-500" />
+            <ChevronDown className="w-4 h-4 text-slate-500 shrink-0" />
           ) : (
-            <ChevronRight className="w-4 h-4 text-slate-500" />
+            <ChevronRight className="w-4 h-4 text-slate-500 shrink-0" />
           )}
           <span className="tracking-wide">{RBAC_MODULE_LABELS[moduleName] || moduleName}</span>
-          <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300">
+          <span
+            className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${
+              selectedInMod === modulePermissions.length
+                ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-300 dark:border-emerald-500/20'
+                : selectedInMod > 0
+                  ? 'bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-500/10 dark:text-indigo-300 dark:border-indigo-500/20'
+                  : 'bg-slate-100 text-slate-500 border-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700'
+            }`}
+          >
             {selectedInMod}/{modulePermissions.length}
           </span>
         </button>
 
         {toggleableIds.length > 0 && (
-          <div className="flex items-center gap-2 pl-3">
-            <span className="text-[11px] text-slate-500 dark:text-slate-400 hidden sm:inline">
+          <div className="flex items-center gap-2.5 pl-3">
+            <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 hidden sm:inline">
               {isAllToggleableSelected ? 'Bỏ chọn hết' : 'Chọn tất cả'}
             </span>
             <button
               type="button"
               onClick={() => onToggleModuleAll(isAllToggleableSelected)}
               className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
-                isAllToggleableSelected ? 'bg-blue-600' : 'bg-slate-300 dark:bg-slate-700'
+                isAllToggleableSelected ? 'bg-indigo-600' : 'bg-slate-300 dark:bg-slate-700'
               }`}
             >
               <span
@@ -105,11 +140,11 @@ export function RoleModulePermissionGroup({
       </div>
 
       {isExpanded && (
-        <div className="p-3 grid grid-cols-1 sm:grid-cols-2 gap-2.5 bg-white dark:bg-slate-900 border-t border-slate-100 dark:border-slate-800/80">
+        <div className="p-3.5 grid grid-cols-1 xl:grid-cols-2 gap-2.5 bg-white dark:bg-slate-900 border-t border-slate-100 dark:border-slate-800/80">
           {filteredModPerms.map((perm) => {
             const essentialLocked =
               isAdminRole && isEssentialAdminPermission(perm.method, perm.api_path)
-            const isChecked = essentialLocked || selectedPermIds.includes(perm._id)
+            const isChecked = essentialLocked || selectedSet.has(perm._id)
 
             return (
               <div
@@ -120,13 +155,13 @@ export function RoleModulePermissionGroup({
                 title={
                   essentialLocked
                     ? 'Quyền quản trị thiết yếu của hệ thống — luôn được bảo vệ cho vai trò ADMIN'
-                    : undefined
+                    : perm.description || undefined
                 }
                 className={`flex items-start gap-3 p-3 rounded-xl border transition-all select-none ${
                   essentialLocked
                     ? 'bg-indigo-50/50 dark:bg-indigo-950/20 border-indigo-200 dark:border-indigo-800/60 opacity-85 cursor-not-allowed'
                     : isChecked
-                      ? 'bg-blue-50/50 dark:bg-blue-950/20 border-blue-200 dark:border-blue-800/60 shadow-2xs cursor-pointer'
+                      ? 'bg-indigo-50/40 dark:bg-indigo-950/20 border-indigo-200 dark:border-indigo-800/60 shadow-2xs cursor-pointer'
                       : 'bg-slate-50/50 dark:bg-slate-950/40 border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 cursor-pointer'
                 }`}
               >
@@ -141,7 +176,7 @@ export function RoleModulePermissionGroup({
                     essentialLocked
                       ? 'bg-indigo-600/80 cursor-not-allowed'
                       : isChecked
-                        ? 'bg-blue-600 cursor-pointer'
+                        ? 'bg-indigo-600 cursor-pointer'
                         : 'bg-slate-300 dark:bg-slate-700 cursor-pointer'
                   }`}
                 >
