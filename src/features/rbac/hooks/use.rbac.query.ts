@@ -3,6 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { roleService } from '@/features/rbac/services/role.service'
 import { userService } from '@/features/users/services/user.service'
 import { rbacKeys } from '@/features/rbac/keys/rbac.keys'
+import { adminUserKeys } from '@/features/users/keys/admin.user.keys'
 import type { Role, Permission, UserProfile } from '@/types/api.types'
 
 export interface PaginatedRolesResult {
@@ -147,6 +148,7 @@ export function useCreateRoleMutation() {
       roleService.createRole(payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: rbacKeys.all })
+      queryClient.invalidateQueries({ queryKey: adminUserKeys.all })
     },
   })
 }
@@ -159,6 +161,7 @@ export function useUpdateRoleMutation() {
       roleService.updateRole(id, payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: rbacKeys.all })
+      queryClient.invalidateQueries({ queryKey: adminUserKeys.all })
     },
   })
 }
@@ -170,6 +173,7 @@ export function useDeleteRoleMutation() {
     mutationFn: (id: string) => roleService.deleteRole(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: rbacKeys.all })
+      queryClient.invalidateQueries({ queryKey: adminUserKeys.all })
     },
   })
 }
@@ -182,6 +186,7 @@ export function useCreatePermissionMutation() {
       roleService.createPermission(payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: rbacKeys.all })
+      queryClient.invalidateQueries({ queryKey: adminUserKeys.all })
     },
   })
 }
@@ -194,6 +199,7 @@ export function useUpdatePermissionMutation() {
       roleService.updatePermission(id, payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: rbacKeys.all })
+      queryClient.invalidateQueries({ queryKey: adminUserKeys.all })
     },
   })
 }
@@ -205,6 +211,7 @@ export function useDeletePermissionMutation() {
     mutationFn: (id: string) => roleService.deletePermission(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: rbacKeys.all })
+      queryClient.invalidateQueries({ queryKey: adminUserKeys.all })
     },
   })
 }
@@ -217,6 +224,7 @@ export function useAssignRoleMutation() {
       roleService.assignUserRole(userId, role),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: rbacKeys.all })
+      queryClient.invalidateQueries({ queryKey: adminUserKeys.all })
     },
   })
 }

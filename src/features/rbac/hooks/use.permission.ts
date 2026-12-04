@@ -1,12 +1,14 @@
-/**
- * @file use.permission.ts
- * @description Custom React hook use-permission trong ứng dụng Admin
- */
+// Custom React hook kiểm tra quyền hạn RBAC tập trung theo vai trò trong ứng dụng Admin.
 
 import { useAuthStore } from '@/features/auth/store/auth.store'
 
+export interface PermissionCheckTarget {
+  method: string
+  apiPath: string
+}
+
 export function usePermission() {
-  const hasPermission = useAuthStore((state) => state.hasPermission)
+  const hasPermissionStore = useAuthStore((state) => state.hasPermission)
   const hasModulePermission = useAuthStore((state) => state.hasModulePermission)
   const user = useAuthStore((state) => state.user)
   const profile = useAuthStore((state) => state.profile)
@@ -17,7 +19,19 @@ export function usePermission() {
 
   const can = (method: string, apiPath: string): boolean => {
     if (isAdmin) return true
-    return hasPermission(method, apiPath)
+    return hasPermissionStore(method, apiPath)
+  }
+
+  const hasPermission = can
+
+  const hasAnyPermission = (targets: PermissionCheckTarget[]): boolean => {
+    if (isAdmin) return true
+    return targets.some((target) => hasPermissionStore(target.method, target.apiPath))
+  }
+
+  const hasAllPermissions = (targets: PermissionCheckTarget[]): boolean => {
+    if (isAdmin) return true
+    return targets.every((target) => hasPermissionStore(target.method, target.apiPath))
   }
 
   const canModule = (module: string): boolean => {
@@ -27,6 +41,9 @@ export function usePermission() {
 
   return {
     can,
+    hasPermission,
+    hasAnyPermission,
+    hasAllPermissions,
     canModule,
     isAdmin,
     permissions,

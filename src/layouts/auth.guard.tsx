@@ -2,6 +2,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { useLocation, Navigate } from 'react-router-dom'
 import { useAuthStore } from '@/features/auth/store/auth.store'
+import { isStaffRole } from '@/features/rbac/utils/rbac.access'
 import { LoginPage } from '@/features/auth/pages/login.page'
 
 export function AuthGuard({ children }: { children: ReactNode }) {
@@ -81,9 +82,9 @@ export function AuthGuard({ children }: { children: ReactNode }) {
   }
 
   const role = (user?.role || '').toUpperCase()
-  if (role !== 'ADMIN' && role !== 'INSTRUCTOR') {
+  if (!isStaffRole(role)) {
     return (
-      <LoginPage initialError="Tài khoản học viên (USER/LEARNER) không có quyền truy cập trang quản trị Admin." />
+      <LoginPage initialError="Tài khoản học viên (STUDENT) không có quyền truy cập trang quản trị Admin." />
     )
   }
 

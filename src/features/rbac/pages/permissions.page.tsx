@@ -38,7 +38,7 @@ export function PermissionsPage() {
 
   const [userSearch, setUserSearch] = useState('')
   const [selectedUser, setSelectedUser] = useState<UserProfile | null>(null)
-  const [assignRoleName, setAssignRoleName] = useState('ADMIN')
+  const [assignRoleName, setAssignRoleName] = useState('')
   const [isAssigning, setIsAssigning] = useState(false)
 
   const isLoading = activeTab === 'assign' ? (isRolesLoading || isUsersLoading) : false
@@ -100,6 +100,10 @@ export function PermissionsPage() {
       toast.error('Vui lòng chọn thành viên để gán vai trò')
       return
     }
+    if (!assignRoleName) {
+      toast.error('Vui lòng chọn vai trò cần gán')
+      return
+    }
     const targetUserId = selectedUser.user_id
     if (!targetUserId) {
       toast.error('Không tìm thấy ID thành viên')
@@ -128,7 +132,7 @@ export function PermissionsPage() {
             <span>Quản Lý Quyền Hạn (Permissions)</span>
           </h1>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-            Quản lý danh mục quyền hạn endpoint API và gán phân quyền cho từng thành viên hệ thống
+            Quản lý danh mục quyền hạn endpoint API và gán vai trò (Role) kế thừa quyền cho thành viên
           </p>
         </div>
       </div>
@@ -144,7 +148,7 @@ export function PermissionsPage() {
           },
           {
             key: 'assign',
-            label: 'Gán quyền cho Thành viên',
+            label: 'Gán Vai Trò cho Thành Viên',
             icon: UserCheck,
           },
         ]}
@@ -166,7 +170,10 @@ export function PermissionsPage() {
           userSearch={userSearch}
           onUserSearchChange={setUserSearch}
           selectedUser={selectedUser}
-          onSelectUser={setSelectedUser}
+          onSelectUser={(user) => {
+            setSelectedUser(user)
+            setAssignRoleName('')
+          }}
           roles={allRoles}
           assignRoleName={assignRoleName}
           onRoleNameChange={setAssignRoleName}

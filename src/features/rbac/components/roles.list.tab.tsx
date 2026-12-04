@@ -1,13 +1,14 @@
 // Component giao diện danh sách vai trò phục vụ quản trị phân quyền.
 import { useState, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Shield, Search } from 'lucide-react'
+import { Shield, Search, Users } from 'lucide-react'
 import type { Role } from '@/types/api.types'
 import { DataTable, type DataTableColumn } from '@/components/data.table'
 import { TableRowActions, renderTableDate } from '@/components/table.row.actions'
 import { useRolesQuery } from '@/features/rbac/hooks/use.rbac.query'
 import { useDebounce } from '@/hooks/use.debounce'
 import { toast } from '@/store/toast.store'
+import { SYSTEM_ROLE_NAMES } from '@/features/rbac/utils/rbac.access'
 
 interface RolesListTabProps {
   onOpenEditRole: (role: Role) => void
@@ -67,6 +68,11 @@ export function RolesListTab({
         const countB = Array.isArray(b.permissions) ? b.permissions.length : 0
         return sortOrder === 'asc' ? countA - countB : countB - countA
       }
+      if (sortKey === 'user_count') {
+        const countA = a.user_count ?? 0
+        const countB = b.user_count ?? 0
+        return sortOrder === 'asc' ? countA - countB : countB - countA
+      }
       if (sortKey === 'created_at') {
         const timeA = new Date(a.created_at || '').getTime()
         const timeB = new Date(b.created_at || '').getTime()
@@ -95,6 +101,11 @@ export function RolesListTab({
           <div>
             <div className="flex items-center gap-2">
               <span className="font-bold text-slate-900 dark:text-slate-100">{role.name}</span>
+              {SYSTEM_ROLE_NAMES.has(role.name) && (
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-500/20">
+                  {isVi ? 'Hệ thống' : 'System'}
+                </span>
+              )}
               {role.is_active ? (
                 <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-500/20">
                   {isVi ? 'Hoạt động' : 'Active'}
@@ -115,10 +126,29 @@ export function RolesListTab({
       ),
     },
     {
+      key: 'user_count',
+      title: isVi ? 'Số Tài Khoản' : 'Users',
+      width: '150px',
+      align: 'center',
+      sortable: true,
+      render: (role) => {
+        const count = role.user_count ?? 0
+        return (
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/20">
+            <Users className="w-3.5 h-3.5" />
+            <span>
+              {count} {isVi ? 'tài khoản' : 'users'}
+            </span>
+          </span>
+        )
+      },
+    },
+    {
       key: 'permissions_count',
       title: isVi ? 'Quyền Hạn (Permissions)' : 'Permissions',
-      width: '200px',
+      width: '180px',
       align: 'center',
+      sortable: true,
       render: (role) => {
         const count = Array.isArray(role.permissions) ? role.permissions.length : 0
         return (
@@ -154,7 +184,11 @@ export function RolesListTab({
       render: (role) => (
         <TableRowActions
           onEdit={() => onOpenEditRole(role)}
-          onDelete={() => onDeleteRole(role._id)}
+          onDelete={
+            SYSTEM_ROLE_NAMES.has(role.name) || (role.user_count ?? 0) > 0
+              ? undefined
+              : () => onDeleteRole(role._id)
+          }
           deleteTitle={isVi ? 'Xóa vai trò này?' : 'Delete this role?'}
           deleteDescription={
             isVi

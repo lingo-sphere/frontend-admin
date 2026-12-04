@@ -5,6 +5,36 @@ export interface RbacAccessContext {
   can: (method: string, apiPath: string) => boolean
 }
 
+export const SYSTEM_ROLE_NAMES = new Set(['ADMIN', 'INSTRUCTOR', 'STUDENT'])
+
+export const NON_STAFF_ROLE_NAMES = new Set(['STUDENT', 'GUEST'])
+
+export function isStaffRole(role?: string | null): boolean {
+  const normalized = (role || '').trim().toUpperCase()
+  return Boolean(normalized && !NON_STAFF_ROLE_NAMES.has(normalized))
+}
+
+export const ESSENTIAL_ADMIN_API_KEYS = new Set<string>([
+  'GET:/roles',
+  'POST:/roles',
+  'GET:/roles/:id',
+  'PUT:/roles/:id',
+  'DELETE:/roles/:id',
+  'POST:/roles/assign/:userId',
+  'GET:/permissions',
+  'POST:/permissions',
+  'GET:/permissions/:id',
+  'PUT:/permissions/:id',
+  'DELETE:/permissions/:id',
+  'POST:/auth/admin/users',
+  'POST:/auth/admin/users/:userId/update',
+])
+
+export function isEssentialAdminPermission(method?: string, apiPath?: string): boolean {
+  if (!method || !apiPath) return false
+  return ESSENTIAL_ADMIN_API_KEYS.has(`${method.toUpperCase()}:${apiPath.trim()}`)
+}
+
 export const ADMIN_ONLY_API_KEYS = new Set<string>([
   'POST:/auth/admin/users',
   'POST:/auth/admin/users/:userId/update',

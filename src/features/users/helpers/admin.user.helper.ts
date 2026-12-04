@@ -1,13 +1,10 @@
-/**
- * @file admin.user.helper.ts
- * @description Mã nguồn thành phần admin-user.helper.ts
- */
+// Kiểu dữ liệu và bộ lọc dùng chung cho màn hình quản lý tài khoản quản trị và giảng viên.
 
 export interface AdminUser {
   id: string
   name: string
   email: string
-  role: 'ADMIN' | 'INSTRUCTOR'
+  role: string
   is_active: boolean
   avatar?: string
   created_at: string
@@ -15,7 +12,7 @@ export interface AdminUser {
   phone?: string
 }
 
-export type FilterRole = 'ALL' | 'ADMIN' | 'INSTRUCTOR'
+export type FilterRole = string
 export type FilterStatus = 'ALL' | 'ACTIVE' | 'INACTIVE'
 
 export interface AdminUserStats {

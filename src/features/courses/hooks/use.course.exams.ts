@@ -18,7 +18,7 @@ export function useCourseExams() {
   const user = useAuthStore((state) => state.user)
   const profile = useAuthStore((state) => state.profile)
   const currentRole = (user?.role || profile?.role || '').toUpperCase()
-  const isTeacher = currentRole === 'TEACHER' || currentRole === 'INSTRUCTOR' || currentRole === 'GIANG_VIEN'
+  const isTeacher = currentRole !== 'ADMIN'
   const currentUserId = user?.user_id || profile?.user_id || ''
 
   const [selectedCourseId, setSelectedCourseId] = useState<string>('ALL')

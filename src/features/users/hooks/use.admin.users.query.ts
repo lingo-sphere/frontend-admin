@@ -1,14 +1,15 @@
-// Custom hook quản lý truy vấn và cập nhật trạng thái tài khoản quản trị bằng TanStack Query.
+// Custom hook quản lý truy vấn và cập nhật trạng thái tài khoản quản trị theo Role bằng TanStack Query.
 import { useQuery, useMutation, useQueryClient, keepPreviousData } from '@tanstack/react-query'
 import { userService } from '@/features/users/services/user.service'
 import { adminUserKeys } from '@/features/users/keys/admin.user.keys'
+import { isStaffRole } from '@/features/rbac/utils/rbac.access'
 import type { AdminUser } from '@/features/users/helpers/admin.user.helper'
 import type { UserProfile } from '@/types/api.types'
 
 export async function fetchAdminUsers(): Promise<AdminUser[]> {
   const [adminRes, teacherRes, allRes] = await Promise.allSettled([
-    userService.getAllUsers({ role: 'ADMIN', limit: 50 }),
-    userService.getAllUsers({ role: 'INSTRUCTOR', limit: 50 }),
+    userService.getAllUsers({ role: 'ADMIN', limit: 100 }),
+    userService.getAllUsers({ role: 'INSTRUCTOR', limit: 100 }),
     userService.getAllUsers({ limit: 100 }),
   ])
 
@@ -22,42 +23,22 @@ export async function fetchAdminUsers(): Promise<AdminUser[]> {
     return Array.isArray(paginated.result) ? paginated.result : []
   }
 
-  if (adminRes.status === 'fulfilled' && adminRes.value) {
-    extractList(adminRes.value).forEach((u) => {
-      if (u.user_id && !seenIds.has(u.user_id)) {
-        seenIds.add(u.user_id)
-        items.push(u)
-      }
-    })
-  }
-
-  if (teacherRes.status === 'fulfilled' && teacherRes.value) {
-    extractList(teacherRes.value).forEach((u) => {
-      if (u.user_id && !seenIds.has(u.user_id)) {
-        seenIds.add(u.user_id)
-        items.push(u)
-      }
-    })
-  }
-
-  if (allRes.status === 'fulfilled' && allRes.value) {
-    extractList(allRes.value).forEach((u) => {
-      const roleUpper = (u.role || '').toUpperCase()
-      if (roleUpper === 'ADMIN' || roleUpper === 'INSTRUCTOR') {
-        const uid = u.user_id
-        if (uid && !seenIds.has(uid)) {
-          seenIds.add(uid)
+  for (const res of [adminRes, teacherRes, allRes]) {
+    if (res.status === 'fulfilled' && res.value) {
+      extractList(res.value).forEach((u) => {
+        if (isStaffRole(u.role) && u.user_id && !seenIds.has(u.user_id)) {
+          seenIds.add(u.user_id)
           items.push(u)
         }
-      }
-    })
+      })
+    }
   }
 
   return items.map((u: UserProfile) => ({
     id: u.user_id,
     name: u.full_name,
     email: u.email,
-    role: u.role?.toUpperCase() === 'INSTRUCTOR' ? 'INSTRUCTOR' : 'ADMIN',
+    role: String(u.role || 'INSTRUCTOR').trim().toUpperCase(),
     is_active: u.status?.toUpperCase() === 'ACTIVE',
     avatar: u.avatar_url || undefined,
     created_at: u.created_at || new Date().toISOString(),

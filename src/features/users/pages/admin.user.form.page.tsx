@@ -1,5 +1,5 @@
-// Trang quản trị tạo mới và cập nhật tài khoản quản trị viên hoặc giảng viên hỗ trợ đa ngôn ngữ.
-import { useState, useEffect } from 'react'
+// Trang quản trị tạo mới và cập nhật tài khoản quản trị viên, giảng viên hoặc vai trò vận hành.
+import { useState, useEffect, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ChevronLeft } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
@@ -11,12 +11,15 @@ import { AdminUserPreviewCard } from '@/features/users/components/admin.user.pre
 import { StickyFormActionBar } from '@/components/sticky.form.action.bar'
 import { queryClient } from '@/config/query.config'
 import { adminUserKeys } from '@/features/users/keys/admin.user.keys'
+import { rbacKeys } from '@/features/rbac/keys/rbac.keys'
+import { useAllRolesQuery } from '@/features/rbac/hooks/use.rbac.query'
+import { isStaffRole } from '@/features/rbac/utils/rbac.access'
 
 interface AdminUserFormData {
   email: string
   password: string
   full_name: string
-  role: 'ADMIN' | 'INSTRUCTOR'
+  role: string
   status: 'ACTIVE' | 'BLOCKED'
 }
 
@@ -30,11 +33,17 @@ export function AdminUserFormPage({ editUserId }: AdminUserFormPageProps) {
   const isVi = i18n.language === 'vi'
   const isEditing = !!editUserId
 
+  const { data: allRoles = [] } = useAllRolesQuery(true)
+  const assignableStaffRoles = useMemo(
+    () => allRoles.filter((r) => r.is_active !== false && isStaffRole(r.name)),
+    [allRoles],
+  )
+
   const [formData, setFormData] = useState<AdminUserFormData>({
     email: '',
     password: '',
     full_name: '',
-    role: 'ADMIN',
+    role: 'INSTRUCTOR',
     status: 'ACTIVE',
   })
   const [showPassword, setShowPassword] = useState(false)
@@ -47,11 +56,12 @@ export function AdminUserFormPage({ editUserId }: AdminUserFormPageProps) {
         try {
           const profile = await userService.getProfileById(editUserId)
           if (profile) {
+            const loadedRole = String(profile.role || 'INSTRUCTOR').trim().toUpperCase()
             setFormData({
               email: profile.email || '',
               password: '',
               full_name: profile.full_name || '',
-              role: profile.role === 'INSTRUCTOR' ? 'INSTRUCTOR' : 'ADMIN',
+              role: isStaffRole(loadedRole) ? loadedRole : 'INSTRUCTOR',
               status: profile.status === 'BLOCKED' ? 'BLOCKED' : 'ACTIVE',
             })
           }
@@ -62,6 +72,11 @@ export function AdminUserFormPage({ editUserId }: AdminUserFormPageProps) {
       loadUser()
     }
   }, [editUserId])
+
+  const selectedRoleDetail = useMemo(
+    () => assignableStaffRoles.find((r) => r.name.toUpperCase() === formData.role.toUpperCase()),
+    [assignableStaffRoles, formData.role],
+  )
 
   const validateForm = (): boolean => {
     const newErrors: Record<string, string> = {}
@@ -88,7 +103,7 @@ export function AdminUserFormPage({ editUserId }: AdminUserFormPageProps) {
         await userService.updateAdminUser(editUserId, {
           email: formData.email.trim(),
           full_name: formData.full_name.trim(),
-          role: formData.role,
+          role: formData.role.trim().toUpperCase(),
           status: formData.status,
           password: formData.password ? formData.password : undefined,
         })
@@ -97,13 +112,16 @@ export function AdminUserFormPage({ editUserId }: AdminUserFormPageProps) {
         await userService.createAdminUser({
           email: formData.email.trim(),
           full_name: formData.full_name.trim(),
-          role: formData.role,
+          role: formData.role.trim().toUpperCase(),
           status: formData.status,
           password: formData.password,
         })
         toast.success(isVi ? 'Tạo tài khoản quản trị viên mới thành công!' : 'New admin account created successfully!')
       }
-      await queryClient.invalidateQueries({ queryKey: adminUserKeys.all })
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: adminUserKeys.all }),
+        queryClient.invalidateQueries({ queryKey: rbacKeys.all }),
+      ])
       navigate('/admins')
     } catch (err: unknown) {
       const errorMsg =
@@ -125,6 +143,17 @@ export function AdminUserFormPage({ editUserId }: AdminUserFormPageProps) {
     }
   }
 
+  const badgeText =
+    formData.role === 'ADMIN'
+      ? isVi
+        ? 'Quản trị viên'
+        : 'Administrator'
+      : formData.role === 'INSTRUCTOR'
+        ? isVi
+          ? 'Giảng viên'
+          : 'Instructor'
+        : formData.role
+
   return (
     <div className="w-full space-y-6">
       <div className="flex items-center justify-between">
@@ -138,12 +167,12 @@ export function AdminUserFormPage({ editUserId }: AdminUserFormPageProps) {
           </button>
           <div>
             <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">
-              {isEditing ? (isVi ? 'Chỉnh Sửa Quản Trị Viên' : 'Edit Administrator') : (isVi ? 'Thêm Quản Trị Viên Mới' : 'Add New Administrator')}
+              {isEditing ? (isVi ? 'Chỉnh Sửa Tài Khoản Vận Hành' : 'Edit Staff Account') : (isVi ? 'Thêm Thành Viên Vận Hành Mới' : 'Add New Staff Account')}
             </h1>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
               {isEditing
-                ? (isVi ? 'Cập nhật thông tin phân quyền và trạng thái tài khoản quản trị' : 'Update permission details and status for admin account')
-                : (isVi ? 'Khởi tạo tài khoản phân quyền quản trị cho cán bộ / giáo viên' : 'Create administrative or instructor user account')}
+                ? (isVi ? 'Cập nhật thông tin tài khoản và gán vai trò kế thừa quyền hạn' : 'Update account details and assigned RBAC role')
+                : (isVi ? 'Khởi tạo tài khoản và gán vai trò phù hợp theo cấu hình RBAC' : 'Create staff account and assign an active RBAC role')}
             </p>
           </div>
         </div>
@@ -164,6 +193,7 @@ export function AdminUserFormPage({ editUserId }: AdminUserFormPageProps) {
             <AdminUserRoleSelector
               selectedRole={formData.role}
               selectedStatus={formData.status}
+              availableRoles={assignableStaffRoles}
               onRoleChange={(role) => setFormData((prev) => ({ ...prev, role }))}
               onStatusChange={(status) => setFormData((prev) => ({ ...prev, status }))}
             />
@@ -174,6 +204,7 @@ export function AdminUserFormPage({ editUserId }: AdminUserFormPageProps) {
               fullName={formData.full_name}
               email={formData.email}
               role={formData.role}
+              roleDetail={selectedRoleDetail}
               status={formData.status}
               editUserId={editUserId}
               isEditing={isEditing}
@@ -184,7 +215,7 @@ export function AdminUserFormPage({ editUserId }: AdminUserFormPageProps) {
         <StickyFormActionBar
           title={formData.full_name || formData.email || (isEditing ? (isVi ? 'Tài khoản' : 'Account') : (isVi ? 'Tài khoản mới' : 'New Account'))}
           statusText={isEditing ? (isVi ? 'Đang chỉnh sửa:' : 'Editing:') : (isVi ? 'Đang tạo mới:' : 'Creating:')}
-          badgeText={formData.role === 'ADMIN' ? (isVi ? 'Quản trị viên' : 'Administrator') : (isVi ? 'Giảng viên' : 'Instructor')}
+          badgeText={badgeText}
           cancelText={isVi ? 'Hủy Bỏ' : 'Cancel'}
           saveText={isEditing ? (isVi ? 'Cập Nhật Tài Khoản' : 'Update Account') : (isVi ? 'Tạo Tài Khoản' : 'Create Account')}
           savingText={isVi ? 'Đang lưu...' : 'Saving...'}
