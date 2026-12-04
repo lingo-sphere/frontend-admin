@@ -1,3 +1,4 @@
+import { GradingClaimBadge } from './grading.claim.badge'
 // Bảng hiển thị danh sách bài nộp và yêu cầu phúc khảo phần luyện tập.
 
 import { useState, useMemo } from 'react'
@@ -38,7 +39,8 @@ export function PracticeSubmissionsTable({ skill, onOpenReview }: {
   const toDate = dateRange?.[1] ? dateRange[1].endOf('day').toISOString() : undefined
 
   const query = useQuery({
-    queryKey: ['practice-submissions', skill, status, standard, search, fromDate, toDate, page, pageSize],
+    queryKey: ['practice-submissions', user?.user_id, skill, status, standard, search, fromDate, toDate, page, pageSize],
+    refetchInterval: 15000,
     queryFn: () => practiceReviewService.list(skill, {
       status,
       search,
@@ -50,7 +52,7 @@ export function PracticeSubmissionsTable({ skill, onOpenReview }: {
     }),
   })
 
-  const items = query.data?.items || []
+  const items = useMemo(() => query.data?.items || [], [query.data?.items])
 
   const displayItems = useMemo(() => {
     if (!dateRange || !dateRange[0] || !dateRange[1]) return items
@@ -75,7 +77,7 @@ export function PracticeSubmissionsTable({ skill, onOpenReview }: {
           try {
             const p = await userService.getProfileById(id)
             if (p) map.set(id, p)
-          } catch {}
+          } catch { /* Optional learner profiles must not block the submission list. */ }
         })
       )
       return map
@@ -201,9 +203,10 @@ export function PracticeSubmissionsTable({ skill, onOpenReview }: {
       dataIndex: 'status',
       title: 'Trạng thái',
       sortable: true,
-      width: 135,
+      width: 190,
       align: 'center',
       render: (item) => {
+        if (item.grading_claims?.some(c => Date.parse(c.lease_until) > Date.now())) return <GradingClaimBadge claims={item.grading_claims} />
         if (item.record_type === 'GRADING_REQUEST') {
           const isFailed = item.status === 'FAILED'
           return (
@@ -276,12 +279,12 @@ export function PracticeSubmissionsTable({ skill, onOpenReview }: {
       align: 'center',
       fixed: false,
       render: (item) => item.record_type === 'GRADING_REQUEST' ? (
-        <div className="flex flex-wrap gap-2"><Button size="small" onClick={() => { if (onOpenReview) onOpenReview(item.id); else navigate(`/submissions/practice/${skill.toLowerCase()}/${item.id}`) }}>Xem / Chấm thủ công</Button><Button
+        <div className="flex flex-wrap gap-2"><Button size="small" onClick={() => { if (onOpenReview) onOpenReview(item.id); else navigate(`/submissions/practice/${skill.toLowerCase()}/${item.id}${item.read_only ? '?viewOnly=1' : ''}`) }}>{item.read_only ? 'Chỉ xem bài' : 'Xem / Chấm thủ công'}</Button><Button
           size="small"
           type="primary"
           ghost
           loading={retry.isPending && retry.variables === item.id}
-          disabled={retry.isPending}
+          disabled={retry.isPending || item.read_only}
           onClick={() => retry.mutate(item.id)}
           className="rounded-xl text-xs font-semibold whitespace-nowrap"
         >
@@ -294,11 +297,11 @@ export function PracticeSubmissionsTable({ skill, onOpenReview }: {
           ghost
           onClick={() => {
             if (onOpenReview) onOpenReview(item.id)
-            else navigate(`/submissions/practice/${skill.toLowerCase()}/${item.id}`)
+            else navigate(`/submissions/practice/${skill.toLowerCase()}/${item.id}${item.read_only ? '?viewOnly=1' : ''}`)
           }}
           className="rounded-xl text-xs font-semibold whitespace-nowrap px-3"
         >
-          Xem và chấm bài
+          {item.read_only ? 'Chỉ xem bài' : 'Xem và chấm bài'}
         </Button>
       ),
     },

@@ -1,9 +1,11 @@
+import { useAuthStore } from '@/features/auth/store/auth.store'
+import { GradingClaimBadge } from './grading.claim.badge'
 // Component hiển thị danh sách các phiên kiểm tra khóa học và thống kê tổng quan.
 
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import dayjs, { type Dayjs } from 'dayjs'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Button, Tooltip, DatePicker } from 'antd'
 import { Layers, CheckCircle2, AlertTriangle, RotateCcw } from 'lucide-react'
 import { DataTable, type DataTableColumn } from '@/components/data.table'
@@ -50,6 +52,8 @@ export function CourseTestSessionsTab({
   coursesError: Error | null
 }) {
   const navigate = useNavigate()
+  const client = useQueryClient()
+  const reviewer = useAuthStore(s => s.user?.user_id || s.profile?.user_id)
   const [type, setType] = useState('ALL')
   const [status, setStatus] = useState('ALL')
   const [search, setSearch] = useState('')
@@ -63,7 +67,8 @@ export function CourseTestSessionsTab({
   )
 
   const { data: rows = [], isLoading, error, refetch } = useQuery({
-    queryKey: ['course-test-sessions', targetCourses.map((c) => c.id).sort().join(',')],
+    refetchInterval: 15000,
+    queryKey: ['course-test-sessions', reviewer, targetCourses.map((c) => c.id).sort().join(',')],
     enabled: targetCourses.length > 0,
     queryFn: async (): Promise<SessionRow[]> => {
       const results = await Promise.all(
@@ -77,7 +82,7 @@ export function CourseTestSessionsTab({
       const profiles = new Map(
         await Promise.all(
           userIds.map(async (id) => {
-            return [id, await userService.getProfileById(id).catch(() => null)] as const
+            return [id, await client.fetchQuery({ queryKey: ['user-profile', id], staleTime: 300000, queryFn: () => userService.getProfileById(id) }).catch(() => null)] as const
           })
         )
       )
@@ -233,6 +238,7 @@ export function CourseTestSessionsTab({
       width: 130,
       align: 'center',
       render: (row) => {
+        if (row.grading_claims?.some(c => Date.parse(c.lease_until) > Date.now())) return <GradingClaimBadge claims={row.grading_claims} />
         const label = statuses[row.status] || row.status
         const isDone = row.status === 'SUBMITTED'
         const isExpired = row.status === 'EXPIRED'
@@ -293,7 +299,7 @@ export function CourseTestSessionsTab({
           size="small"
           type="primary"
           ghost
-          onClick={() => navigate(`/submissions/courses/${row.course_id}/sessions/${row._id}`)}
+          onClick={() => navigate(`/submissions/courses/${row.course_id}/sessions/${row._id}${row.read_only ? '?viewOnly=1' : ''}`)}
           className="rounded-lg text-xs font-semibold"
         >
           Xem bài làm
