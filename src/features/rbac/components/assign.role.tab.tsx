@@ -122,11 +122,14 @@ export function AssignRoleTab({
                 placeholder="Chọn vai trò cần gán"
                 options={roles.filter((r) => r.is_active !== false).map((r) => ({
                   value: r.name,
-                  label: `${r.name} - ${r.description || r.name}`,
+                  label: `${r.name} (${Array.isArray(r.permissions) ? r.permissions.length : 0} quyền) - ${r.description || r.name}`,
                   badge: r.name,
                 }))}
                 className="w-full"
               />
+              <p className="text-[11px] text-slate-400">
+                Tài khoản sẽ tự động kế thừa toàn bộ quyền hạn được cấu hình của vai trò này.
+              </p>
             </div>
 
             <button
@@ -134,7 +137,7 @@ export function AssignRoleTab({
               disabled={isAssigning || !assignRoleName}
               className="w-full h-11 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shadow-lg shadow-indigo-600/30 transition-all flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
             >
-              {isAssigning ? 'Đang cập nhật...' : 'Cấp quyền cho thành viên'}
+              {isAssigning ? 'Đang cập nhật...' : 'Gán vai trò cho thành viên'}
             </button>
           </form>
         ) : (

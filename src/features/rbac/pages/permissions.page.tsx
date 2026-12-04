@@ -132,7 +132,7 @@ export function PermissionsPage() {
             <span>Quản Lý Quyền Hạn (Permissions)</span>
           </h1>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-            Quản lý danh mục quyền hạn endpoint API và gán phân quyền cho từng thành viên hệ thống
+            Quản lý danh mục quyền hạn endpoint API và gán vai trò (Role) kế thừa quyền cho thành viên
           </p>
         </div>
       </div>
@@ -148,7 +148,7 @@ export function PermissionsPage() {
           },
           {
             key: 'assign',
-            label: 'Gán quyền cho Thành viên',
+            label: 'Gán Vai Trò cho Thành Viên',
             icon: UserCheck,
           },
         ]}

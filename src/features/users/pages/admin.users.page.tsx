@@ -11,6 +11,8 @@ import { AdminUserStatsOverview } from '@/features/users/components/admin.user.s
 import { AdminUserFilterBar } from '@/features/users/components/admin.user.filter.bar'
 import { getAdminUserColumns } from '@/features/users/components/admin.user.table.columns'
 import { useAdminUsersQuery, useUpdateAdminUserStatusMutation } from '@/features/users/hooks/use.admin.users.query'
+import { useAllRolesQuery } from '@/features/rbac/hooks/use.rbac.query'
+import { isStaffRole } from '@/features/rbac/utils/rbac.access'
 
 export function AdminUsersPage() {
   const { i18n } = useTranslation()
@@ -18,8 +20,20 @@ export function AdminUsersPage() {
   const navigate = useNavigate()
 
   const { data: admins = [], isLoading, refetch } = useAdminUsersQuery()
+  const { data: allRoles = [] } = useAllRolesQuery(true)
   const { isReloading: isRefreshing, trigger: handleRefresh } = useReloadAnimation(refetch)
   const { mutateAsync: updateStatusMutate } = useUpdateAdminUserStatusMutation()
+
+  const availableRoleNames = useMemo(() => {
+    const names = new Set<string>(['ADMIN', 'INSTRUCTOR'])
+    for (const r of allRoles) {
+      if (isStaffRole(r.name)) names.add(r.name.toUpperCase())
+    }
+    for (const a of admins) {
+      if (isStaffRole(a.role)) names.add(a.role.toUpperCase())
+    }
+    return Array.from(names)
+  }, [allRoles, admins])
 
   const [searchTerm, setSearchTerm] = useState<string>('')
   const [selectedRole, setSelectedRole] = useState<FilterRole>('ALL')
@@ -80,7 +94,7 @@ export function AdminUsersPage() {
     return {
       total: admins.length,
       admins: admins.filter((a) => a.role === 'ADMIN').length,
-      teachers: admins.filter((a) => a.role === 'INSTRUCTOR').length,
+      teachers: admins.filter((a) => a.role !== 'ADMIN').length,
       active: admins.filter((a) => a.is_active).length,
     }
   }, [admins])
@@ -169,6 +183,7 @@ export function AdminUsersPage() {
             onRoleChange={setSelectedRole}
             selectedStatus={selectedStatus}
             onStatusChange={setSelectedStatus}
+            availableRoles={availableRoleNames}
           />
         }
         pagination={{

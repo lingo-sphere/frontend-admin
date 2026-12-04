@@ -48,6 +48,7 @@ import { userService } from '@/features/users/services/user.service'
 import { ApiRequestError } from '@/services/api.client'
 import { queryClient } from '@/config/query.config'
 import { storage, STORAGE_KEYS } from '@/lib/storage'
+import { isStaffRole } from '@/features/rbac/utils/rbac.access'
 import type { AuthUser, PermissionItem, UserProfile } from '@/types/api.types'
 
 interface AuthState {
@@ -144,8 +145,7 @@ const getStoredUser = (): AuthUser | null => {
     storage.get<AuthUser>(STORAGE_KEYS.USER) ||
     storage.session.get<AuthUser>(STORAGE_KEYS.USER)
   if (user) {
-    const role = (user.role || '').toUpperCase()
-    if (role !== 'ADMIN' && role !== 'INSTRUCTOR') {
+    if (!isStaffRole(user.role)) {
       return null
     }
   }
@@ -200,9 +200,9 @@ export const authStore = createStore<AuthState>()((set, get) => ({
       if (revision !== getAuthSessionRevision()) return false
       const { user, access_token, refresh_token } = res
       const role = (user?.role || '').toUpperCase()
-      if (role !== 'ADMIN' && role !== 'INSTRUCTOR') {
+      if (!isStaffRole(role)) {
         throw new Error(
-          'Tài khoản học viên (USER/LEARNER) không có quyền truy cập trang quản trị Admin.',
+          'Tài khoản học viên (STUDENT) không có quyền truy cập trang quản trị Admin.',
         )
       }
 
@@ -307,7 +307,7 @@ export const authStore = createStore<AuthState>()((set, get) => ({
       const user = await authService.getMe()
       if (revision !== getAuthSessionRevision()) return
       const role = (user?.role || '').toUpperCase()
-      if (role !== 'ADMIN' && role !== 'INSTRUCTOR') {
+      if (!isStaffRole(role)) {
         await get().logout()
         return
       }
@@ -375,7 +375,7 @@ export const authStore = createStore<AuthState>()((set, get) => ({
         )
           return
         const role = (latestUser?.role || '').toUpperCase()
-        if (role !== 'ADMIN' && role !== 'INSTRUCTOR') {
+        if (!isStaffRole(role)) {
           await get().logout()
           return
         }
