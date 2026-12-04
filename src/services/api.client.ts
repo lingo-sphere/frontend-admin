@@ -38,7 +38,15 @@ function clearAllAdminTokens(): void {
 }
 
 function isKickoutMessage(message: string): boolean {
-  return message.includes('thiết bị khác') || message.includes('đăng nhập trên một thiết bị')
+  const lower = message.toLowerCase()
+  return (
+    lower.includes('thiết bị khác') ||
+    lower.includes('đăng nhập trên một thiết bị') ||
+    lower.includes('không còn hoạt động') ||
+    lower.includes('bị tạm khóa') ||
+    lower.includes('bị khóa') ||
+    lower.includes('account blocked')
+  )
 }
 
 function extractRefreshErrorInfo(error: unknown): { status?: number; message: string } {
