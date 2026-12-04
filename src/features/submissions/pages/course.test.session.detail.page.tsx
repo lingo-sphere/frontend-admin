@@ -1,6 +1,6 @@
 // Trang xem chi tiết bài làm kiểm tra khóa học, sửa điểm và nhận xét học viên hỗ trợ đa ngôn ngữ.
 import { useMemo, useState, useEffect, useRef } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { Button, Image, Spin } from 'antd'
 import { SeekableAudioPlayer } from '@/features/submissions/components/seekable.audio.player'
@@ -59,7 +59,9 @@ export function CourseTestSessionDetailPage({
   courseId, sessionId,
 }: CourseTestSessionDetailPageProps) {
   const navigate = useNavigate()
-  return <GradingWorkspace key={`${courseId}:${sessionId}`} endpoint={`/progress/teacher/independent/courses/${courseId}/sessions/${sessionId}`}
+  const [params] = useSearchParams()
+  const viewOnly = params.get('viewOnly') === '1'
+  return <GradingWorkspace key={`${courseId}:${sessionId}:${viewOnly}`} viewOnly={viewOnly} endpoint={`/progress/teacher/independent/courses/${courseId}/sessions/${sessionId}`}
     title="Chấm bài kiểm tra khóa học"
     back={<button type="button" className="min-h-10 text-sm text-slate-600" onClick={() => navigate(`/submissions/courses?courseId=${encodeURIComponent(courseId)}`)}>← Quay lại danh sách</button>}>
     <CourseAiSessionDetailPage courseId={courseId} sessionId={sessionId} />
@@ -350,7 +352,7 @@ function CourseAiSessionDetailPage({
 
   return (
     <div className="space-y-6 animate-in fade-in duration-200">
-      {awaitingGrade && <div role="status" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Bài thi chưa có đủ điểm hợp lệ. <button className="font-semibold underline" onClick={() => navigate('/submissions')}>Mở hàng đợi Cần xử lý để nhận chấm Speaking/Writing</button>. Kết quả tổng sẽ tự hoàn tất khi đủ điểm.</div>}
+      {awaitingGrade && <div role="status" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Bài thi chưa có đủ điểm hợp lệ. Chấm từng phần Speaking/Writing trong tab Giáo viên chấm độc lập. Kết quả tổng sẽ tự hoàn tất khi đủ điểm.</div>}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div className="flex items-center gap-3">
           <button
@@ -382,7 +384,7 @@ function CourseAiSessionDetailPage({
             {isVi ? 'Tải lại bài làm' : 'Reload Submission'}
           </Button>
 
-          <Button
+          {!comparisonOnly && <Button
             type="primary"
             size="small"
             loading={reviewMutation.isPending}
@@ -392,7 +394,7 @@ function CourseAiSessionDetailPage({
             className="rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-500"
           >
             {isVi ? 'Lưu thay đổi' : 'Save Changes'}
-          </Button>
+          </Button>}
         </div>
       </div>
 
@@ -495,7 +497,7 @@ function CourseAiSessionDetailPage({
             </div>
           </div>
 
-          <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xs space-y-4">
+          {!comparisonOnly && <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xs space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-slate-100 dark:border-slate-800/80 pb-3.5">
               <div className="flex items-center gap-2.5">
                 <div className="w-8 h-8 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center font-bold">
@@ -625,7 +627,7 @@ function CourseAiSessionDetailPage({
                 </Button>
               </div>
             </div>
-          </div>
+          </div>}
 
           {questionStats.total > 0 && (
             <div className="sticky top-[68px] z-30 p-3.5 sm:p-4 rounded-2xl bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border border-slate-200/90 dark:border-slate-800/90 shadow-md space-y-3 transition-all">
@@ -854,7 +856,7 @@ function CourseAiSessionDetailPage({
                     </div>
                   )}
 
-                  <div className="p-3.5 rounded-xl border border-indigo-100 dark:border-indigo-900/60 bg-indigo-50/30 dark:bg-indigo-950/20 space-y-3">
+                  {!comparisonOnly && <div className="p-3.5 rounded-xl border border-indigo-100 dark:border-indigo-900/60 bg-indigo-50/30 dark:bg-indigo-950/20 space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-2 border-b border-indigo-100/80 dark:border-indigo-900/40 pb-2.5">
                       <div className="flex items-center gap-2">
                         <MessageSquare className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
@@ -919,7 +921,7 @@ function CourseAiSessionDetailPage({
                         {isVi ? 'Lưu câu này' : 'Save Question'}
                       </button>
                     </div>
-                  </div>
+                  </div>}
                 </div>
               )
             })}

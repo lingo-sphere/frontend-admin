@@ -75,7 +75,14 @@ export const AiSubmissionFeedbackSchema = z.object({
   improvement_tips: z.array(z.string()).default([]),
 }).passthrough()
 
+const GradingClaimsSchema = z.array(z.object({
+  reviewer_id: z.string(), reviewer_name: z.string(), lease_until: z.string(), is_mine: z.boolean(),
+  source_key: z.string().optional(), skill: z.string().optional(),
+})).optional()
+
 export const SkillSubmissionItemSchema = z.object({
+  grading_claims: GradingClaimsSchema,
+  read_only: z.boolean().optional(),
   _id: z.string(),
   user_id: z.string(),
   user_name: z.string().default(''),
@@ -103,6 +110,8 @@ export const SkillSubmissionItemSchema = z.object({
 export const SkillSubmissionListSchema = z.array(SkillSubmissionItemSchema)
 
 export const CourseTestSessionSchema = z.object({
+  grading_claims: GradingClaimsSchema,
+  read_only: z.boolean().optional(),
   _id: z.string(),
   user_id: z.string(),
   course_id: z.string(),

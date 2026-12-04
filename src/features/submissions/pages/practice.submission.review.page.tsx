@@ -6,7 +6,7 @@ import { composeTeacherFeedback } from '@/features/submissions/helpers/teacher.q
 import { useAuthStore } from '@/features/auth/store/auth.store'
 // Trang chi tiết xem bài làm và xử lý chấm điểm, phúc khảo bài luyện tập hỗ trợ đa ngôn ngữ.
 import { useState, useEffect } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Button, Image, Spin } from 'antd'
 import {
@@ -124,7 +124,9 @@ export function PracticeSubmissionReviewPage({
   skill, id,
 }: PracticeSubmissionReviewPageProps) {
   const navigate = useNavigate()
-  return <GradingWorkspace key={`${skill}:${id}`} endpoint={`/practice/admin/submissions/${skill}/${id}/independent`}
+  const [params] = useSearchParams()
+  const viewOnly = params.get('viewOnly') === '1'
+  return <GradingWorkspace key={`${skill}:${id}:${viewOnly}`} viewOnly={viewOnly} endpoint={`/practice/admin/submissions/${skill}/${id}/independent`}
     title={`Chấm bài luyện tập ${skill === 'SPEAKING' ? 'Speaking' : 'Writing'}`}
     back={<button type="button" className="min-h-10 text-sm text-slate-600" onClick={() => navigate(`/submissions/practice/${skill.toLowerCase()}`)}>← Quay lại danh sách</button>}>
     <PracticeAiReviewPage skill={skill} id={id} />
@@ -205,7 +207,6 @@ function PracticeAiReviewPage({
           item={item}
           skill={skill}
           onDecisionSuccess={() => {
-            void client.invalidateQueries({ queryKey: ['grading-work-queue'] })
             void client.invalidateQueries({ queryKey: ['practice-submissions'] })
             void client.invalidateQueries({ queryKey: ['practice-submission-detail', skill, id] })
           }}
@@ -657,7 +658,7 @@ function PracticeReviewContent({
       </div>
 
       {/* Khung Quyết định của giáo viên: 1 frame rộng toàn chiều ngang nối tiếp xuống dưới */}
-      <div className="rounded-2xl border border-indigo-200 dark:border-indigo-900 bg-white dark:bg-slate-900 p-6 space-y-5 shadow-sm">
+      {!comparisonOnly && <div className="rounded-2xl border border-indigo-200 dark:border-indigo-900 bg-white dark:bg-slate-900 p-6 space-y-5 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800/80 pb-4">
           <div className="flex items-center gap-2 text-indigo-700 dark:text-indigo-400 font-bold text-base">
             <Award className="w-5 h-5 text-indigo-600" />
@@ -752,7 +753,7 @@ function PracticeReviewContent({
                 </button>
               </div>
         </div>
-      </div>
+      </div>}
     </div>
   )
 }

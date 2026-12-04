@@ -99,7 +99,6 @@ export const navGroups: NavGroup[] = [
       {
         id: 'submissions', icon: FileCheck2, label: 'Chấm điểm & Phúc khảo',
         children: [
-          { id: 'grading-work-queue', label: 'Cần xử lý · Chấm độc lập' },
           { id: 'practice-speaking-submissions', label: 'Bài luyện Speaking' },
           { id: 'practice-writing-submissions', label: 'Bài luyện Writing' },
           { id: 'course-submissions', label: 'Bài kiểm tra khóa học' },

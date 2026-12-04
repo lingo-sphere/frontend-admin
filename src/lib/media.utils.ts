@@ -67,7 +67,7 @@ export function resolveMediaUrl(urlOrPath?: string | null): string {
   const trimmed = urlOrPath.trim()
   if (!trimmed) return ''
 
-  if (isExternalStorageUrl(trimmed)) {
+  if (trimmed.startsWith('blob:') || trimmed.startsWith('data:') || isExternalStorageUrl(trimmed)) {
     return trimmed
   }
 

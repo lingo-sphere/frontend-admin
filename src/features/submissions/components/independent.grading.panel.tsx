@@ -1,7 +1,9 @@
+import { GradingClaimBadge } from './grading.claim.badge'
+import type { GradingClaim } from '../helpers/grading.claim'
 import { useEffect, useId, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Button, Image, Spin } from 'antd'
-import { CheckCircle2, FileText, ShieldCheck } from 'lucide-react'
+import { CheckCircle2, FileText, RotateCcw, ShieldCheck } from 'lucide-react'
 import { api } from '@/services/api.client'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { resolveMediaUrl } from '@/features/media/utils/media.utils'
@@ -13,7 +15,8 @@ import { IndependentGradingStatus } from './independent.grading.status'
 
 interface Question { index: number; text: string; passage: string; image_url: string; audio_url: string; options: string[]; selected_option: string }
 interface Evidence {
-  empty_submission?: boolean; task_source?: string
+  read_only?: boolean; grading_claims?: GradingClaim[]
+  empty_submission?: boolean; task_source?: string; task_available?: boolean
   fixed_rubric?: TeacherRubric | null
   grading_status: string; review_count: number; target_review_count: number; can_submit: boolean; can_view_comparison: boolean
   lease_token?: string; lease_until?: string; blocked_reason?: string; delivery_status?: string
@@ -37,13 +40,13 @@ function EvidenceMedia({ value, image = false, onError }: { value: string; image
     : <SeekableAudioPlayer src={src} onError={onError} className="w-full" />
 }
 
-export function IndependentGradingPanel({ endpoint, aiViewed = false }: { endpoint: string; aiViewed?: boolean }) {
+export function IndependentGradingPanel({ endpoint, aiViewed = false, readOnly = false }: { endpoint: string; aiViewed?: boolean; readOnly?: boolean }) {
   const reviewer = useAuthStore(s => s.user?.user_id || s.profile?.user_id)
   const query = useQuery({ queryKey: ['independent-assessment', endpoint, reviewer],
-    queryFn: () => api.post<Evidence>(`${endpoint}/open`, {}), retry: false, staleTime: 30000, refetchInterval: 60000 })
+    queryFn: () => api.post<Evidence>(`${endpoint}/open`, { view_only: readOnly }), retry: false, staleTime: 30000, refetchOnMount: 'always', refetchInterval: 60000 })
   if (query.isPending) return <div role="status" className="rounded-xl border p-6"><Spin /> <span className="ml-2">Đang tải đề và bài làm gốc…</span></div>
   if (query.isError) return <div role="alert" className="space-y-3 rounded-xl border border-rose-200 p-4 text-sm"><p>{query.error.message}</p><Button onClick={() => void query.refetch()}>Thử tải lại phiếu độc lập</Button></div>
-  return <div className="space-y-3"><div className="flex justify-end"><Button size="small" loading={query.isFetching} onClick={() => void query.refetch()}>Cập nhật trạng thái</Button></div><IndependentForm key={`${endpoint}:${reviewer}:${query.data.source_hash}`} endpoint={endpoint} evidence={{ ...query.data, rubric: query.data.fixed_rubric || query.data.rubric }} aiViewed={aiViewed} /></div>
+  return <div className="space-y-3"><div className="flex justify-end"><Button size="small" shape="round" icon={<RotateCcw size={13} />} loading={query.isFetching} onClick={() => void query.refetch()}>Làm mới</Button></div><IndependentForm key={`${endpoint}:${reviewer}:${query.data.source_hash}`} endpoint={endpoint} evidence={{ ...query.data, read_only: readOnly || query.data.read_only, rubric: query.data.fixed_rubric || query.data.rubric }} aiViewed={aiViewed} /></div>
 }
 
 function IndependentForm({ endpoint, evidence, aiViewed }: { endpoint: string; evidence: Evidence; aiViewed: boolean }) {
@@ -56,7 +59,7 @@ function IndependentForm({ endpoint, evidence, aiViewed }: { endpoint: string; e
   const [mediaError, setMediaError] = useState(false)
   const [questionGrades, setQuestionGrades] = useState<Record<number, string>>({})
   const hasRubricInput = Boolean(draft.outcome || draft.reason || Object.keys(draft.scores).length)
-  const preview = useTeacherGrade(evidence.rubric, draft, evidence.task, evidence.content, `${endpoint}/preview`)
+  const preview = useTeacherGrade(evidence.read_only ? null : evidence.rubric, draft, evidence.task, evidence.content, `${endpoint}/preview`)
   const save = useMutation({
     mutationKey: ['independent-submit', endpoint],
     mutationFn: () => api.post(`${endpoint}/submit`, { source_hash: evidence.source_hash, lease_token: evidence.lease_token, evidence_confirmed: confirmed,
@@ -65,14 +68,12 @@ function IndependentForm({ endpoint, evidence, aiViewed }: { endpoint: string; e
       question_grades: evidence.questions.map(q => ({ index: q.index, is_correct: questionGrades[q.index] === 'yes' })) }),
     onSuccess: () => {
       void client.invalidateQueries({ queryKey: ['independent-assessment', endpoint] })
-      void client.invalidateQueries({ queryKey: ['grading-work-queue'] })
       void client.invalidateQueries({ queryKey: ['practice-submissions'] })
       void client.invalidateQueries({ queryKey: ['independent-comparison', endpoint] })
     },
   })
   const decline = useMutation({ mutationFn: () => api.post(`${endpoint}/decline`, {}), onSuccess: () => {
     void client.invalidateQueries({ queryKey: ['independent-assessment', endpoint] })
-    void client.invalidateQueries({ queryKey: ['grading-work-queue'] })
   } })
   const recordedEmpty = evidence.empty_submission && draft.outcome === 'UNGRADABLE' && (evidence.skill === 'WRITING' || draft.ungradableReason === 'EMPTY_OR_MEANINGLESS')
   const missingEvidence = recordedEmpty ? false : evidence.skill === 'WRITING' ? !evidence.content.trim()
@@ -93,10 +94,11 @@ function IndependentForm({ endpoint, evidence, aiViewed }: { endpoint: string; e
   return <div className="space-y-5">
     <div className="flex items-start gap-3 rounded-xl border border-indigo-200 bg-indigo-50/50 p-4 dark:border-indigo-900 dark:bg-indigo-950/20">
       <ShieldCheck aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-indigo-600" />
-      <div className="space-y-2 text-sm"><h2 className="font-semibold">Phiếu giáo viên chấm độc lập</h2><IndependentGradingStatus status={evidence.grading_status} count={evidence.review_count} /><p className="leading-6 text-slate-600 dark:text-slate-300">Chấm từ đề và bài làm gốc. Phiếu đầu chưa đổi điểm học viên. Hệ thống chốt sau hai phiếu đồng thuận, hoặc cần thêm một giáo viên trọng tài; bài chốt được khóa vĩnh viễn.</p></div>
+      <div className="space-y-2 text-sm"><h2 className="font-semibold">Phiếu giáo viên chấm độc lập</h2><IndependentGradingStatus status={evidence.grading_status} count={evidence.review_count} /><p className="leading-6 text-slate-600 dark:text-slate-300">{evidence.read_only ? 'Bạn đang xem đề và bài làm gốc. Mở tab Đối chiếu AI để xem điểm và nhận xét tự động.' : 'Một giáo viên chấm từ đề và bài làm gốc, tự nhập điểm và nhận xét. Nộp phiếu sẽ chốt điểm cho học viên. Điểm, nhận xét AI và bản chép tự động được ẩn trong trang này.'}</p></div>
     </div>
-    {(aiViewed || evidence.ai_viewed) && !evidence.own_assessment && <p role="status" className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">Bạn đã tiếp xúc kết quả AI nên không thể nộp phiếu chấm mù cho bài này.</p>}
-    {evidence.blocked_reason && <p role="status" className="rounded-xl border p-3 text-sm">{evidence.blocked_reason}</p>}
+    {!evidence.read_only && (aiViewed || evidence.ai_viewed) && !evidence.own_assessment && <p role="status" className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">Bạn đã tiếp xúc kết quả AI nên không thể nộp phiếu chấm mù cho bài này.</p>}
+    <GradingClaimBadge claims={evidence.grading_claims} />
+    {evidence.blocked_reason && (!evidence.read_only || evidence.task_available === false) && <p role="status" className="rounded-xl border p-3 text-sm">{evidence.blocked_reason}</p>}
     {!evidence.can_submit && !evidence.can_view_comparison && !evidence.own_assessment && <Button loading={decline.isPending} onClick={() => decline.mutate()}>Chỉ xem đối chiếu — không tham gia chấm mù bài này</Button>}
     {evidence.task_source === 'CURRENT_EXERCISE_LEGACY_FALLBACK' && <p className="rounded-xl border p-3 text-sm">Bài cũ thiếu snapshot: đề được khôi phục từ bài tập hiện tại. Cần xác nhận đề này phù hợp với bài đã nộp; không coi đây là snapshot lịch sử đã được chứng thực.</p>}
     {evidence.empty_submission && <p className="rounded-xl border p-3 text-sm">Dữ liệu nộp gốc ghi nhận bài trống. Phân biệt với tệp bị mất/lỗi kỹ thuật trước khi chọn “Không có nội dung có thể chấm”.</p>}
@@ -118,12 +120,12 @@ function IndependentForm({ endpoint, evidence, aiViewed }: { endpoint: string; e
         : <>{evidence.audio_url && <EvidenceMedia value={evidence.audio_url} onError={() => setMediaError(true)} />}{evidence.recordings.map((r, i) => <div key={i} className="space-y-2"><p className="text-sm font-medium">Bản thu lượt {r.turn_number || i + 1}</p><EvidenceMedia value={r.audio_url || (r.audio_data ? r.audio_data.startsWith('data:') ? r.audio_data : `data:audio/webm;base64,${r.audio_data}` : r.recording_media_id)} onError={() => setMediaError(true)} /></div>)}<p className="text-xs text-slate-500">Nghe bản thu gốc và tự ghi dẫn chứng; phiếu này không hiển thị bản chép tự động.</p></>}
     </section>}
 
-    {evidence.submissions?.map(s => <section key={s.id} className="space-y-3 rounded-xl border p-4"><h3 className="font-semibold">Phần {s.skill} — chấm riêng theo rubric</h3><IndependentGradingPanel endpoint={`/progress/teacher/independent/submissions/${s.id}`} aiViewed={aiViewed || evidence.ai_viewed} /></section>)}
+    {evidence.submissions?.map(s => <section key={s.id} className="space-y-3 rounded-xl border p-4"><h3 className="font-semibold">Phần {s.skill} — chấm riêng theo rubric</h3><IndependentGradingPanel endpoint={`/progress/teacher/independent/submissions/${s.id}`} aiViewed={aiViewed || evidence.ai_viewed} readOnly={evidence.read_only} /></section>)}
 
     {evidence.own_assessment ? <section role="status" className="space-y-3 rounded-xl border border-emerald-200 p-4"><h3 className="flex items-center gap-2 font-semibold"><CheckCircle2 aria-hidden="true" className="size-5 text-emerald-600" />Đã nộp phiếu của bạn</h3><p>Điểm giáo viên: {evidence.own_assessment.raw_score ?? evidence.own_assessment.overall_score}/{evidence.own_assessment.max_score}</p>
       {evidence.own_assessment.criteria_scores && <dl className="grid gap-2 text-sm sm:grid-cols-2">{Object.entries(evidence.own_assessment.criteria_scores).map(([key, score]) => <div key={key} className="flex justify-between gap-3 rounded-lg border p-2"><dt>{evidence.rubric?.criteria.find(c => c.key === key)?.label || key}</dt><dd>{score == null ? 'Không áp dụng' : `${score}/100`}</dd></div>)}</dl>}
-      <p className="whitespace-pre-wrap text-sm">{evidence.own_assessment.feedback}</p><p className="text-xs text-slate-500">{evidence.own_assessment.provenance === 'AI_EXPOSED' ? 'Đã tiếp xúc kết quả AI trước khi nộp.' : 'Ẩn AI trong phiếu; người chấm tự xác nhận chưa xem trước. Chưa xác minh tính độc lập bên ngoài hệ thống.'}</p></section>
-      : evidence.grading_status !== 'FINALIZED' && (evidence.skill !== 'OBJECTIVE' || evidence.questions.length > 0) && <form onSubmit={event => { event.preventDefault(); if (!blockers.length) save.mutate() }} className="space-y-4">
+      <p className="whitespace-pre-wrap text-sm">{evidence.own_assessment.feedback}</p><p className="text-xs text-slate-500">{evidence.delivery_status === 'APPLIED' ? 'Điểm đã được đồng bộ cho học viên.' : 'Phiếu đã lưu. Hệ thống đang đồng bộ điểm cho học viên.'}</p><p className="text-xs text-slate-500">{evidence.own_assessment.provenance === 'AI_EXPOSED' ? 'Đã tiếp xúc kết quả AI trước khi nộp.' : 'Ẩn AI trong phiếu; người chấm tự xác nhận chưa xem trước. Chưa xác minh tính độc lập bên ngoài hệ thống.'}</p></section>
+      : !evidence.read_only && evidence.grading_status !== 'FINALIZED' && (evidence.skill !== 'OBJECTIVE' || evidence.questions.length > 0) && <form onSubmit={event => { event.preventDefault(); if (!blockers.length) save.mutate() }} className="space-y-4">
         <fieldset disabled={save.isPending || !evidence.can_submit} className="space-y-4">
           {evidence.questions.map(q => <section key={q.index} className="space-y-3 rounded-xl border p-4"><h3 className="font-medium">Câu {q.index + 1}</h3>{q.passage && <p className="whitespace-pre-wrap text-sm">{q.passage}</p>}<p className="whitespace-pre-wrap text-sm">{q.text}</p>{q.image_url && <EvidenceMedia value={q.image_url} image onError={() => setMediaError(true)} />}{q.audio_url && <EvidenceMedia value={q.audio_url} onError={() => setMediaError(true)} />}<ol className="space-y-1 text-sm">{q.options.map((o, i) => <li key={i}>{String.fromCharCode(65 + i)}. {o}</li>)}</ol><p className="text-sm font-medium">Học viên chọn: {q.selected_option || 'Chưa trả lời'}</p><label className="block text-sm">Giáo viên đánh giá<select required value={questionGrades[q.index] || ''} onChange={e => setQuestionGrades(v => ({ ...v, [q.index]: e.target.value }))} className="mt-1 min-h-11 w-full rounded-lg border bg-white p-2 dark:bg-slate-900"><option value="">Chọn kết quả</option><option value="yes">Đúng</option><option value="no">Sai / chưa trả lời</option></select></label></section>)}
           {evidence.rubric && <TeacherRubricEditor rubric={evidence.rubric} value={draft} onChange={setDraft} calculated={preview.grade} pending={preview.pending} error={hasRubricInput ? preview.error : null} />}
@@ -135,7 +137,7 @@ function IndependentForm({ endpoint, evidence, aiViewed }: { endpoint: string; e
         {save.isError && <p role="alert" className="text-sm text-rose-700">{save.error.message}</p>}
         {priorExposure === 'yes' && <Button loading={decline.isPending} onClick={() => decline.mutate()}>Trả suất chấm — tôi đã xem kết quả AI</Button>}
         {decline.isError && <p role="alert" className="text-sm text-rose-700">{decline.error.message}</p>}
-        <Button htmlType="submit" type="primary" loading={save.isPending} disabled={Boolean(blockers.length)} aria-describedby={blockers.length ? issuesId : undefined}>Nộp phiếu chấm độc lập</Button>
+        <Button htmlType="submit" type="primary" loading={save.isPending} disabled={Boolean(blockers.length)} aria-describedby={blockers.length ? issuesId : undefined}>Lưu và chốt điểm giáo viên</Button>
       </form>}
     {evidence.skill === 'OBJECTIVE' && !evidence.questions.length && !evidence.submissions?.length && <p role="status" className="text-sm">Phiên này chưa có đề và bài làm gốc để chấm độc lập.</p>}
   </div>

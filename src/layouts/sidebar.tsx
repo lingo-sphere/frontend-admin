@@ -103,7 +103,6 @@ export function Sidebar({ mobile = false }: SidebarProps) {
         case 'course-exams':
           return hasPermission('GET', '/courses') || hasModulePermission('COURSES')
         case 'practice-speaking-submissions':
-        case 'grading-work-queue':
         case 'practice-writing-submissions':
         case 'course-submissions':
         case 'submissions':

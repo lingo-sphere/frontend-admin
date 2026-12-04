@@ -1,5 +1,6 @@
 // Trình phát audio hỗ trợ hiển thị tổng thời lượng và tua (seek) chính xác cho file WebM ghi âm từ trình duyệt.
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
+import { CustomAudioPlayer } from '@/components/custom.audio.player'
 
 function encodeWavFromAudioBuffer(buffer: AudioBuffer): Blob {
   const numChannels = Math.min(2, buffer.numberOfChannels || 1)
@@ -50,14 +51,13 @@ function encodeWavFromAudioBuffer(buffer: AudioBuffer): Blob {
 
 export function SeekableAudioPlayer({
   src,
-  className = 'w-full h-10',
+  className = 'w-full',
   onError,
 }: {
   src: string
   className?: string
   onError?: () => void
 }) {
-  const audioRef = useRef<HTMLAudioElement | null>(null)
   const [resolvedSrc, setResolvedSrc] = useState(src)
 
   useEffect(() => {
@@ -102,29 +102,16 @@ export function SeekableAudioPlayer({
     }
   }, [src])
 
-  const handleLoadedMetadata = () => {
-    const audio = audioRef.current
-    if (!audio) return
-    if (audio.duration === Infinity || Number.isNaN(audio.duration)) {
-      const fixDuration = () => {
-        audio.ontimeupdate = null
-        audio.currentTime = 0
-      }
-      audio.ontimeupdate = fixDuration
-      audio.currentTime = 1e101
-    }
-  }
+  const isCompact = /\bh-(?:7|8|9)\b/.test(className)
+  const sanitizedClassName = className.replace(/\bh-(?:7|8|9|10)\b/g, '').trim()
 
   return (
-    <audio
-      ref={audioRef}
+    <CustomAudioPlayer
       key={resolvedSrc}
-      controls
-      preload="metadata"
       src={resolvedSrc}
-      onLoadedMetadata={handleLoadedMetadata}
+      variant={isCompact ? 'compact' : 'default'}
+      className={sanitizedClassName}
       onError={onError}
-      className={className}
     />
   )
 }
