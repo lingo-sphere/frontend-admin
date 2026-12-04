@@ -69,7 +69,7 @@ export function ToeicTipsTab() {
   const canUpdate = can('PUT', '/vocabulary/admin/toeic-tips/:id')
   const canPublish = can('PATCH', '/vocabulary/admin/toeic-tips/:id/publish')
   const canDelete = can('DELETE', '/vocabulary/admin/toeic-tips/:id')
-  const canUploadImage = can('POST', '/vocabulary/admin/toeic-tips/:id/image')
+  const canUploadImage = can('POST', '/vocabulary/admin/toeic-tips/:id/upload-image')
 
   const [query, setQuery] = useState<ToeicTipQuery>({
     page: 1,
