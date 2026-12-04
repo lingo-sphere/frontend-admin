@@ -12,6 +12,7 @@ import { StatCard } from '@/components/stat.card'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { usePermission } from '@/features/rbac/hooks/use.permission'
 import { GradingClaimBadge } from '@/features/submissions/components/grading.claim.badge'
+import { PracticeTeacherAssessmentCell } from '@/features/submissions/components/practice.teacher.assessment.cell'
 import { toast } from '@/store/toast.store'
 import { practiceReviewService, type PracticeSkill, type PracticeSubmission } from '@/features/submissions/services/practice.review.service'
 import { practiceScoreLabel, practiceDateLabel, practiceExerciseLabels } from '@/features/submissions/helpers/practice.submission.display'
@@ -195,16 +196,11 @@ export function PracticeSubmissionsTable({ skill, onOpenReview }: {
       ),
     },
     {
-      key: 'ai_reassessment',
-      title: 'AI chấm lại',
-      width: 145,
+      key: 'teacher_assessment',
+      title: 'Giáo viên chấm',
+      width: 190,
       align: 'center',
-      render: (item) => {
-        if (item.blind_required) return <span className="text-xs text-slate-500">Ẩn khi chấm độc lập</span>
-        const latest = item.review_history?.findLast(entry => entry.grading_method === 'AI_INDEPENDENT_REASSESSMENT')
-        if (!latest) return <span className="text-xs text-slate-400">Chưa chấm lại</span>
-        return <div className="space-y-1"><strong className="text-xs text-indigo-700 dark:text-indigo-300">{latest.raw_score ?? latest.score}/{latest.max_score ?? 100}</strong><p className="text-[10px] text-amber-700 dark:text-amber-300">{item.score_source === 'ADMIN_APPROVED_AI' ? 'Đã chốt chính thức' : 'Chờ giáo viên xem xét'}</p></div>
-      },
+      render: (item) => <PracticeTeacherAssessmentCell item={item} />,
     },
     {
       key: 'score',
