@@ -173,19 +173,6 @@ export function PracticeSubmissionsTable({ skill, onOpenReview }: {
       },
     },
     {
-      key: 'ai_score',
-      dataIndex: 'ai_score',
-      title: 'Điểm AI',
-      sortable: true,
-      width: 90,
-      align: 'center',
-      render: (item) => (
-        <span className="font-bold font-mono text-xs text-indigo-600 dark:text-indigo-400">
-          {practiceScoreLabel(item, true)}
-        </span>
-      ),
-    },
-    {
       key: 'score',
       dataIndex: 'final_score',
       title: 'Điểm hiện tại',
@@ -381,7 +368,7 @@ export function PracticeSubmissionsTable({ skill, onOpenReview }: {
         data={displayItems}
         columns={columns}
         rowKey={(item) => item.id}
-        isLoading={query.isFetching}
+        isLoading={query.isLoading}
         error={query.error}
         retry={() => query.refetch()}
         emptyText="Không có bài luyện tập phù hợp bộ lọc."
