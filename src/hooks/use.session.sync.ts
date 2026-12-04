@@ -1,18 +1,41 @@
-// Custom React hook đồng bộ SSE phiên đăng nhập và xử lý kickout cho ứng dụng Admin.
+// Custom React hook đồng bộ SSE phiên đăng nhập và phân loại lý do đăng xuất (bị khóa hoặc đăng nhập thiết bị khác).
 import { useEffect, useState, useCallback } from 'react'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { API_CONFIG } from '@/config/api.config'
+
+export type SessionKickoutReason = 'ACCOUNT_BLOCKED' | 'OTHER_DEVICE'
+
+function detectBlockedReason(msg?: string, reason?: string): SessionKickoutReason {
+  if (reason === 'ACCOUNT_BLOCKED') return 'ACCOUNT_BLOCKED'
+  const lower = (msg || '').toLowerCase()
+  if (
+    lower.includes('bị tạm khóa') ||
+    lower.includes('bị khóa') ||
+    lower.includes('không còn hoạt động') ||
+    lower.includes('account blocked')
+  ) {
+    return 'ACCOUNT_BLOCKED'
+  }
+  return 'OTHER_DEVICE'
+}
 
 export function useSessionSync() {
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated)
   const token = useAuthStore((state) => state.token)
   const clearLocalSession = useAuthStore((state) => state.clearLocalSession)
   const [kickoutMessage, setKickoutMessage] = useState<string | null>(null)
+  const [kickoutReason, setKickoutReason] = useState<SessionKickoutReason>('OTHER_DEVICE')
 
-  const triggerKickout = useCallback((msg?: string) => {
+  const triggerKickout = useCallback((msg?: string, reason?: string) => {
+    const resolvedReason = detectBlockedReason(msg, reason)
     clearLocalSession()
+    setKickoutReason(resolvedReason)
     setKickoutMessage(
-      msg || 'Tài khoản Quản trị vừa được đăng nhập trên một thiết bị khác. Bạn đã bị đăng xuất.'
+      resolvedReason === 'ACCOUNT_BLOCKED'
+        ? msg && msg.toLowerCase().includes('khóa')
+          ? msg
+          : 'Tài khoản của bạn đã bị tạm khóa bởi Quản trị viên. Bạn đã bị đăng xuất.'
+        : msg || 'Tài khoản Quản trị vừa được đăng nhập trên một thiết bị khác. Bạn đã bị đăng xuất.',
     )
   }, [clearLocalSession])
 
@@ -31,10 +54,14 @@ export function useSessionSync() {
 
       eventSource.onmessage = (event) => {
         try {
-          const data = JSON.parse(event.data)
+          const data = JSON.parse(event.data) as {
+            type?: string
+            message?: string
+            reason?: string
+          }
           if (data.type === 'SESSION_TERMINATED') {
             eventSource?.close()
-            triggerKickout(data.message)
+            triggerKickout(data.message, data.reason)
           }
         } catch {
           void 0
@@ -45,8 +72,8 @@ export function useSessionSync() {
     }
 
     const handleSessionTerminated = (e: Event) => {
-      const customEvent = e as CustomEvent<{ message?: string }>
-      triggerKickout(customEvent.detail?.message)
+      const customEvent = e as CustomEvent<{ message?: string; reason?: string }>
+      triggerKickout(customEvent.detail?.message, customEvent.detail?.reason)
     }
 
     const handleUnauthorized = () => {
@@ -65,6 +92,7 @@ export function useSessionSync() {
 
   return {
     kickoutMessage,
+    kickoutReason,
     dismissKickout,
   }
 }

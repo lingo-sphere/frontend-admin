@@ -37,15 +37,22 @@ function clearAllAdminTokens(): void {
   storage.cookie.remove(STORAGE_KEYS.USER)
 }
 
+function isAccountBlockedMessage(message: string): boolean {
+  const lower = message.toLowerCase()
+  return (
+    lower.includes('không còn hoạt động') ||
+    lower.includes('bị tạm khóa') ||
+    lower.includes('bị khóa') ||
+    lower.includes('account blocked')
+  )
+}
+
 function isKickoutMessage(message: string): boolean {
   const lower = message.toLowerCase()
   return (
     lower.includes('thiết bị khác') ||
     lower.includes('đăng nhập trên một thiết bị') ||
-    lower.includes('không còn hoạt động') ||
-    lower.includes('bị tạm khóa') ||
-    lower.includes('bị khóa') ||
-    lower.includes('account blocked')
+    isAccountBlockedMessage(message)
   )
 }
 
@@ -137,10 +144,21 @@ apiClient.interceptors.response.use(
 
       if (isKickout) {
         clearAllAdminTokens()
+        const isBlocked = isAccountBlockedMessage(errorMsg)
+        const resolvedMsg = isBlocked
+          ? 'Tài khoản của bạn đã bị tạm khóa bởi Quản trị viên. Bạn đã bị đăng xuất.'
+          : errorMsg || 'Phiên đăng nhập đã bị đăng xuất từ thiết bị khác'
         if (typeof window !== 'undefined') {
-          window.dispatchEvent(new CustomEvent('lingosphere:session_terminated', { detail: { message: errorMsg } }))
+          window.dispatchEvent(
+            new CustomEvent('lingosphere:session_terminated', {
+              detail: {
+                message: resolvedMsg,
+                reason: isBlocked ? 'ACCOUNT_BLOCKED' : 'OTHER_DEVICE',
+              },
+            }),
+          )
         }
-        return Promise.reject(new ApiRequestError(errorMsg || 'Phiên đăng nhập đã bị đăng xuất từ thiết bị khác', 401))
+        return Promise.reject(new ApiRequestError(resolvedMsg, 401))
       }
 
       if (isAuthEndpoint) {
@@ -264,14 +282,24 @@ apiClient.interceptors.response.use(
           const { status: refreshStatus, message: refreshMsg } = extractRefreshErrorInfo(refreshError)
 
           if (isKickoutMessage(refreshMsg)) {
+            const isBlocked = isAccountBlockedMessage(refreshMsg)
             const kickoutErr = new ApiRequestError(
-              refreshMsg || 'Tài khoản Quản trị vừa được đăng nhập trên một thiết bị khác. Bạn đã bị đăng xuất.',
+              isBlocked
+                ? 'Tài khoản của bạn đã bị tạm khóa bởi Quản trị viên. Bạn đã bị đăng xuất.'
+                : refreshMsg || 'Tài khoản Quản trị vừa được đăng nhập trên một thiết bị khác. Bạn đã bị đăng xuất.',
               401,
             )
             processQueue(kickoutErr, null, revision)
             clearAllAdminTokens()
             if (typeof window !== 'undefined') {
-              window.dispatchEvent(new CustomEvent('lingosphere:session_terminated', { detail: { message: kickoutErr.message } }))
+              window.dispatchEvent(
+                new CustomEvent('lingosphere:session_terminated', {
+                  detail: {
+                    message: kickoutErr.message,
+                    reason: isBlocked ? 'ACCOUNT_BLOCKED' : 'OTHER_DEVICE',
+                  },
+                }),
+              )
             }
             return Promise.reject(kickoutErr)
           }
