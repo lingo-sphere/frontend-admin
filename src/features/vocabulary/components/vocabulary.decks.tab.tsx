@@ -21,9 +21,9 @@ interface VocabularyDecksTabProps {
   topics: Topic[]
   selectedTopicId?: string
   onSelectTopicId: (topicId: string) => void
-  onEditDeck: (deck: FlashcardDeck) => void
-  onCreateDeck: (initialTopicId?: string) => void
-  onDeleteDeck: (deckId: string) => void
+  onEditDeck?: (deck: FlashcardDeck) => void
+  onCreateDeck?: (initialTopicId?: string) => void
+  onDeleteDeck?: (deckId: string) => void
   onManageCards: (deck: FlashcardDeck) => void
 }
 
@@ -81,6 +81,7 @@ export function VocabularyDecksTab({
   const handleDelete = useCallback(
     (e: React.MouseEvent, deck: FlashcardDeck) => {
       e.stopPropagation()
+      if (!onDeleteDeck) return
       const id = deck.id || deck._id
       if (!id) return
       const deckName = deck.name_vi || deck.name || 'bộ thẻ này'
@@ -201,8 +202,8 @@ export function VocabularyDecksTab({
           const deckName = deck.name_vi || deck.name || 'bộ thẻ này'
           return (
             <TableRowActions
-              onEdit={() => onEditDeck(deck)}
-              onDelete={() => onDeleteDeck(id)}
+              onEdit={onEditDeck ? () => onEditDeck(deck) : undefined}
+              onDelete={onDeleteDeck ? () => onDeleteDeck(id) : undefined}
               deleteTitle={`Xóa bộ thẻ "${deckName}"?`}
               deleteDescription="Hành động này sẽ xóa toàn bộ thẻ flashcard bên trong và không thể hoàn tác."
               extraActions={
@@ -250,13 +251,15 @@ export function VocabularyDecksTab({
         setCurrentPage(1)
       }}
       extraActions={
-        <button
-          onClick={() => onCreateDeck(selectedTopicId !== 'ALL' ? selectedTopicId : undefined)}
-          className="flex items-center gap-1.5 h-9 px-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-bold text-white shadow-xs transition-all cursor-pointer shrink-0"
-        >
-          <Plus className="w-4 h-4" />
-          <span>Tạo Bộ Thẻ Mới</span>
-        </button>
+        onCreateDeck ? (
+          <button
+            onClick={() => onCreateDeck(selectedTopicId !== 'ALL' ? selectedTopicId : undefined)}
+            className="flex items-center gap-1.5 h-9 px-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-bold text-white shadow-xs transition-all cursor-pointer shrink-0"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Tạo Bộ Thẻ Mới</span>
+          </button>
+        ) : undefined
       }
       filterSlot={
         <div className="flex flex-wrap items-center gap-2">
@@ -271,7 +274,6 @@ export function VocabularyDecksTab({
             className="w-56"
           />
 
-          {/* Search Input */}
           <div className="relative">
             <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
             <input
@@ -360,25 +362,29 @@ export function VocabularyDecksTab({
               </button>
 
               <div className="flex items-center gap-1">
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation()
-                    onEditDeck(deck)
-                  }}
-                  className="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
-                  title="Chỉnh sửa thông tin bộ thẻ"
-                >
-                  <Edit2 className="w-3.5 h-3.5" />
-                </button>
-                <button
-                  type="button"
-                  onClick={(e) => handleDelete(e, deck)}
-                  className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
-                  title="Xóa bộ thẻ"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                </button>
+                {onEditDeck && (
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      onEditDeck(deck)
+                    }}
+                    className="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                    title="Chỉnh sửa thông tin bộ thẻ"
+                  >
+                    <Edit2 className="w-3.5 h-3.5" />
+                  </button>
+                )}
+                {onDeleteDeck && (
+                  <button
+                    type="button"
+                    onClick={(e) => handleDelete(e, deck)}
+                    className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
+                    title="Xóa bộ thẻ"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                )}
               </div>
             </div>
           </div>

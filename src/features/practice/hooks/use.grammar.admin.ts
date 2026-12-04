@@ -4,7 +4,7 @@ import { grammarAdminService } from '@/features/practice/services/grammar-admin.
 import type { IpaAdminQuery } from '@/features/practice/types/ipa-admin.types'
 import type { GrammarKind, GrammarQuestionPayload, GrammarTopicPayload } from '@/features/practice/types/grammar-admin.types'
 export const grammarAdminKeys = ['grammar-admin'] as const
-export function useGrammarTree() { return useQuery({ queryKey: [...grammarAdminKeys, 'tree'], queryFn: grammarAdminService.tree }) }
+export function useGrammarTree(enabled = true) { return useQuery({ queryKey: [...grammarAdminKeys, 'tree'], queryFn: grammarAdminService.tree, enabled }) }
 export function useGrammarTopics(query: IpaAdminQuery) { return useQuery({ queryKey: [...grammarAdminKeys, 'topics', query], queryFn: () => grammarAdminService.topics(query), placeholderData: keepPreviousData }) }
 export function useGrammarQuestions(query: IpaAdminQuery) { return useQuery({ queryKey: [...grammarAdminKeys, 'questions', query], queryFn: () => grammarAdminService.questions(query), placeholderData: keepPreviousData }) }
 export function useGrammarMutations() {

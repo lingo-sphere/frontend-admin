@@ -16,9 +16,12 @@ import { ipaError } from '@/features/practice/helpers/ipa-admin.helper'
 import { ipaLevels } from '@/features/practice/types/ipa-admin.types'
 import { rubricFields, writingLabels, type WritingPayload, type WritingType } from '@/features/practice/types/writing-admin.types'
 import { SpeakingMediaField } from '@/features/practice/components/speaking.media.field'
+import { usePermission } from '@/features/rbac/hooks/use.permission'
 
 export function WritingAdminEditor({ type, id, readOnly, trash, onClose }: { type: WritingType; id: string | null; readOnly: boolean; trash: boolean; onClose: () => void }) {
   const p = usePracticeText()
+  const { can } = usePermission()
+  const canWrite = id ? can('PUT', '/practice/admin/writing/:id') : can('POST', '/practice/admin/writing')
   const [form] = Form.useForm<WritingPayload>()
   const standard = Form.useWatch('grading_standard', form) || 'PRACTICAL'
   const observedRubric = Form.useWatch('rubric', form) || {}
@@ -26,7 +29,7 @@ export function WritingAdminEditor({ type, id, readOnly, trash, onClose }: { typ
   const omitsLanguageScore = rubricConfigured && (!observedRubric.grammar || !observedRubric.vocabulary)
   const maxScore = type === 'DESCRIBE_PICTURE' ? 3 : type === 'WRITE_EMAIL' ? 4 : 5
   const [modal, holder] = Modal.useModal()
-  const [editing, setEditing] = useState(!readOnly)
+  const [editing, setEditing] = useState(!readOnly && canWrite)
   const [dirty, setDirty] = useState(false)
   const [busy, setBusy] = useState(0)
   const [saving, setSaving] = useState(false)
@@ -67,7 +70,7 @@ export function WritingAdminEditor({ type, id, readOnly, trash, onClose }: { typ
   const unavailable = disabled || Boolean(id && !result.data)
   return <Drawer open width="min(1000px, calc(100vw - 16px))" maskClosable={false} title={`${id ? editing ? p("Sửa") : p("Xem") : p("Thêm")} · ${p(writingLabels[type])}`} onClose={close} footer={<Space wrap>
     <Button disabled={busy > 0 || saving} onClick={close}>{p("Đóng")}</Button>
-    {!editing && !trash && <Button type="primary" onClick={() => setEditing(true)}>{p("Chỉnh sửa")}</Button>}
+    {!editing && !trash && canWrite && <Button type="primary" onClick={() => setEditing(true)}>{p("Chỉnh sửa")}</Button>}
     {editing && <><Button disabled={unavailable} onClick={() => { void save('DRAFT') }}>{p("Lưu nháp")}</Button><Button aria-label={p("Lưu thay đổi")} aria-busy={saving} loading={saving} disabled={unavailable} onClick={() => { void save() }}>{p("Lưu thay đổi")}</Button><Button type="primary" disabled={unavailable} onClick={() => { void save('PUBLISHED') }}>{p("Lưu & xuất bản")}</Button></>}
   </Space>}>
     {holder}

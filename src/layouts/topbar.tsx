@@ -17,6 +17,8 @@ import { toast } from '@/store/toast.store'
 import type { AppNotification } from '@/types/api.types'
 import { TopbarNotificationsDropdown } from '@/layouts/topbar.notifications.dropdown'
 import { TopbarUserMenu } from '@/layouts/topbar.user.menu'
+import { usePermission } from '@/features/rbac/hooks/use.permission'
+import { canAccessNavItem } from '@/features/rbac/utils/rbac.access'
 
 export function Topbar() {
   const navigate = useNavigate()
@@ -27,6 +29,9 @@ export function Topbar() {
   const user = useAuthStore((state) => state.user)
   const profile = useAuthStore((state) => state.profile)
   const logout = useAuthStore((state) => state.logout)
+  const { isAdmin, can } = usePermission()
+  const canViewUserAnalytics = can('GET', '/users/admin/analytics/overview')
+  const canViewNotifications = canAccessNavItem('notifications', { isAdmin, can })
 
   const [notificationOpen, setNotificationOpen] = useState(false)
   const [userDropdownOpen, setUserDropdownOpen] = useState(false)
@@ -38,7 +43,7 @@ export function Topbar() {
   const notificationRef = useRef<HTMLDivElement>(null)
   const userDropdownRef = useRef<HTMLDivElement>(null)
 
-  const { data: rawNotifications = [] } = useNotificationsAdminQuery()
+  const { data: rawNotifications = [] } = useNotificationsAdminQuery(canViewNotifications)
   const { markAsRead: markAsReadMutation, markAllAsRead: markAllAsReadMutation } =
     useNotificationAdminMutations()
 
@@ -101,6 +106,10 @@ export function Topbar() {
   }, [])
 
   useEffect(() => {
+    if (!canViewUserAnalytics) {
+      setTotalLearnersCount(null)
+      return
+    }
     const loadUserStats = async () => {
       try {
         const analytics = await userService.getSystemAnalytics()
@@ -113,7 +122,7 @@ export function Topbar() {
     }
 
     loadUserStats()
-  }, [])
+  }, [canViewUserAnalytics])
 
   const toggleLanguage = () => {
     i18n.changeLanguage(isVietnamese ? 'en' : 'vi')
@@ -182,13 +191,15 @@ export function Topbar() {
         </div>
 
         <div className="flex items-center gap-2.5 sm:gap-3.5 shrink-0">
-          <div className="hidden lg:flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-bold bg-indigo-500/10 border border-indigo-500/20 text-indigo-600 dark:text-indigo-300">
-            <Users className="w-4 h-4" />
-            <span>
-              {totalLearnersCount !== null ? `${totalLearnersCount} ` : '— '}
-              {t('header.learnersCount')}
-            </span>
-          </div>
+          {canViewUserAnalytics && (
+            <div className="hidden lg:flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-bold bg-indigo-500/10 border border-indigo-500/20 text-indigo-600 dark:text-indigo-300">
+              <Users className="w-4 h-4" />
+              <span>
+                {totalLearnersCount !== null ? `${totalLearnersCount} ` : '— '}
+                {t('header.learnersCount')}
+              </span>
+            </div>
+          )}
 
           <button
             className="h-10 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800/60 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700/60 text-xs font-extrabold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer"
@@ -208,17 +219,19 @@ export function Topbar() {
             {theme === 'dark' ? <Sun className="w-4.5 h-4.5 text-amber-400" /> : <Moon className="w-4.5 h-4.5 text-indigo-600" />}
           </button>
 
-          <TopbarNotificationsDropdown
-            notificationRef={notificationRef}
-            notificationOpen={notificationOpen}
-            onToggleOpen={() => setNotificationOpen(!notificationOpen)}
-            notifications={notifications}
-            unreadCount={unreadCount}
-            onMarkAsRead={markAsRead}
-            onMarkAllAsRead={markAllAsRead}
-            onGoToNotifications={goToNotifications}
-            isVietnamese={isVietnamese}
-          />
+          {canViewNotifications && (
+            <TopbarNotificationsDropdown
+              notificationRef={notificationRef}
+              notificationOpen={notificationOpen}
+              onToggleOpen={() => setNotificationOpen(!notificationOpen)}
+              notifications={notifications}
+              unreadCount={unreadCount}
+              onMarkAsRead={markAsRead}
+              onMarkAllAsRead={markAllAsRead}
+              onGoToNotifications={goToNotifications}
+              isVietnamese={isVietnamese}
+            />
+          )}
 
           <TopbarUserMenu
             userDropdownRef={userDropdownRef}
@@ -228,6 +241,7 @@ export function Topbar() {
             user={user}
             avatarError={avatarError}
             onAvatarError={() => setAvatarError(true)}
+            canAccessSettings={isAdmin}
             onNavigateProfile={() => {
               if (user?.user_id) {
                 navigate(`/profile/${user.user_id}`)

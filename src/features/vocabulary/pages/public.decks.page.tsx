@@ -17,10 +17,15 @@ import {
   useDeleteDeckMutation,
   useVocabularyTopicsQuery,
 } from '@/features/vocabulary/hooks/use.vocabulary.admin.query'
+import { usePermission } from '@/features/rbac/hooks/use.permission'
 
 export function PublicDecksPage() {
   const { i18n } = useTranslation()
   const isVi = i18n.language === 'vi'
+  const { can } = usePermission()
+  const canCreateDeck = can('POST', '/vocabulary/flashcards/decks')
+  const canEditDeck = can('PUT', '/vocabulary/flashcards/decks/:id')
+  const canDeleteDeck = can('DELETE', '/vocabulary/flashcards/decks/:id')
 
   const { data: decks = [], isLoading, refetch } = usePublicDecksQuery()
   const { data: topics = [] } = useVocabularyTopicsQuery()
@@ -132,13 +137,15 @@ export function PublicDecksPage() {
             <RotateCcw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin text-teal-500' : ''}`} />
             <span>{isVi ? 'Làm mới' : 'Refresh'}</span>
           </button>
-          <button
-            onClick={() => setShowAddModal(true)}
-            className="flex items-center gap-2 h-10 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white shadow-lg shadow-indigo-600/30 transition-all cursor-pointer"
-          >
-            <Plus className="w-4 h-4" />
-            <span>{isVi ? 'Tạo Bộ Thẻ Công Khai' : 'Create Public Deck'}</span>
-          </button>
+          {canCreateDeck && (
+            <button
+              onClick={() => setShowAddModal(true)}
+              className="flex items-center gap-2 h-10 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white shadow-lg shadow-indigo-600/30 transition-all cursor-pointer"
+            >
+              <Plus className="w-4 h-4" />
+              <span>{isVi ? 'Tạo Bộ Thẻ Công Khai' : 'Create Public Deck'}</span>
+            </button>
+          )}
         </div>
       </div>
 
@@ -204,8 +211,8 @@ export function PublicDecksPage() {
               key={deck._id || deck.id}
               deck={deck}
               onClick={handleManageCards}
-              onEdit={handleEditDeck}
-              onDelete={handleDeleteDeck}
+              onEdit={canEditDeck ? handleEditDeck : undefined}
+              onDelete={canDeleteDeck ? handleDeleteDeck : undefined}
             />
           ))}
         </div>
@@ -227,15 +234,17 @@ export function PublicDecksPage() {
         </div>
       )}
 
-      <CreatePublicDeckModal
-        isOpen={showAddModal}
-        onClose={() => setShowAddModal(false)}
-        title={newTitle}
-        onTitleChange={setNewTitle}
-        description={newDesc}
-        onDescriptionChange={setNewDesc}
-        onSubmit={handleCreateDeck}
-      />
+      {canCreateDeck && (
+        <CreatePublicDeckModal
+          isOpen={showAddModal}
+          onClose={() => setShowAddModal(false)}
+          title={newTitle}
+          onTitleChange={setNewTitle}
+          description={newDesc}
+          onDescriptionChange={setNewDesc}
+          onSubmit={handleCreateDeck}
+        />
+      )}
 
       <DeckCardsManagerModal
         isOpen={isCardsManagerOpen}
@@ -247,20 +256,22 @@ export function PublicDecksPage() {
         deck={selectedDeckForCards}
       />
 
-      <DeckFormModal
-        isOpen={isEditModalOpen}
-        onClose={() => {
-          setIsEditModalOpen(false)
-          setSelectedDeckForEdit(null)
-        }}
-        deck={selectedDeckForEdit}
-        topics={topics}
-        onSuccess={() => {
-          setIsEditModalOpen(false)
-          setSelectedDeckForEdit(null)
-          refetch()
-        }}
-      />
+      {canEditDeck && (
+        <DeckFormModal
+          isOpen={isEditModalOpen}
+          onClose={() => {
+            setIsEditModalOpen(false)
+            setSelectedDeckForEdit(null)
+          }}
+          deck={selectedDeckForEdit}
+          topics={topics}
+          onSuccess={() => {
+            setIsEditModalOpen(false)
+            setSelectedDeckForEdit(null)
+            refetch()
+          }}
+        />
+      )}
     </div>
   )
 }

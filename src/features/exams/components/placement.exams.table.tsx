@@ -21,10 +21,10 @@ import { TableStatusSwitch } from '@/components/table.status.switch'
 interface PlacementExamsTableProps {
   exams: ToeicExamItem[]
   isVi: boolean
-  onManageQuestions: (exam: ToeicExamItem) => void
-  onTogglePublish: (exam: ToeicExamItem, nextStatus: boolean) => void
-  onDeleteExam: (id: string) => Promise<void> | void
-  onCreateExam: (type: '2SKILLS' | '4SKILLS') => void
+  onManageQuestions?: (exam: ToeicExamItem) => void
+  onTogglePublish?: (exam: ToeicExamItem, nextStatus: boolean) => void
+  onDeleteExam?: (id: string) => Promise<void> | void
+  onCreateExam?: (type: '2SKILLS' | '4SKILLS') => void
   isMutatingPublish?: boolean
   active2SkillsExamId?: string
   active4SkillsExamId?: string
@@ -122,13 +122,19 @@ export function PlacementExamsTable({
           return (
             <div className="flex items-center gap-2 min-w-0 w-full">
               <Tooltip title={exam.title} placement="topLeft">
-                <button
-                  type="button"
-                  onClick={() => onManageQuestions(exam)}
-                  className="font-bold text-xs text-indigo-600 dark:text-indigo-400 hover:underline text-left cursor-pointer truncate flex-1 min-w-0"
-                >
-                  {exam.title}
-                </button>
+                {onManageQuestions ? (
+                  <button
+                    type="button"
+                    onClick={() => onManageQuestions(exam)}
+                    className="font-bold text-xs text-indigo-600 dark:text-indigo-400 hover:underline text-left cursor-pointer truncate flex-1 min-w-0"
+                  >
+                    {exam.title}
+                  </button>
+                ) : (
+                  <span className="font-bold text-xs text-slate-900 dark:text-slate-100 text-left truncate flex-1 min-w-0">
+                    {exam.title}
+                  </span>
+                )}
               </Tooltip>
               {isActiveOfficial && (
                 <span className="shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-400 border border-amber-200 dark:border-amber-800 whitespace-nowrap">
@@ -235,12 +241,12 @@ export function PlacementExamsTable({
         render: (exam) => (
           <TableStatusSwitch
             checked={Boolean(exam.is_published)}
-            disabled={isMutatingPublish}
+            disabled={isMutatingPublish || !onTogglePublish}
             loading={isMutatingPublish}
             checkedChildren="Bật"
             unCheckedChildren="Ẩn"
             ariaLabel={`Xuất bản ${exam.title}`}
-            onChange={(checked) => onTogglePublish(exam, checked)}
+            onChange={(checked) => onTogglePublish?.(exam, checked)}
           />
         ),
       },
@@ -254,7 +260,7 @@ export function PlacementExamsTable({
           return (
             <TableRowActions
               isVi={isVi}
-              onDelete={() => onDeleteExam(examId)}
+              onDelete={onDeleteExam ? () => onDeleteExam(examId) : undefined}
               deleteTitle={isVi ? 'Xóa đề thi đầu vào này?' : 'Delete this placement exam?'}
               deleteDescription={
                 isVi
@@ -262,16 +268,18 @@ export function PlacementExamsTable({
                   : 'This will permanently delete this exam and all associated questions.'
               }
               extraActions={
-                <Tooltip title={isVi ? 'Soạn câu hỏi & Cấu hình' : 'Edit Questions & Config'}>
-                  <Button
-                    size="small"
-                    type="primary"
-                    ghost
-                    icon={<Edit3 size={14} />}
-                    onClick={() => onManageQuestions(exam)}
-                    className="!text-amber-600 !border-amber-200/80 !bg-amber-50/80 hover:!bg-amber-100 hover:!border-amber-300 dark:!bg-amber-950/60 dark:!border-amber-800 dark:!text-amber-400 dark:hover:!bg-amber-900/60 shadow-2xs"
-                  />
-                </Tooltip>
+                onManageQuestions ? (
+                  <Tooltip title={isVi ? 'Soạn câu hỏi & Cấu hình' : 'Edit Questions & Config'}>
+                    <Button
+                      size="small"
+                      type="primary"
+                      ghost
+                      icon={<Edit3 size={14} />}
+                      onClick={() => onManageQuestions(exam)}
+                      className="!text-amber-600 !border-amber-200/80 !bg-amber-50/80 hover:!bg-amber-100 hover:!border-amber-300 dark:!bg-amber-950/60 dark:!border-amber-800 dark:!text-amber-400 dark:hover:!bg-amber-900/60 shadow-2xs"
+                    />
+                  </Tooltip>
+                ) : undefined
               }
             />
           )

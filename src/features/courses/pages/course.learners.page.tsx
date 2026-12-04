@@ -9,11 +9,14 @@ import { useCourseLearnersData } from "@/features/courses/hooks/use.course.learn
 import type { StudentProgressItem } from "@/features/progress/services/progress.service";
 import { storage, STORAGE_KEYS } from "@/lib/storage";
 import { toast } from "@/store/toast.store";
+import { usePermission } from "@/features/rbac/hooks/use.permission";
 
 export function CourseLearnersPage() {
   const { i18n } = useTranslation();
   const isVi = i18n.language === "vi";
   const navigate = useNavigate();
+  const { can } = usePermission();
+  const canViewReminders = can("GET", "/notifications/admin/learners/:userId/reminders");
 
   const {
     courses,
@@ -170,9 +173,9 @@ export function CourseLearnersPage() {
         isVi,
         usersMap,
         onSelectStudentDetail: handleSelectStudentDetail,
-        onSelectReminderHistory: handleSelectReminderHistory,
+        onSelectReminderHistory: canViewReminders ? handleSelectReminderHistory : undefined,
       }),
-    [isVi, usersMap, handleSelectStudentDetail, handleSelectReminderHistory]
+    [isVi, usersMap, handleSelectStudentDetail, canViewReminders, handleSelectReminderHistory]
   );
 
   return (

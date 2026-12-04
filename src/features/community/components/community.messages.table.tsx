@@ -24,8 +24,10 @@ interface CommunityMessagesTableProps {
   messages: AdminChatMessage[]
   isLoading: boolean
   onRefresh: () => void
-  onDeleteMessage: (messageId: string) => Promise<void>
+  onDeleteMessage?: (messageId: string) => Promise<void>
   onTogglePin?: (messageId: string, isPinned: boolean) => Promise<void>
+  canPin?: boolean
+  canUnpin?: boolean
   onOpenSanctionModal?: (user: SanctionTargetUser) => void
 }
 
@@ -35,8 +37,12 @@ export function CommunityMessagesTable({
   onRefresh,
   onDeleteMessage,
   onTogglePin,
+  canPin,
+  canUnpin,
   onOpenSanctionModal,
 }: CommunityMessagesTableProps) {
+  const allowPin = canPin ?? Boolean(onTogglePin)
+  const allowUnpin = canUnpin ?? Boolean(onTogglePin)
   const { t, i18n } = useTranslation()
   const isVi = i18n.language === 'vi'
 
@@ -328,14 +334,15 @@ export function CommunityMessagesTable({
             <span className="text-xs text-slate-400 italic">{t('community.removed')}</span>
           )
         }
+        const showPinButton = Boolean(onTogglePin) && (msg.is_pinned ? allowUnpin : allowPin && (pinnedCount < 3 || allowUnpin))
         return (
           <TableRowActions
-            onDelete={() => onDeleteMessage(msg._id)}
+            onDelete={onDeleteMessage ? () => onDeleteMessage(msg._id) : undefined}
             deleteTitle={t('community.confirmDeleteTitle')}
             deleteDescription={t('community.confirmDeleteMessage')}
             extraActions={
               <>
-                {onTogglePin && (
+                {showPinButton && (
                   <Tooltip
                     title={msg.is_pinned ? t('community.unpinTitle') : t('community.pinTitle')}
                   >

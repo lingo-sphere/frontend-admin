@@ -13,8 +13,8 @@ interface ExamListTableProps {
   onSearchChange: (val: string) => void
   selectedSkill?: string
   onSkillChange?: (val: string) => void
-  onTogglePublish: (id: string, current: boolean) => void
-  onDeleteExam: (id: string) => Promise<void> | void
+  onTogglePublish?: (id: string, current: boolean) => void
+  onDeleteExam?: (id: string) => Promise<void> | void
   onManageQuestions?: (exam: ToeicExamItem) => void
 }
 

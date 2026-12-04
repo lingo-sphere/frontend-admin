@@ -29,9 +29,9 @@ export const getExamTypeBadge = (type?: string | null, exam?: ToeicExamItem) => 
 interface CourseExamGridCardProps {
   exam: ToeicExamItem
   isVi: boolean
-  onOpenEdit: (exam: ToeicExamItem) => void
+  onOpenEdit?: (exam: ToeicExamItem) => void
   onTogglePublish?: (exam: ToeicExamItem) => void
-  onDelete: (examId?: string) => void
+  onDelete?: (examId?: string) => void
 }
 
 export function CourseExamGridCard({
@@ -101,8 +101,10 @@ export function CourseExamGridCard({
 
         <div>
           <h4
-            onClick={() => onOpenEdit(exam)}
-            className="font-bold text-slate-900 dark:text-slate-100 text-sm leading-snug line-clamp-2 cursor-pointer group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors"
+            onClick={onOpenEdit ? () => onOpenEdit(exam) : undefined}
+            className={`font-bold text-slate-900 dark:text-slate-100 text-sm leading-snug line-clamp-2 ${
+              onOpenEdit ? 'cursor-pointer group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors' : ''
+            }`}
           >
             {exam.title}
           </h4>
@@ -172,33 +174,37 @@ export function CourseExamGridCard({
         </div>
 
         <div className="flex items-center gap-1.5">
-          <button
-            type="button"
-            onClick={() => onOpenEdit(exam)}
-            title={isVi ? 'Chỉnh sửa cấu hình & câu hỏi đề thi' : 'Edit Exam'}
-            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-bold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300 dark:hover:bg-indigo-900/60 border border-indigo-200 dark:border-indigo-800 transition-colors cursor-pointer"
-          >
-            <Edit3 className="w-3.5 h-3.5 shrink-0" />
-            <span>{isVi ? 'Chỉnh sửa' : 'Edit'}</span>
-          </button>
-
-          <Popconfirm
-            title={isVi ? 'Xóa bài thi này?' : 'Delete this exam?'}
-            description={
-              isVi
-                ? 'Bạn có chắc chắn muốn xóa bài thi này khỏi hệ thống?'
-                : 'Are you sure you want to delete this exam?'
-            }
-            onConfirm={() => onDelete(examId)}
-          >
+          {onOpenEdit && (
             <button
               type="button"
-              title={isVi ? 'Xóa bài thi' : 'Delete Exam'}
-              className="p-1.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 border border-rose-500/20 transition-all cursor-pointer shadow-2xs"
+              onClick={() => onOpenEdit(exam)}
+              title={isVi ? 'Chỉnh sửa cấu hình & câu hỏi đề thi' : 'Edit Exam'}
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-bold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300 dark:hover:bg-indigo-900/60 border border-indigo-200 dark:border-indigo-800 transition-colors cursor-pointer"
             >
-              <Trash2 className="w-4 h-4" />
+              <Edit3 className="w-3.5 h-3.5 shrink-0" />
+              <span>{isVi ? 'Chỉnh sửa' : 'Edit'}</span>
             </button>
-          </Popconfirm>
+          )}
+
+          {onDelete && (
+            <Popconfirm
+              title={isVi ? 'Xóa bài thi này?' : 'Delete this exam?'}
+              description={
+                isVi
+                  ? 'Bạn có chắc chắn muốn xóa bài thi này khỏi hệ thống?'
+                  : 'Are you sure you want to delete this exam?'
+              }
+              onConfirm={() => onDelete(examId)}
+            >
+              <button
+                type="button"
+                title={isVi ? 'Xóa bài thi' : 'Delete Exam'}
+                className="p-1.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 border border-rose-500/20 transition-all cursor-pointer shadow-2xs"
+              >
+                <Trash2 className="w-4 h-4" />
+              </button>
+            </Popconfirm>
+          )}
         </div>
       </div>
     </div>

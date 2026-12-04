@@ -42,6 +42,7 @@ import { useSyncExternalStore } from 'react'
 import { authService, type LoginCredentials } from '@/features/auth/services/auth.service'
 import { userService } from '@/features/users/services/user.service'
 import { ApiRequestError } from '@/services/api.client'
+import { queryClient } from '@/config/query.config'
 import { storage, STORAGE_KEYS } from '@/lib/storage'
 import type { AuthUser, PermissionItem, UserProfile } from '@/types/api.types'
 
@@ -57,6 +58,7 @@ interface AuthState {
   logout: () => Promise<void>
   clearLocalSession: () => void
   fetchCurrentUser: () => Promise<void>
+  refreshPermissions: (force?: boolean) => Promise<void>
   updateProfile: (data: Partial<UserProfile>) => Promise<UserProfile>
   initAuth: () => Promise<void>
   hasPermission: (method: string, apiPath: string) => boolean
@@ -90,6 +92,12 @@ const hasRefreshToken = (): boolean => {
   )
 }
 
+const RESIDUAL_ADMIN_STORAGE_KEYS = [
+  STORAGE_KEYS.ACTIVE_STUDENT_PROGRESS,
+  STORAGE_KEYS.ACTIVE_EXAM,
+  'lingosphere_admin_vocab_import_history',
+]
+
 const clearStoredAdminAuth = (): void => {
   storage.remove(STORAGE_KEYS.ACCESS_TOKEN)
   storage.remove(STORAGE_KEYS.REFRESH_TOKEN)
@@ -100,7 +108,21 @@ const clearStoredAdminAuth = (): void => {
   storage.cookie.remove(STORAGE_KEYS.ACCESS_TOKEN)
   storage.cookie.remove(STORAGE_KEYS.REFRESH_TOKEN)
   storage.cookie.remove(STORAGE_KEYS.USER)
+  for (const key of RESIDUAL_ADMIN_STORAGE_KEYS) {
+    storage.remove(key)
+    storage.session.remove(key)
+  }
 }
+
+const serializePermissions = (perms: PermissionItem[]): string => {
+  return perms
+    .map((p) => `${(p.method || 'GET').toUpperCase()}:${(p.api_path || '').trim()}`)
+    .sort()
+    .join('|')
+}
+
+let lastPermissionRefreshAt = 0
+let inFlightPermissionRefresh: Promise<void> | null = null
 
 const getStoredUser = (): AuthUser | null => {
   const user = storage.get<AuthUser>(STORAGE_KEYS.USER) || storage.session.get<AuthUser>(STORAGE_KEYS.USER)
@@ -165,6 +187,8 @@ export const authStore = createStore<AuthState>()((set, get) => ({
 
       const updatedUser: AuthUser = { ...user, permissions }
 
+      queryClient.clear()
+
       const isRemember = credentials.rememberMe !== false
       const primaryStorage = isRemember ? storage : storage.session
       const secondaryStorage = isRemember ? storage.session : storage
@@ -211,13 +235,8 @@ export const authStore = createStore<AuthState>()((set, get) => ({
     } catch (err) {
       console.warn('Logout error (clearing local session anyway):', err)
     } finally {
-      storage.remove(STORAGE_KEYS.ACCESS_TOKEN)
-      storage.remove(STORAGE_KEYS.REFRESH_TOKEN)
-      storage.remove(STORAGE_KEYS.USER)
-      storage.session.remove(STORAGE_KEYS.ACCESS_TOKEN)
-      storage.session.remove(STORAGE_KEYS.REFRESH_TOKEN)
-      storage.session.remove(STORAGE_KEYS.USER)
-      storage.cookie.remove(STORAGE_KEYS.REFRESH_TOKEN)
+      clearStoredAdminAuth()
+      queryClient.clear()
       set({
         user: null,
         profile: null,
@@ -232,6 +251,7 @@ export const authStore = createStore<AuthState>()((set, get) => ({
 
   clearLocalSession: () => {
     clearStoredAdminAuth()
+    queryClient.clear()
     set({
       user: null,
       profile: null,
@@ -307,6 +327,65 @@ export const authStore = createStore<AuthState>()((set, get) => ({
     }
   },
 
+  refreshPermissions: async (force = false) => {
+    const state = get()
+    if (!state.isAuthenticated) return
+    const now = Date.now()
+    if (!force && now - lastPermissionRefreshAt < 15000) return
+    if (inFlightPermissionRefresh) return inFlightPermissionRefresh
+
+    inFlightPermissionRefresh = (async () => {
+      try {
+        lastPermissionRefreshAt = Date.now()
+        const latestUser = await authService.getMe()
+        const role = (latestUser?.role || '').toUpperCase()
+        if (role !== 'ADMIN' && role !== 'INSTRUCTOR') {
+          await get().logout()
+          return
+        }
+
+        let latestPermissions: PermissionItem[] = latestUser.permissions || []
+        if (role !== 'ADMIN') {
+          try {
+            const freshRolePerms = await authService.getRolePermissions(role)
+            if (Array.isArray(freshRolePerms)) {
+              latestPermissions = freshRolePerms
+            }
+          } catch {
+            void 0
+          }
+        }
+
+        const prevRole = (get().user?.role || '').toUpperCase()
+        const prevSig = serializePermissions(get().permissions)
+        const nextSig = serializePermissions(latestPermissions)
+        const updatedUser: AuthUser = { ...latestUser, permissions: latestPermissions }
+
+        if (storage.has(STORAGE_KEYS.USER)) {
+          storage.set(STORAGE_KEYS.USER, updatedUser)
+        } else {
+          storage.session.set(STORAGE_KEYS.USER, updatedUser)
+        }
+
+        if (prevRole !== role || prevSig !== nextSig) {
+          set({
+            user: updatedUser,
+            permissions: latestPermissions,
+          })
+          queryClient.invalidateQueries()
+        }
+      } catch (err: unknown) {
+        if (err instanceof ApiRequestError && err.status === 401) {
+          get().clearLocalSession()
+        }
+      } finally {
+        inFlightPermissionRefresh = null
+      }
+    })()
+
+    return inFlightPermissionRefresh
+  },
+
   updateProfile: async (data: Partial<UserProfile>) => {
     const updated = await userService.updateMyProfile(data)
     set({ profile: updated })
@@ -333,7 +412,11 @@ if (typeof window !== 'undefined') {
     const nextToken = customEvent.detail?.accessToken || getStoredToken()
     if (nextToken) {
       authStore.setState({ token: nextToken })
+      void authStore.getState().refreshPermissions(true)
     }
+  })
+  window.addEventListener('lingosphere:permissions_stale', () => {
+    void authStore.getState().refreshPermissions(true)
   })
 }
 

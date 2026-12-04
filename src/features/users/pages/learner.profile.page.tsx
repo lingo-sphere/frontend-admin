@@ -16,6 +16,7 @@ import { LearnerAiQuotaModal } from '@/features/users/components/learner.ai.quot
 import { LearnerExamHistorySection } from '@/features/users/components/learner.exam.history.section'
 import type { User } from '@/features/users/types/learner.types'
 import type { UserProfile } from '@/features/users/schemas/user.schema'
+import { usePermission } from '@/features/rbac/hooks/use.permission'
 
 export function UserProfilePage() {
   const location = useLocation()
@@ -23,6 +24,7 @@ export function UserProfilePage() {
   const queryClient = useQueryClient()
   const { i18n } = useTranslation()
   const isVi = i18n.language === 'vi'
+  const { isAdmin } = usePermission()
 
   const pathParts = location.pathname.split('/users/')
   const userId = pathParts[1] || ''
@@ -133,38 +135,44 @@ export function UserProfilePage() {
 
       <UserProfileHeader
         profileData={profileData}
-        onOpenAiQuota={() => setIsAiQuotaModalOpen(true)}
-        onResetData={async () => {
-          try {
-            await resetLearnerData(profileData.id)
-            toast.success(isVi ? 'Đã khởi tạo lại toàn bộ dữ liệu học tập của học viên thành công!' : 'Successfully reset learner study data!')
-            await Promise.all([
-              refetch(),
-              queryClient.invalidateQueries({ queryKey: ['learner-profile', userId] }),
-              queryClient.invalidateQueries({ queryKey: ['admin-learners'] }),
-              queryClient.invalidateQueries({ queryKey: ['admin-learner-stats'] }),
-            ])
-          } catch (err: unknown) {
-            const axiosErr = err as { response?: { data?: { message?: string } }; message?: string }
-            const msg = axiosErr?.response?.data?.message || axiosErr?.message || (isVi ? 'Khởi tạo lại dữ liệu học viên thất bại' : 'Failed to reset learner data')
-            toast.error(msg)
-          }
-        }}
+        onOpenAiQuota={isAdmin ? () => setIsAiQuotaModalOpen(true) : undefined}
+        onResetData={
+          isAdmin
+            ? async () => {
+                try {
+                  await resetLearnerData(profileData.id)
+                  toast.success(isVi ? 'Đã khởi tạo lại toàn bộ dữ liệu học tập của học viên thành công!' : 'Successfully reset learner study data!')
+                  await Promise.all([
+                    refetch(),
+                    queryClient.invalidateQueries({ queryKey: ['learner-profile', userId] }),
+                    queryClient.invalidateQueries({ queryKey: ['admin-learners'] }),
+                    queryClient.invalidateQueries({ queryKey: ['admin-learner-stats'] }),
+                  ])
+                } catch (err: unknown) {
+                  const axiosErr = err as { response?: { data?: { message?: string } }; message?: string }
+                  const msg = axiosErr?.response?.data?.message || axiosErr?.message || (isVi ? 'Khởi tạo lại dữ liệu học viên thất bại' : 'Failed to reset learner data')
+                  toast.error(msg)
+                }
+              }
+            : undefined
+        }
       />
 
       <UserProfileStatsGrid profileData={profileData} />
 
       <LearnerExamHistorySection userId={userId} userProfile={rawProfile} />
 
-      <LearnerAiQuotaModal
-        user={quotaUser}
-        isOpen={isAiQuotaModalOpen}
-        onClose={() => setIsAiQuotaModalOpen(false)}
-        onSuccess={() => {
-          refetch()
-          queryClient.invalidateQueries({ queryKey: ['learner-profile', userId] })
-        }}
-      />
+      {isAdmin && (
+        <LearnerAiQuotaModal
+          user={quotaUser}
+          isOpen={isAiQuotaModalOpen}
+          onClose={() => setIsAiQuotaModalOpen(false)}
+          onSuccess={() => {
+            refetch()
+            queryClient.invalidateQueries({ queryKey: ['learner-profile', userId] })
+          }}
+        />
+      )}
     </div>
   )
 }

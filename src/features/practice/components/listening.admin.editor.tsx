@@ -18,12 +18,15 @@ import { listeningLabels, listeningSubtypes, type ListeningPayload, type Listeni
 import { PracticeMediaField } from '@/features/practice/components/practice.media.field'
 import { ListeningOptionsFields } from '@/features/practice/components/listening.options.fields'
 import { ListeningSegmentsFields } from '@/features/practice/components/listening.segments.fields'
+import { usePermission } from '@/features/rbac/hooks/use.permission'
 
 export function ListeningAdminEditor({ type, id, readOnly, trash, onClose }: { type: ListeningType; id: string | null; readOnly: boolean; trash: boolean; onClose: () => void }) {
   const p = usePracticeText()
+  const { can } = usePermission()
+  const canWrite = id ? can('PUT', '/practice/admin/listening/:type/:id') : can('POST', '/practice/admin/listening/:type')
   const [form] = Form.useForm<ListeningPayload>()
   const [modal, holder] = Modal.useModal()
-  const [editing, setEditing] = useState(!readOnly)
+  const [editing, setEditing] = useState(!readOnly && canWrite)
   const [dirty, setDirty] = useState(false)
   const [busy, setBusy] = useState(0)
   const [saving, setSaving] = useState(false)
@@ -63,7 +66,7 @@ export function ListeningAdminEditor({ type, id, readOnly, trash, onClose }: { t
   const disabled = !editing || trash || busy > 0 || saving || Boolean(unconfirmed)
   return <Drawer open width="min(1000px, calc(100vw - 16px))" maskClosable={false} title={`${id ? editing ? p("Sửa") : p("Xem") : p("Thêm")} · ${p(listeningLabels[type])}`} onClose={close} footer={<Space wrap>
     <Button onClick={close} disabled={busy > 0 || saving}>{p("Đóng")}</Button>
-    {!editing && !trash && <Button type="primary" onClick={() => setEditing(true)}>{p("Chỉnh sửa")}</Button>}
+    {!editing && !trash && canWrite && <Button type="primary" onClick={() => setEditing(true)}>{p("Chỉnh sửa")}</Button>}
     {editing && <><Button disabled={disabled || Boolean(id && !result.data)} onClick={() => { void save('DRAFT') }}>{p("Lưu nháp")}</Button><Button loading={saving} disabled={disabled || Boolean(id && !result.data)} onClick={() => { void save() }}>{p("Lưu thay đổi")}</Button><Button type="primary" disabled={disabled || Boolean(id && !result.data)} onClick={() => { void save('PUBLISHED') }}>{p("Lưu & xuất bản")}</Button></>}
   </Space>}>
     {holder}

@@ -8,7 +8,7 @@ import { notificationsAdminKeys } from '@/features/notifications/keys/notificati
 import type { Notification } from '@/features/notifications/data/notifications.data'
 import type { AppNotification } from '@/types/api.types'
 
-export function useNotificationsAdminQuery() {
+export function useNotificationsAdminQuery(enabled = true) {
   return useQuery<Notification[]>({
     queryKey: notificationsAdminKeys.list(),
     queryFn: async () => {
@@ -36,6 +36,7 @@ export function useNotificationsAdminQuery() {
         action_url: n.action_url,
       }))
     },
+    enabled,
     staleTime: 0,
   })
 }

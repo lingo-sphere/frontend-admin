@@ -114,8 +114,8 @@ export function PlacementAttemptsTable({ onViewLearnerProfile }: PlacementAttemp
         sortable: true,
         render: (item) => (
           <div
-            className="flex items-center gap-3 cursor-pointer group"
-            onClick={() => onViewLearnerProfile?.(item.user_id)}
+            className={`flex items-center gap-3 ${onViewLearnerProfile ? 'cursor-pointer group' : ''}`}
+            onClick={onViewLearnerProfile ? () => onViewLearnerProfile(item.user_id) : undefined}
           >
             <div className="relative w-9 h-9 rounded-xl bg-gradient-to-tr from-indigo-500 to-purple-600 flex items-center justify-center font-bold text-white text-xs shrink-0 shadow-2xs overflow-hidden">
               <span>{item.learner_name.slice(0, 2).toUpperCase()}</span>

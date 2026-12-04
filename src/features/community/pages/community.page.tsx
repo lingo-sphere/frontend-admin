@@ -28,17 +28,44 @@ import {
   CommunitySanctionModal,
   type SanctionTargetUser,
 } from '@/features/community/components/community.sanction.modal'
+import { usePermission } from '@/features/rbac/hooks/use.permission'
 
 export function CommunityPage() {
   const { t } = useTranslation()
+  const { can, isAdmin } = usePermission()
+
+  const canUpdateRoom = can('PUT', '/community/room/settings')
+  const canDeleteMessage = can('DELETE', '/community/messages/:id')
+  const canPinMessage = can('POST', '/community/messages/:id/pin')
+  const canUnpinMessage = can('POST', '/community/messages/:id/unpin')
+  const canViewModerators = can('GET', '/community/moderators')
+  const canManageModerators = isAdmin
+  const canViewSanctions = can('GET', '/community/banned-members')
+  const canBan = can('POST', '/community/ban')
+  const canMute = can('POST', '/community/mute')
+  const canKick = can('POST', '/community/kick')
+  const allowedSanctionActions: SanctionActionType[] = [
+    ...(canBan ? (['BAN'] as const) : []),
+    ...(canMute ? (['MUTE'] as const) : []),
+    ...(canKick ? (['KICK'] as const) : []),
+  ]
+  const canSanctionAny = allowedSanctionActions.length > 0
+  const canUnban = can('POST', '/community/unban/:userId')
+  const canUnmute = can('POST', '/community/unmute/:userId')
+
   const [activeTab, setActiveTab] = useState<'MONITOR' | 'MODERATORS' | 'SANCTIONS'>('MONITOR')
+  const effectiveTab: 'MONITOR' | 'MODERATORS' | 'SANCTIONS' =
+    (activeTab === 'MODERATORS' && !canViewModerators) ||
+    (activeTab === 'SANCTIONS' && !canViewSanctions)
+      ? 'MONITOR'
+      : activeTab
   const [isSanctionModalOpen, setIsSanctionModalOpen] = useState(false)
   const [sanctionTargetUser, setSanctionTargetUser] = useState<SanctionTargetUser | null>(null)
 
   const { data: room = null, isLoading: isRoomLoading, refetch: refetchRoom } = useCommunityRoomQuery()
   const { data: messagesData, isLoading: isMessagesLoading, refetch: refetchMessages } = useCommunityMessagesQuery(100)
-  const { data: moderators = [], isLoading: isModsLoading, refetch: refetchMods } = useCommunityModeratorsQuery()
-  const { data: bannedMembers = [], isLoading: isBannedLoading, refetch: refetchBanned } = useCommunityBannedMembersQuery()
+  const { data: moderators = [], isLoading: isModsLoading, refetch: refetchMods } = useCommunityModeratorsQuery(canViewModerators)
+  const { data: bannedMembers = [], isLoading: isBannedLoading, refetch: refetchBanned } = useCommunityBannedMembersQuery(canViewSanctions)
 
   const { mutateAsync: updateRoomSettingsMutate } = useUpdateRoomSettingsMutation()
   const { mutateAsync: deleteMessageMutate } = useDeleteMessageMutation()
@@ -51,8 +78,8 @@ export function CommunityPage() {
   const loadData = () => {
     refetchRoom()
     refetchMessages()
-    refetchMods()
-    refetchBanned()
+    if (canViewModerators) refetchMods()
+    if (canViewSanctions) refetchBanned()
   }
 
   const handleUpdateRoomSettings = async (payload: UpdateRoomSettingPayload) => {
@@ -205,7 +232,7 @@ export function CommunityPage() {
       </div>
 
       <AdminTabs
-        activeKey={activeTab}
+        activeKey={effectiveTab}
         onChange={(k) => setActiveTab(k as 'MONITOR' | 'MODERATORS' | 'SANCTIONS')}
         items={[
           {
@@ -213,67 +240,80 @@ export function CommunityPage() {
             label: t('community.tabMonitor'),
             icon: MessageSquare,
           },
-          {
-            key: 'MODERATORS',
-            label: t('community.tabModerators', { count: moderators.length }),
-            icon: ShieldCheck,
-          },
-          {
-            key: 'SANCTIONS',
-            label: t('community.tabSanctions', { count: bannedMembers.length }),
-            icon: ShieldAlert,
-          },
+          ...(canViewModerators
+            ? [
+                {
+                  key: 'MODERATORS',
+                  label: t('community.tabModerators', { count: moderators.length }),
+                  icon: ShieldCheck,
+                },
+              ]
+            : []),
+          ...(canViewSanctions
+            ? [
+                {
+                  key: 'SANCTIONS',
+                  label: t('community.tabSanctions', { count: bannedMembers.length }),
+                  icon: ShieldAlert,
+                },
+              ]
+            : []),
         ]}
       />
 
-      {activeTab === 'MONITOR' && (
+      {effectiveTab === 'MONITOR' && (
         <div className="space-y-6">
           <CommunityRoomControls
             room={room}
             isLoading={isLoading}
-            onUpdate={handleUpdateRoomSettings}
+            onUpdate={canUpdateRoom ? handleUpdateRoomSettings : undefined}
           />
           <CommunityMessagesTable
             messages={messages}
             isLoading={isLoading}
             onRefresh={loadData}
-            onDeleteMessage={handleDeleteMessage}
-            onTogglePin={handleTogglePin}
-            onOpenSanctionModal={handleOpenSanctionModal}
+            onDeleteMessage={canDeleteMessage ? handleDeleteMessage : undefined}
+            onTogglePin={canPinMessage || canUnpinMessage ? handleTogglePin : undefined}
+            canPin={canPinMessage}
+            canUnpin={canUnpinMessage}
+            onOpenSanctionModal={canSanctionAny ? handleOpenSanctionModal : undefined}
           />
         </div>
       )}
 
-      {activeTab === 'MODERATORS' && (
+      {effectiveTab === 'MODERATORS' && canViewModerators && (
         <CommunityModeratorsTab
           moderators={moderators}
           isLoading={isLoading}
-          onSetModerator={handleSetModerator}
-          onRemoveModerator={handleRemoveModerator}
+          onSetModerator={canManageModerators ? handleSetModerator : undefined}
+          onRemoveModerator={canManageModerators ? handleRemoveModerator : undefined}
           onRefresh={loadData}
         />
       )}
 
-      {activeTab === 'SANCTIONS' && (
+      {effectiveTab === 'SANCTIONS' && canViewSanctions && (
         <CommunitySanctionsTab
           bannedMembers={bannedMembers}
           isLoading={isLoading}
-          onOpenSanctionModal={() => handleOpenSanctionModal()}
-          onUnbanMember={handleUnbanMember}
-          onUnmuteMember={handleUnmuteMember}
+          onOpenSanctionModal={canSanctionAny ? () => handleOpenSanctionModal() : undefined}
+          onUnbanMember={canUnban ? handleUnbanMember : undefined}
+          onUnmuteMember={canUnmute ? handleUnmuteMember : undefined}
           onRefresh={loadData}
         />
       )}
 
-      <CommunitySanctionModal
-        isOpen={isSanctionModalOpen}
-        onClose={() => {
-          setIsSanctionModalOpen(false)
-          setSanctionTargetUser(null)
-        }}
-        initialTargetUser={sanctionTargetUser}
-        onSanction={handleSanction}
-      />
+      {canSanctionAny && (
+        <CommunitySanctionModal
+          isOpen={isSanctionModalOpen}
+          onClose={() => {
+            setIsSanctionModalOpen(false)
+            setSanctionTargetUser(null)
+          }}
+          initialTargetUser={sanctionTargetUser}
+          allowedActions={allowedSanctionActions}
+          onSanction={handleSanction}
+        />
+      )}
     </div>
   )
 }

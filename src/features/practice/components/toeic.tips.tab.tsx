@@ -27,6 +27,7 @@ import type {
   ToeicTipQuery,
   ToeicTipPayload,
 } from '@/features/practice/types/grammar-handbook-admin.types'
+import { usePermission } from '@/features/rbac/hooks/use.permission'
 
 const SKILL_OPTIONS = [
   { value: 'ALL', label: 'Tất cả Kỹ năng' },
@@ -63,6 +64,13 @@ function getImageUrl(url?: string): string {
 }
 
 export function ToeicTipsTab() {
+  const { can } = usePermission()
+  const canCreate = can('POST', '/vocabulary/admin/toeic-tips')
+  const canUpdate = can('PUT', '/vocabulary/admin/toeic-tips/:id')
+  const canPublish = can('PATCH', '/vocabulary/admin/toeic-tips/:id/publish')
+  const canDelete = can('DELETE', '/vocabulary/admin/toeic-tips/:id')
+  const canUploadImage = can('POST', '/vocabulary/admin/toeic-tips/:id/image')
+
   const [query, setQuery] = useState<ToeicTipQuery>({
     page: 1,
     limit: 15,
@@ -178,16 +186,22 @@ export function ToeicTipsTab() {
       dataIndex: 'title',
       render: (row) => (
         <div>
-          <button
-            type="button"
-            className="font-bold text-slate-800 dark:text-slate-100 text-left hover:text-primary transition-colors cursor-pointer text-sm"
-            onClick={() => {
-              setSelectedTip(row)
-              setDrawerVisible(true)
-            }}
-          >
-            {row.title}
-          </button>
+          {canUpdate ? (
+            <button
+              type="button"
+              className="font-bold text-slate-800 dark:text-slate-100 text-left hover:text-primary transition-colors cursor-pointer text-sm"
+              onClick={() => {
+                setSelectedTip(row)
+                setDrawerVisible(true)
+              }}
+            >
+              {row.title}
+            </button>
+          ) : (
+            <span className="font-bold text-slate-800 dark:text-slate-100 text-left text-sm block">
+              {row.title}
+            </span>
+          )}
           <div className="text-xs text-slate-500 mt-1 line-clamp-2 leading-4">
             {row.summary}
           </div>
@@ -241,11 +255,13 @@ export function ToeicTipsTab() {
         <TableStatusSwitch
           checked={row.is_published}
           loading={workingId === row._id}
-          disabled={Boolean(workingId)}
+          disabled={Boolean(workingId) || !canPublish}
           checkedChildren="Bật"
           unCheckedChildren="Ẩn"
           ariaLabel={`Xuất bản mẹo ${row.title}`}
-          onChange={(checked) => void handleTogglePublish(row, checked)}
+          onChange={(checked) => {
+            if (canPublish) void handleTogglePublish(row, checked)
+          }}
         />
       ),
     },
@@ -295,11 +311,15 @@ export function ToeicTipsTab() {
       align: 'center',
       render: (row) => (
         <TableRowActions
-          onEdit={() => {
-            setSelectedTip(row)
-            setDrawerVisible(true)
-          }}
-          onDelete={() => handleDelete(row)}
+          onEdit={
+            canUpdate
+              ? () => {
+                  setSelectedTip(row)
+                  setDrawerVisible(true)
+                }
+              : undefined
+          }
+          onDelete={canDelete ? () => handleDelete(row) : undefined}
           deleteTitle="Xóa mẹo làm bài này?"
           deleteDescription="Mẹo sẽ được chuyển vào trạng thái xóa mềm."
         />
@@ -316,17 +336,19 @@ export function ToeicTipsTab() {
         rowKey="_id"
         onResetFilters={handleResetFilters}
         extraActions={
-          <button
-            type="button"
-            onClick={() => {
-              setSelectedTip(null)
-              setDrawerVisible(true)
-            }}
-            className="h-10 px-4 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white shadow-xs shadow-indigo-500/20 flex items-center gap-1.5 transition-all cursor-pointer"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Thêm mẹo TOEIC mới</span>
-          </button>
+          canCreate ? (
+            <button
+              type="button"
+              onClick={() => {
+                setSelectedTip(null)
+                setDrawerVisible(true)
+              }}
+              className="h-10 px-4 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white shadow-xs shadow-indigo-500/20 flex items-center gap-1.5 transition-all cursor-pointer"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Thêm mẹo TOEIC mới</span>
+            </button>
+          ) : undefined
         }
         search={query.search}
         onSearchChange={handleSearchChange}
@@ -363,14 +385,16 @@ export function ToeicTipsTab() {
         }}
       />
 
-      <ToeicTipsDrawer
-        visible={drawerVisible}
-        tip={selectedTip}
-        onClose={() => setDrawerVisible(false)}
-        onSave={handleSave}
-        onUploadImage={handleUploadImage}
-        loading={save.isPending}
-      />
+      {(canCreate || canUpdate) && (
+        <ToeicTipsDrawer
+          visible={drawerVisible}
+          tip={selectedTip}
+          onClose={() => setDrawerVisible(false)}
+          onSave={handleSave}
+          onUploadImage={canUploadImage ? handleUploadImage : undefined}
+          loading={save.isPending}
+        />
+      )}
     </div>
   )
 }

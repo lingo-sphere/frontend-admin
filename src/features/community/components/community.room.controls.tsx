@@ -8,7 +8,7 @@ import { CustomSelect, type SelectOption } from '@/components/custom.select'
 interface CommunityRoomControlsProps {
   room: AdminChatRoom | null
   isLoading: boolean
-  onUpdate: (payload: UpdateRoomSettingPayload) => Promise<void>
+  onUpdate?: (payload: UpdateRoomSettingPayload) => Promise<void>
 }
 
 export function CommunityRoomControls({ room, isLoading, onUpdate }: CommunityRoomControlsProps) {
@@ -34,6 +34,7 @@ export function CommunityRoomControls({ room, isLoading, onUpdate }: CommunityRo
   }, [room])
 
   const handleSave = async () => {
+    if (!onUpdate) return
     setIsSaving(true)
     try {
       await onUpdate({
@@ -71,14 +72,16 @@ export function CommunityRoomControls({ room, isLoading, onUpdate }: CommunityRo
           </div>
         </div>
 
-        <button
-          onClick={handleSave}
-          disabled={!hasChanges || isSaving || isLoading}
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white shadow-sm transition-all self-start md:self-auto cursor-pointer"
-        >
-          <Save className="w-4 h-4" />
-          {isSaving ? t('community.saving') : t('community.saveSettings')}
-        </button>
+        {onUpdate && (
+          <button
+            onClick={handleSave}
+            disabled={!hasChanges || isSaving || isLoading}
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white shadow-sm transition-all self-start md:self-auto cursor-pointer"
+          >
+            <Save className="w-4 h-4" />
+            {isSaving ? t('community.saving') : t('community.saveSettings')}
+          </button>
+        )}
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-6">
@@ -101,11 +104,12 @@ export function CommunityRoomControls({ room, isLoading, onUpdate }: CommunityRo
             </p>
           </div>
 
-          <label className="relative inline-flex items-center cursor-pointer">
+          <label className={`relative inline-flex items-center ${onUpdate ? 'cursor-pointer' : 'cursor-not-allowed opacity-60'}`}>
             <input
               type="checkbox"
               checked={isChatEnabled}
-              onChange={(e) => setIsChatEnabled(e.target.checked)}
+              disabled={!onUpdate}
+              onChange={(e) => onUpdate && setIsChatEnabled(e.target.checked)}
               className="sr-only peer"
             />
             <div className="w-11 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer dark:bg-slate-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-indigo-600"></div>
@@ -128,7 +132,8 @@ export function CommunityRoomControls({ room, isLoading, onUpdate }: CommunityRo
           <div className="w-32 shrink-0">
             <CustomSelect
               value={String(slowModeSeconds)}
-              onChange={(val) => setSlowModeSeconds(Number(val))}
+              disabled={!onUpdate}
+              onChange={(val) => onUpdate && setSlowModeSeconds(Number(val))}
               options={slowModeOptions}
               size="sm"
               showSearch={false}

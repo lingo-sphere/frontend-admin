@@ -135,13 +135,19 @@ export function ToeicAttemptsTable({ onViewLearnerProfile }: ToeicAttemptsTableP
               ) : null}
             </div>
             <div className="min-w-0">
-              <button
-                type="button"
-                onClick={() => onViewLearnerProfile?.(item.user_id)}
-                className="text-xs font-bold text-slate-900 dark:text-slate-100 hover:text-blue-600 dark:hover:text-blue-400 transition-colors truncate text-left block cursor-pointer"
-              >
-                {item.learner_name}
-              </button>
+              {onViewLearnerProfile ? (
+                <button
+                  type="button"
+                  onClick={() => onViewLearnerProfile(item.user_id)}
+                  className="text-xs font-bold text-slate-900 dark:text-slate-100 hover:text-blue-600 dark:hover:text-blue-400 transition-colors truncate text-left block cursor-pointer"
+                >
+                  {item.learner_name}
+                </button>
+              ) : (
+                <p className="text-xs font-bold text-slate-900 dark:text-slate-100 truncate text-left">
+                  {item.learner_name}
+                </p>
+              )}
               <p className="text-[11px] text-slate-400 truncate mt-0.5">
                 {item.learner_email}
               </p>

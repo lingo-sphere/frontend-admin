@@ -269,6 +269,17 @@ apiClient.interceptors.response.use(
       }
     }
 
+    if (error.response?.status === 403 && typeof window !== 'undefined') {
+      const reqUrl = originalRequest?.url || ''
+      const isPermissionLookup =
+        reqUrl.includes('/auth/me') ||
+        reqUrl.includes('/auth/login') ||
+        reqUrl.includes('/roles/')
+      if (!isPermissionLookup) {
+        window.dispatchEvent(new CustomEvent('lingosphere:permissions_stale'))
+      }
+    }
+
     const rawError = error.response?.data?.message || error.response?.data?.error || error.response?.data || error.message
     const rawStr = Array.isArray(rawError) ? rawError.join(', ') : String(rawError || '')
 

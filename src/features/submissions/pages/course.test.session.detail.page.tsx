@@ -30,6 +30,7 @@ import { courseService } from '@/features/courses/services/course.service'
 import { resolveMediaUrl, IMAGE_FALLBACK_PLACEHOLDER } from '@/features/media/utils/media.utils'
 import { toast } from '@/store/toast.store'
 import { GradingWorkspace } from '@/features/submissions/components/grading.workspace'
+import { usePermission } from '@/features/rbac/hooks/use.permission'
 
 const getTestTypeName = (type: string, isVi: boolean) => {
   if (type === 'challenge') return isVi ? 'Thử thách đầu chương' : 'Chapter Challenge'
@@ -60,7 +61,13 @@ export function CourseTestSessionDetailPage({
 }: CourseTestSessionDetailPageProps) {
   const navigate = useNavigate()
   const [params] = useSearchParams()
-  const viewOnly = params.get('viewOnly') === '1'
+  const { can } = usePermission()
+  const canIndependentSession = can('POST', '/progress/teacher/independent/courses/:courseId/sessions/:id/:action')
+  const canReviewSession = can('POST', '/progress/teacher/courses/:courseId/test-sessions/:sessionId/review')
+  const viewOnly = params.get('viewOnly') === '1' || (!canIndependentSession && !canReviewSession)
+  if (!canIndependentSession) {
+    return <CourseAiSessionDetailPage courseId={courseId} sessionId={sessionId} comparisonOnly={viewOnly || !canReviewSession} />
+  }
   return <GradingWorkspace key={`${courseId}:${sessionId}:${viewOnly}`} viewOnly={viewOnly} endpoint={`/progress/teacher/independent/courses/${courseId}/sessions/${sessionId}`}
     title="Chấm bài kiểm tra khóa học"
     back={<button type="button" className="min-h-10 text-sm text-slate-600" onClick={() => navigate(`/submissions/courses?courseId=${encodeURIComponent(courseId)}`)}>← Quay lại danh sách</button>}>
@@ -77,6 +84,8 @@ function CourseAiSessionDetailPage({
   const queryClient = useQueryClient()
   const { i18n } = useTranslation()
   const isVi = i18n.language === 'vi'
+  const { can } = usePermission()
+  const canViewUserProfile = can('GET', '/users/admin/users') || can('GET', '/users/profile/:userId')
 
   const {
     data: session,
@@ -91,7 +100,7 @@ function CourseAiSessionDetailPage({
 
   const { data: userProfile } = useQuery({
     queryKey: ['user-profile', session?.user_id],
-    enabled: !!session?.user_id,
+    enabled: Boolean(session?.user_id && canViewUserProfile),
     queryFn: () => userService.getProfileById(session!.user_id).catch(() => null),
   })
 

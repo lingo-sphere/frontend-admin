@@ -10,7 +10,7 @@ interface NotificationListItemProps {
   notification: Notification
   isVietnamese: boolean
   onToggleRead: (id: string, current: boolean) => void
-  onTogglePin: (id: string, current: boolean) => void
+  onTogglePin?: (id: string, current: boolean) => void
   onDelete: (id: string) => Promise<void> | void
 }
 
@@ -159,17 +159,19 @@ export function NotificationListItem({
       </div>
 
       <div className="flex items-center gap-1 shrink-0">
-        <button
-          onClick={() => onTogglePin(notification.id, isPinned)}
-          className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
-            isPinned
-              ? 'bg-indigo-100 dark:bg-indigo-900/60 text-indigo-600 dark:text-indigo-400'
-              : 'text-slate-400 hover:text-slate-600 hover:bg-slate-100 dark:hover:bg-slate-800'
-          }`}
-          title={isPinned ? 'Bỏ ghim thông báo' : 'Ghim thông báo'}
-        >
-          {isPinned ? <PinOff className="w-3.5 h-3.5" /> : <Pin className="w-3.5 h-3.5" />}
-        </button>
+        {onTogglePin && (
+          <button
+            onClick={() => onTogglePin(notification.id, isPinned)}
+            className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
+              isPinned
+                ? 'bg-indigo-100 dark:bg-indigo-900/60 text-indigo-600 dark:text-indigo-400'
+                : 'text-slate-400 hover:text-slate-600 hover:bg-slate-100 dark:hover:bg-slate-800'
+            }`}
+            title={isPinned ? 'Bỏ ghim thông báo' : 'Ghim thông báo'}
+          >
+            {isPinned ? <PinOff className="w-3.5 h-3.5" /> : <Pin className="w-3.5 h-3.5" />}
+          </button>
+        )}
 
         <button
           onClick={() => onToggleRead(notification.id, isRead)}

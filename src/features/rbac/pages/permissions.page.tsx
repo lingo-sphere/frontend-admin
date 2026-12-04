@@ -94,7 +94,8 @@ export function PermissionsPage() {
     }
   }
 
-  const handleAssignRole = async () => {
+  const handleAssignRole = async (e: React.FormEvent) => {
+    e.preventDefault()
     if (!selectedUser) {
       toast.error('Vui lòng chọn thành viên để gán vai trò')
       return

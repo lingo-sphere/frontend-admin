@@ -29,6 +29,7 @@ import { AdminTabs } from '@/components/admin.tabs'
 import type { ToeicExamItem } from '@/features/exams/services/exam.service'
 import { storage, STORAGE_KEYS } from '@/lib/storage'
 import { toast } from '@/store/toast.store'
+import { usePermission } from '@/features/rbac/hooks/use.permission'
 
 type TabType = 'system-exams' | 'student-attempts'
 
@@ -36,8 +37,17 @@ export function PlacementTestsPage() {
   const { i18n } = useTranslation()
   const isVi = i18n.language === 'vi'
   const navigate = useNavigate()
+  const { can } = usePermission()
+
+  const canCreate = can('POST', '/exams')
+  const canUpdate = can('PUT', '/exams/:id')
+  const canDelete = can('DELETE', '/exams/:id')
+  const canManageQuestions = canUpdate || can('POST', '/exams/:id/questions')
+  const canViewAttempts = can('GET', '/exams/admin/placement-attempts')
+  const canViewLearnerProfile = can('GET', '/users/admin/users') || can('GET', '/users/profile/:userId')
 
   const [activeTab, setActiveTab] = useState<TabType>('system-exams')
+  const effectiveTab: TabType = activeTab === 'student-attempts' && !canViewAttempts ? 'system-exams' : activeTab
   const [isRefreshing, setIsRefreshing] = useState(false)
   const [isFeaturedCollapsed, setIsFeaturedCollapsed] = useState<boolean>(() => {
     return storage.get<boolean>(STORAGE_KEYS.PLACEMENT_FEATURED_COLLAPSED, false) ?? false
@@ -56,16 +66,19 @@ export function PlacementTestsPage() {
   const updateExamMutation = useUpdateExamMutation()
   const deleteExamMutation = useDeleteExamMutation()
 
-  const { data: attemptsData, refetch: refetchAttempts } = useAdminPlacementAttemptsQuery({
-    page: 1,
-    limit: 1,
-  })
+  const { data: attemptsData, refetch: refetchAttempts } = useAdminPlacementAttemptsQuery(
+    {
+      page: 1,
+      limit: 1,
+    },
+    canViewAttempts
+  )
   const stats = attemptsData?.stats
 
   const handleRefresh = async () => {
     setIsRefreshing(true)
     try {
-      await Promise.all([refetchExams(), refetchAttempts()])
+      await Promise.all([refetchExams(), ...(canViewAttempts ? [refetchAttempts()] : [])])
       toast.success(isVi ? 'Đã làm mới dữ liệu đề thi đầu vào!' : 'Placement test data refreshed!')
     } finally {
       setIsRefreshing(false)
@@ -344,9 +357,11 @@ export function PlacementTestsPage() {
             {exam ? (
               <button
                 type="button"
-                onClick={() => handleTogglePublish(exam, !isPublished)}
-                disabled={updateExamMutation.isPending}
-                className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
+                onClick={() => canUpdate && handleTogglePublish(exam, !isPublished)}
+                disabled={updateExamMutation.isPending || !canUpdate}
+                className={`relative inline-flex h-6 w-11 shrink-0 rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
+                  canUpdate ? 'cursor-pointer' : 'cursor-not-allowed opacity-60'
+                } ${
                   isPublished ? 'bg-indigo-600' : 'bg-slate-300 dark:bg-slate-700'
                 }`}
               >
@@ -370,15 +385,17 @@ export function PlacementTestsPage() {
           </div>
 
           {exam ? (
-            <button
-              type="button"
-              onClick={() => handleManageQuestions(exam)}
-              className="flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs shadow-xs hover:shadow-indigo-500/20 transition-all cursor-pointer"
-            >
-              <Edit3 className="w-3.5 h-3.5" />
-              <span>{isVi ? 'Soạn câu hỏi & Cấu hình' : 'Edit Questions & Config'}</span>
-            </button>
-          ) : (
+            canManageQuestions ? (
+              <button
+                type="button"
+                onClick={() => handleManageQuestions(exam)}
+                className="flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs shadow-xs hover:shadow-indigo-500/20 transition-all cursor-pointer"
+              >
+                <Edit3 className="w-3.5 h-3.5" />
+                <span>{isVi ? 'Soạn câu hỏi & Cấu hình' : 'Edit Questions & Config'}</span>
+              </button>
+            ) : null
+          ) : canCreate ? (
             <button
               type="button"
               onClick={() => handleCreatePlacementExam(type)}
@@ -387,7 +404,7 @@ export function PlacementTestsPage() {
               <Sparkles className="w-3.5 h-3.5" />
               <span>{isVi ? 'Khởi tạo đề thi mới' : 'Initialize Exam'}</span>
             </button>
-          )}
+          ) : null}
         </div>
       </div>
     )
@@ -424,24 +441,26 @@ export function PlacementTestsPage() {
             <span>{isVi ? 'Làm mới' : 'Refresh'}</span>
           </button>
 
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => handleCreatePlacementExam('2SKILLS')}
-              className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs shadow-xs transition-all cursor-pointer shrink-0"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span>{isVi ? 'Tạo đề 2 Kỹ Năng' : 'New 2-Skill Exam'}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => handleCreatePlacementExam('4SKILLS')}
-              className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs shadow-xs transition-all cursor-pointer shrink-0"
-            >
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>{isVi ? 'Tạo đề 4 Kỹ Năng' : 'New 4-Skill Exam'}</span>
-            </button>
-          </div>
+          {canCreate && (
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => handleCreatePlacementExam('2SKILLS')}
+                className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs shadow-xs transition-all cursor-pointer shrink-0"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>{isVi ? 'Tạo đề 2 Kỹ Năng' : 'New 2-Skill Exam'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => handleCreatePlacementExam('4SKILLS')}
+                className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs shadow-xs transition-all cursor-pointer shrink-0"
+              >
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>{isVi ? 'Tạo đề 4 Kỹ Năng' : 'New 4-Skill Exam'}</span>
+              </button>
+            </div>
+          )}
         </div>
       </div>
 
@@ -488,7 +507,7 @@ export function PlacementTestsPage() {
       </div>
 
       <AdminTabs
-        activeKey={activeTab}
+        activeKey={effectiveTab}
         onChange={(k) => setActiveTab(k as TabType)}
         items={[
           {
@@ -497,16 +516,20 @@ export function PlacementTestsPage() {
             icon: Sparkles,
             count: systemExamsCount,
           },
-          {
-            key: 'student-attempts',
-            label: isVi ? 'Kết Quả Làm Bài Học Viên' : 'Learner Attempt Results',
-            icon: Users,
-            count: stats && stats.total_attempts > 0 ? stats.total_attempts : undefined,
-          },
+          ...(canViewAttempts
+            ? [
+                {
+                  key: 'student-attempts',
+                  label: isVi ? 'Kết Quả Làm Bài Học Viên' : 'Learner Attempt Results',
+                  icon: Users,
+                  count: stats && stats.total_attempts > 0 ? stats.total_attempts : undefined,
+                },
+              ]
+            : []),
         ]}
       />
 
-      {activeTab === 'system-exams' && (
+      {effectiveTab === 'system-exams' && (
         <div className="space-y-6">
           <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs overflow-hidden transition-all">
             <div
@@ -620,10 +643,10 @@ export function PlacementTestsPage() {
           <PlacementExamsTable
             exams={placementExams}
             isVi={isVi}
-            onManageQuestions={handleManageQuestions}
-            onTogglePublish={handleTogglePublish}
-            onDeleteExam={handleDeleteExam}
-            onCreateExam={handleCreatePlacementExam}
+            onManageQuestions={canManageQuestions ? handleManageQuestions : undefined}
+            onTogglePublish={canUpdate ? handleTogglePublish : undefined}
+            onDeleteExam={canDelete ? handleDeleteExam : undefined}
+            onCreateExam={canCreate ? handleCreatePlacementExam : undefined}
             isMutatingPublish={updateExamMutation.isPending}
             active2SkillsExamId={twoSkillsExam?._id}
             active4SkillsExamId={fourSkillsExam?._id}
@@ -631,9 +654,11 @@ export function PlacementTestsPage() {
         </div>
       )}
 
-      {activeTab === 'student-attempts' && (
+      {effectiveTab === 'student-attempts' && canViewAttempts && (
         <div className="animate-in fade-in duration-150">
-          <PlacementAttemptsTable onViewLearnerProfile={handleViewLearnerProfile} />
+          <PlacementAttemptsTable
+            onViewLearnerProfile={canViewLearnerProfile ? handleViewLearnerProfile : undefined}
+          />
         </div>
       )}
     </div>

@@ -29,10 +29,14 @@ import type {
   FilterPriority,
   FilterStatus,
 } from '@/features/notifications/helpers/notification.helper'
+import { usePermission } from '@/features/rbac/hooks/use.permission'
 
 export function NotificationsPage() {
   const { i18n } = useTranslation()
   const isVietnamese = i18n.language === 'vi'
+  const { can, isAdmin } = usePermission()
+  const canCreateNotification = can('POST', '/notifications')
+  const canPinNotification = can('PUT', '/notifications/:id/pin')
 
   const { data: notifications = [], refetch } = useNotificationsAdminQuery()
   const { isReloading: isRefreshing, trigger: handleRefresh } = useReloadAnimation(refetch)
@@ -161,25 +165,29 @@ export function NotificationsPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setIsCreateModalOpen(true)}
-            className="flex items-center gap-2 h-10 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-bold text-white shadow-md shadow-indigo-600/20 transition-all cursor-pointer"
-          >
-            <Send className="w-4 h-4" />
-            <span>Phát Thông Báo Mới</span>
-          </button>
+          {canCreateNotification && (
+            <button
+              type="button"
+              onClick={() => setIsCreateModalOpen(true)}
+              className="flex items-center gap-2 h-10 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-bold text-white shadow-md shadow-indigo-600/20 transition-all cursor-pointer"
+            >
+              <Send className="w-4 h-4" />
+              <span>Phát Thông Báo Mới</span>
+            </button>
+          )}
 
-          <button
-            type="button"
-            onClick={handleTriggerDailyReminders}
-            disabled={triggerDailyReminders.isPending}
-            className="flex items-center gap-1.5 h-10 px-3.5 rounded-xl border border-indigo-200 dark:border-indigo-800/80 bg-indigo-50/60 dark:bg-indigo-950/40 hover:bg-indigo-100/60 text-indigo-700 dark:text-indigo-300 text-xs font-bold transition-colors cursor-pointer"
-            title="Quét và gửi thông báo nhắc học viên"
-          >
-            <CalendarCheck className={`w-4 h-4 ${triggerDailyReminders.isPending ? 'animate-bounce' : ''}`} />
-            <span>Nhắc Học Tập</span>
-          </button>
+          {isAdmin && (
+            <button
+              type="button"
+              onClick={handleTriggerDailyReminders}
+              disabled={triggerDailyReminders.isPending}
+              className="flex items-center gap-1.5 h-10 px-3.5 rounded-xl border border-indigo-200 dark:border-indigo-800/80 bg-indigo-50/60 dark:bg-indigo-950/40 hover:bg-indigo-100/60 text-indigo-700 dark:text-indigo-300 text-xs font-bold transition-colors cursor-pointer"
+              title="Quét và gửi thông báo nhắc học viên"
+            >
+              <CalendarCheck className={`w-4 h-4 ${triggerDailyReminders.isPending ? 'animate-bounce' : ''}`} />
+              <span>Nhắc Học Tập</span>
+            </button>
+          )}
 
           <button
             onClick={() => handleRefresh()}
@@ -299,7 +307,7 @@ export function NotificationsPage() {
               notification={notif}
               isVietnamese={isVietnamese}
               onToggleRead={handleToggleRead}
-              onTogglePin={handleTogglePin}
+              onTogglePin={canPinNotification ? handleTogglePin : undefined}
               onDelete={handleDelete}
             />
           ))
@@ -317,11 +325,13 @@ export function NotificationsPage() {
         />
       )}
 
-      <CreateNotificationModal
-        isOpen={isCreateModalOpen}
-        onClose={() => setIsCreateModalOpen(false)}
-        onSuccess={() => refetch()}
-      />
+      {canCreateNotification && (
+        <CreateNotificationModal
+          isOpen={isCreateModalOpen}
+          onClose={() => setIsCreateModalOpen(false)}
+          onSuccess={() => refetch()}
+        />
+      )}
     </div>
   )
 }

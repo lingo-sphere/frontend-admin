@@ -8,6 +8,7 @@ import { useReloadAnimation } from '@/hooks/use.reload.animation'
 import type { Course } from '@/features/courses/data/courses.data'
 import { DataTable } from '@/components/data.table'
 import { usePermission } from '@/features/rbac/hooks/use.permission'
+import { canAccessNavItem } from '@/features/rbac/utils/rbac.access'
 import { Can } from '@/components/can'
 import { toast } from '@/store/toast.store'
 import { storage, STORAGE_KEYS } from '@/lib/storage'
@@ -28,7 +29,11 @@ export function CoursesPage() {
   const { i18n } = useTranslation()
   const isVi = i18n.language === 'vi'
   const navigate = useNavigate()
-  const { can } = usePermission()
+  const { isAdmin, can } = usePermission()
+  const canEditCourse = can('PUT', '/courses/:id')
+  const canDeleteCourse = can('DELETE', '/courses/:id')
+  const canViewCourseSubmissions = canAccessNavItem('course-submissions', { isAdmin, can })
+  const canViewCourseScores = canAccessNavItem('course-learners', { isAdmin, can })
   const queryClient = useQueryClient()
 
   const { data: courses = [], isLoading, refetch } = useAdminCoursesQuery()
@@ -160,14 +165,18 @@ export function CoursesPage() {
   const columns = useMemo(() => {
     return getCourseColumns({
       isVi,
-      canEdit: can('PUT', '/courses/:id'),
-      canDelete: can('DELETE', '/courses/:id'),
+      canEdit: canEditCourse,
+      canDelete: canDeleteCourse,
       onEdit: handleEditCourse,
       onDelete: handleDeleteCourse,
-      onViewSubmissions: (course) => navigate(`/submissions/courses?courseId=${encodeURIComponent(course.id)}`),
-      onViewStudentScores: (course) => navigate(`/courses/${course.id}/scores`),
+      onViewSubmissions: canViewCourseSubmissions
+        ? (course) => navigate(`/submissions/courses?courseId=${encodeURIComponent(course.id)}`)
+        : undefined,
+      onViewStudentScores: canViewCourseScores
+        ? (course) => navigate(`/courses/${course.id}/scores`)
+        : undefined,
     })
-  }, [isVi, can, navigate])
+  }, [isVi, canEditCourse, canDeleteCourse, canViewCourseSubmissions, canViewCourseScores, navigate])
 
   return (
     <div className="space-y-6">
@@ -190,12 +199,20 @@ export function CoursesPage() {
           <CourseGridCard
             course={course}
             isVi={isVi}
-            canEdit={can('PUT', '/courses/:id')}
-            canDelete={can('DELETE', '/courses/:id')}
+            canEdit={canEditCourse}
+            canDelete={canDeleteCourse}
             onEdit={handleEditCourse}
             onDelete={handleDeleteCourse}
-            onViewSubmissions={(c) => navigate(`/submissions/courses?courseId=${encodeURIComponent(c.id)}`)}
-            onViewScores={(c) => navigate(`/courses/${c.id}/scores`)}
+            onViewSubmissions={
+              canViewCourseSubmissions
+                ? (c) => navigate(`/submissions/courses?courseId=${encodeURIComponent(c.id)}`)
+                : undefined
+            }
+            onViewScores={
+              canViewCourseScores
+                ? (c) => navigate(`/courses/${c.id}/scores`)
+                : undefined
+            }
           />
         )}
         sortKey={sortKey}

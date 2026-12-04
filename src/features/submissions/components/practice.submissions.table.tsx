@@ -1,6 +1,4 @@
-import { GradingClaimBadge } from './grading.claim.badge'
 // Bảng hiển thị danh sách bài nộp và yêu cầu phúc khảo phần luyện tập.
-
 import { useState, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -12,6 +10,8 @@ import { TableTextCell } from '@/components/table.text.cell'
 import { CustomSelect } from '@/components/custom.select'
 import { StatCard } from '@/components/stat.card'
 import { useAuthStore } from '@/features/auth/store/auth.store'
+import { usePermission } from '@/features/rbac/hooks/use.permission'
+import { GradingClaimBadge } from '@/features/submissions/components/grading.claim.badge'
 import { toast } from '@/store/toast.store'
 import { practiceReviewService, type PracticeSkill, type PracticeSubmission } from '@/features/submissions/services/practice.review.service'
 import { practiceScoreLabel, practiceDateLabel, practiceExerciseLabels } from '@/features/submissions/helpers/practice.submission.display'
@@ -32,7 +32,14 @@ export function PracticeSubmissionsTable({ skill, onOpenReview }: {
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(10)
   const user = useAuthStore(state => state.user)
-  const isAdmin = user?.role === 'ADMIN'
+  const { isAdmin, can } = usePermission()
+  const canViewUserProfile = can('GET', '/users/admin/users') || can('GET', '/users/profile/:userId')
+  const canGrade =
+    can('POST', '/practice/admin/submissions/:skill/:id/independent/:action') ||
+    can('POST', '/practice/admin/submissions/:skill/:id/review')
+  const canOpenDetail =
+    can('GET', '/practice/admin/submissions/:skill/:id') ||
+    can('POST', '/practice/admin/submissions/:skill/:id/independent/:action')
   const client = useQueryClient()
 
   const fromDate = dateRange?.[0] ? dateRange[0].startOf('day').toISOString() : undefined
@@ -69,7 +76,7 @@ export function PracticeSubmissionsTable({ skill, onOpenReview }: {
 
   const profilesQuery = useQuery({
     queryKey: ['practice-submissions-user-profiles', userIds],
-    enabled: userIds.length > 0,
+    enabled: userIds.length > 0 && canViewUserProfile,
     queryFn: async () => {
       const map = new Map<string, { full_name?: string | null; email?: string | null; avatar_url?: string | null }>()
       await Promise.all(
@@ -77,7 +84,9 @@ export function PracticeSubmissionsTable({ skill, onOpenReview }: {
           try {
             const p = await userService.getProfileById(id)
             if (p) map.set(id, p)
-          } catch { /* Optional learner profiles must not block the submission list. */ }
+          } catch {
+            return
+          }
         })
       )
       return map
@@ -175,7 +184,7 @@ export function PracticeSubmissionsTable({ skill, onOpenReview }: {
     {
       key: 'ai_score',
       dataIndex: 'ai_score',
-      title: 'Điểm AI',
+      title: 'Điểm AI gốc',
       sortable: true,
       width: 90,
       align: 'center',
@@ -184,6 +193,18 @@ export function PracticeSubmissionsTable({ skill, onOpenReview }: {
           {practiceScoreLabel(item, true)}
         </span>
       ),
+    },
+    {
+      key: 'ai_reassessment',
+      title: 'AI chấm lại',
+      width: 145,
+      align: 'center',
+      render: (item) => {
+        if (item.blind_required) return <span className="text-xs text-slate-500">Ẩn khi chấm độc lập</span>
+        const latest = item.review_history?.findLast(entry => entry.grading_method === 'AI_INDEPENDENT_REASSESSMENT')
+        if (!latest) return <span className="text-xs text-slate-400">Chưa chấm lại</span>
+        return <div className="space-y-1"><strong className="text-xs text-indigo-700 dark:text-indigo-300">{latest.raw_score ?? latest.score}/{latest.max_score ?? 100}</strong><p className="text-[10px] text-amber-700 dark:text-amber-300">Chờ giáo viên xem xét</p></div>
+      },
     },
     {
       key: 'score',
@@ -278,32 +299,54 @@ export function PracticeSubmissionsTable({ skill, onOpenReview }: {
       width: 150,
       align: 'center',
       fixed: false,
-      render: (item) => item.record_type === 'GRADING_REQUEST' ? (
-        <div className="flex flex-wrap gap-2"><Button size="small" onClick={() => { if (onOpenReview) onOpenReview(item.id); else navigate(`/submissions/practice/${skill.toLowerCase()}/${item.id}${item.read_only ? '?viewOnly=1' : ''}`) }}>{item.read_only ? 'Chỉ xem bài' : 'Xem / Chấm thủ công'}</Button><Button
-          size="small"
-          type="primary"
-          ghost
-          loading={retry.isPending && retry.variables === item.id}
-          disabled={retry.isPending || item.read_only}
-          onClick={() => retry.mutate(item.id)}
-          className="rounded-xl text-xs font-semibold whitespace-nowrap"
-        >
-          Thử chấm lại
-        </Button></div>
-      ) : (
-        <Button
-          size="small"
-          type="primary"
-          ghost
-          onClick={() => {
-            if (onOpenReview) onOpenReview(item.id)
-            else navigate(`/submissions/practice/${skill.toLowerCase()}/${item.id}${item.read_only ? '?viewOnly=1' : ''}`)
-          }}
-          className="rounded-xl text-xs font-semibold whitespace-nowrap px-3"
-        >
-          {item.read_only ? 'Chỉ xem bài' : 'Xem và chấm bài'}
-        </Button>
-      ),
+      render: (item) => {
+        const isReadOnly = Boolean(item.read_only) || !canGrade
+        if (item.record_type === 'GRADING_REQUEST') {
+          return (
+            <div className="flex flex-wrap gap-2">
+              {canOpenDetail && (
+                <Button
+                  size="small"
+                  onClick={() => {
+                    if (onOpenReview) onOpenReview(item.id)
+                    else navigate(`/submissions/practice/${skill.toLowerCase()}/${item.id}${isReadOnly ? '?viewOnly=1' : ''}`)
+                  }}
+                >
+                  {isReadOnly ? 'Chỉ xem bài' : 'Xem / Chấm thủ công'}
+                </Button>
+              )}
+              {isAdmin && (
+                <Button
+                  size="small"
+                  type="primary"
+                  ghost
+                  loading={retry.isPending && retry.variables === item.id}
+                  disabled={retry.isPending || item.read_only}
+                  onClick={() => retry.mutate(item.id)}
+                  className="rounded-xl text-xs font-semibold whitespace-nowrap"
+                >
+                  Thử chấm lại
+                </Button>
+              )}
+            </div>
+          )
+        }
+        if (!canOpenDetail) return <span className="text-xs text-slate-400">—</span>
+        return (
+          <Button
+            size="small"
+            type="primary"
+            ghost
+            onClick={() => {
+              if (onOpenReview) onOpenReview(item.id)
+              else navigate(`/submissions/practice/${skill.toLowerCase()}/${item.id}${isReadOnly ? '?viewOnly=1' : ''}`)
+            }}
+            className="rounded-xl text-xs font-semibold whitespace-nowrap px-3"
+          >
+            {isReadOnly ? 'Chỉ xem bài' : 'Xem và chấm bài'}
+          </Button>
+        )
+      },
     },
   ]
 

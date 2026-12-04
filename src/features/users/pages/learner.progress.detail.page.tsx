@@ -6,6 +6,7 @@ import { useLearnerProgressDetail } from '@/features/users/hooks/use.learner.pro
 import { LearnerProgressHeader } from '@/features/users/components/learner.progress.header'
 import { LearnerModulesProgressList } from '@/features/users/components/learner.modules.progress.list'
 import { LearnerSubmissionsList } from '@/features/users/components/learner.submissions.list'
+import { usePermission } from '@/features/rbac/hooks/use.permission'
 
 interface LearnerProgressDetailPageProps {
   courseId: string
@@ -14,6 +15,8 @@ interface LearnerProgressDetailPageProps {
 
 export function LearnerProgressDetailPage({ courseId, userId }: LearnerProgressDetailPageProps) {
   const navigate = useNavigate()
+  const { can } = usePermission()
+  const canReviewSubmission = can('POST', '/progress/teacher/submissions/:submissionId/review')
 
   const {
     student,
@@ -68,10 +71,10 @@ export function LearnerProgressDetailPage({ courseId, userId }: LearnerProgressD
 
       <LearnerSubmissionsList
         submissions={submissions}
-        onOpenReview={handleOpenReview}
+        onOpenReview={canReviewSubmission ? handleOpenReview : undefined}
       />
 
-      {selectedSubmission && (
+      {canReviewSubmission && selectedSubmission && (
         <CourseSubmissionReviewDialog
           key={selectedSubmission._id}
           submission={selectedSubmission}
