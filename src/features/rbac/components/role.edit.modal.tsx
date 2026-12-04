@@ -4,7 +4,7 @@ import { useState, useMemo, useEffect } from 'react'
 import { X, Search, ShieldCheck } from 'lucide-react'
 import type { Role, Permission } from '@/types/api.types'
 import { RoleModulePermissionGroup } from '@/features/rbac/components/role.module.permission.group'
-import { isAdminOnlyPermission } from '@/features/rbac/utils/rbac.access'
+import { isAdminOnlyPermission, SYSTEM_ROLE_NAMES } from '@/features/rbac/utils/rbac.access'
 
 interface RoleEditModalProps {
   isOpen: boolean
@@ -36,6 +36,7 @@ export function RoleEditModal({
   const [permFilter, setPermFilter] = useState('')
 
   const isAdminRole = name.trim().toUpperCase() === 'ADMIN'
+  const isSystemRole = Boolean(editingRole && SYSTEM_ROLE_NAMES.has(editingRole.name))
 
   useEffect(() => {
     if (editingRole) {
@@ -142,7 +143,7 @@ export function RoleEditModal({
                 {editingRole ? `Cập nhật Role` : 'Tạo mới Role'}
               </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Thiết lập thông tin vai trò và phân bổ quyền hạn theo từng phân hệ
+                Quyền được áp dụng cho tất cả tài khoản thuộc vai trò này
               </p>
             </div>
           </div>
@@ -165,12 +166,13 @@ export function RoleEditModal({
                   <input
                     type="text"
                     value={name}
+                    readOnly={isSystemRole}
                     onChange={(e) => setName(e.target.value)}
                     placeholder="VD: HR, TEACHER, CONTENT_ADMIN"
                     required
                     className="w-full h-10 px-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm font-semibold text-slate-900 dark:text-slate-100 uppercase focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all placeholder:text-slate-400 placeholder:normal-case"
                   />
-                  {name && (
+                  {name && !isSystemRole && (
                     <button
                       type="button"
                       onClick={() => setName('')}
@@ -190,6 +192,7 @@ export function RoleEditModal({
                   <button
                     type="button"
                     onClick={() => setIsActive(!isActive)}
+                    disabled={editingRole?.name === 'ADMIN'}
                     className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
                       isActive ? 'bg-blue-600' : 'bg-slate-300 dark:bg-slate-700'
                     }`}

@@ -38,7 +38,7 @@ export function PermissionsPage() {
 
   const [userSearch, setUserSearch] = useState('')
   const [selectedUser, setSelectedUser] = useState<UserProfile | null>(null)
-  const [assignRoleName, setAssignRoleName] = useState('ADMIN')
+  const [assignRoleName, setAssignRoleName] = useState('')
   const [isAssigning, setIsAssigning] = useState(false)
 
   const isLoading = activeTab === 'assign' ? (isRolesLoading || isUsersLoading) : false
@@ -98,6 +98,10 @@ export function PermissionsPage() {
     e.preventDefault()
     if (!selectedUser) {
       toast.error('Vui lòng chọn thành viên để gán vai trò')
+      return
+    }
+    if (!assignRoleName) {
+      toast.error('Vui lòng chọn vai trò cần gán')
       return
     }
     const targetUserId = selectedUser.user_id
@@ -166,7 +170,10 @@ export function PermissionsPage() {
           userSearch={userSearch}
           onUserSearchChange={setUserSearch}
           selectedUser={selectedUser}
-          onSelectUser={setSelectedUser}
+          onSelectUser={(user) => {
+            setSelectedUser(user)
+            setAssignRoleName('')
+          }}
           roles={allRoles}
           assignRoleName={assignRoleName}
           onRoleNameChange={setAssignRoleName}

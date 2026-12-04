@@ -8,6 +8,7 @@ import { TableRowActions, renderTableDate } from '@/components/table.row.actions
 import { useRolesQuery } from '@/features/rbac/hooks/use.rbac.query'
 import { useDebounce } from '@/hooks/use.debounce'
 import { toast } from '@/store/toast.store'
+import { SYSTEM_ROLE_NAMES } from '@/features/rbac/utils/rbac.access'
 
 interface RolesListTabProps {
   onOpenEditRole: (role: Role) => void
@@ -154,7 +155,7 @@ export function RolesListTab({
       render: (role) => (
         <TableRowActions
           onEdit={() => onOpenEditRole(role)}
-          onDelete={() => onDeleteRole(role._id)}
+          onDelete={SYSTEM_ROLE_NAMES.has(role.name) ? undefined : () => onDeleteRole(role._id)}
           deleteTitle={isVi ? 'Xóa vai trò này?' : 'Delete this role?'}
           deleteDescription={
             isVi

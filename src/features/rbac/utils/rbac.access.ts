@@ -5,6 +5,8 @@ export interface RbacAccessContext {
   can: (method: string, apiPath: string) => boolean
 }
 
+export const SYSTEM_ROLE_NAMES = new Set(['ADMIN', 'INSTRUCTOR', 'STUDENT'])
+
 export const ADMIN_ONLY_API_KEYS = new Set<string>([
   'POST:/auth/admin/users',
   'POST:/auth/admin/users/:userId/update',
