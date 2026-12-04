@@ -12,6 +12,7 @@ export function PracticeTeacherAssessmentCell({ item }: { item: PracticeSubmissi
   return <div className="space-y-1">
     <strong className="text-xs text-emerald-700 dark:text-emerald-300">{assessment.score}/100</strong>
     <p className="break-words text-[11px] text-slate-500">{assessment.reviewer}</p>
+    {assessment.assigned_by_admin && <p className="text-[10px] text-slate-500">Phiếu được quản trị gán lại</p>}
     {assessment.feedback ? <Popover trigger="click" title="Nhận xét của giáo viên" content={<div className="max-h-80 w-80 max-w-[75vw] overflow-y-auto"><p className="whitespace-pre-wrap break-words text-sm leading-6">{assessment.feedback}</p><p className="mt-3 text-xs text-slate-500">{assessment.reviewer} · {practiceDateLabel(assessment.reviewed_at)}</p></div>}>
       <Button type="link" size="small" icon={<MessageSquareText size={13} />}>Xem nhận xét</Button>
     </Popover> : <p className="text-[11px] text-slate-400">Chưa có nhận xét</p>}
