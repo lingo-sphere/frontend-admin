@@ -1,17 +1,18 @@
-// Trang quản trị danh sách quyền hạn và gán quyền người dùng trong giao diện Admin.
-import { useState } from 'react'
-import { KeyRound, UserCheck } from 'lucide-react'
+// Trang quản trị danh mục quyền hạn đồng bộ từ Backend và gán vai trò cho thành viên trong giao diện Admin.
+
+import { useEffect, useState } from 'react'
+import { KeyRound, UserCheck, AlertTriangle, X } from 'lucide-react'
 import { AdminTabs } from '@/components/admin.tabs'
 import { toast } from '@/store/toast.store'
-import type { Permission, UserProfile } from '@/types/api.types'
+import type { Permission, SyncPermissionsResult, UserProfile } from '@/types/api.types'
+import type { UpdatePermissionPayload } from '@/features/rbac/services/role.service'
 import { PermissionsListTab } from '@/features/rbac/components/permissions.list.tab'
 import { AssignRoleTab } from '@/features/rbac/components/assign.role.tab'
 import { PermissionModal } from '@/features/rbac/components/permission.modal'
 import {
-  useAllPermissionsQuery,
   useAllRolesQuery,
   useRbacUsersQuery,
-  useCreatePermissionMutation,
+  useSyncPermissionsMutation,
   useUpdatePermissionMutation,
   useDeletePermissionMutation,
   useAssignRoleMutation,
@@ -23,35 +24,47 @@ type PermTabType = 'permissions' | 'assign'
 export function PermissionsPage() {
   const [activeTab, setActiveTab] = useState<PermTabType>('permissions')
 
-  const { data: allRoles = [], isLoading: isRolesLoading, refetch: refetchRoles } = useAllRolesQuery(activeTab === 'assign')
-  const { data: users = [], isLoading: isUsersLoading, refetch: refetchUsers } = useRbacUsersQuery(activeTab === 'assign')
-  const [isPermModalOpen, setIsPermModalOpen] = useState(false)
-  const { data: allPermissions = [] } = useAllPermissionsQuery(isPermModalOpen)
+  const [userSearch, setUserSearch] = useState('')
+  const [debouncedUserSearch, setDebouncedUserSearch] = useState('')
+  const [selectedUser, setSelectedUser] = useState<UserProfile | null>(null)
+  const [assignRoleName, setAssignRoleName] = useState('')
+  const [isAssigning, setIsAssigning] = useState(false)
 
-  const { mutateAsync: createPermMutate } = useCreatePermissionMutation()
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setDebouncedUserSearch(userSearch.trim())
+    }, 250)
+    return () => window.clearTimeout(timer)
+  }, [userSearch])
+
+  const { data: allRoles = [], isLoading: isRolesLoading } = useAllRolesQuery(activeTab === 'assign')
+  const { data: users = [], isLoading: isUsersLoading } = useRbacUsersQuery(activeTab === 'assign', debouncedUserSearch)
+  const [isPermModalOpen, setIsPermModalOpen] = useState(false)
+
+  const syncPermissionsMutation = useSyncPermissionsMutation()
   const { mutateAsync: updatePermMutate } = useUpdatePermissionMutation()
   const { mutateAsync: deletePermMutate } = useDeletePermissionMutation()
   const { mutateAsync: assignRoleMutate } = useAssignRoleMutation()
 
   const [editingPerm, setEditingPerm] = useState<Permission | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
-
-  const [userSearch, setUserSearch] = useState('')
-  const [selectedUser, setSelectedUser] = useState<UserProfile | null>(null)
-  const [assignRoleName, setAssignRoleName] = useState('ADMIN')
-  const [isAssigning, setIsAssigning] = useState(false)
+  const [syncSummary, setSyncSummary] = useState<SyncPermissionsResult | null>(null)
 
   const isLoading = activeTab === 'assign' ? (isRolesLoading || isUsersLoading) : false
 
-  const handleRefresh = async () => {
-    if (activeTab === 'assign') {
-      await Promise.all([refetchRoles(), refetchUsers()])
+  const handleSyncPermissions = async () => {
+    try {
+      const result = await syncPermissionsMutation.mutateAsync()
+      setSyncSummary(result)
+      toast.success(
+        result.added_count > 0
+          ? `Đã đồng bộ thêm ${result.added_count} quyền mới từ Backend (tổng ${result.total_permissions} quyền)`
+          : `Danh mục quyền đã đồng bộ đủ với ${result.discovered_routes_count} route trên API Gateway`,
+      )
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Đồng bộ quyền hạn từ Backend thất bại'
+      toast.error(msg)
     }
-  }
-
-  const handleOpenCreatePerm = () => {
-    setEditingPerm(null)
-    setIsPermModalOpen(true)
   }
 
   const handleOpenEditPerm = (perm: Permission) => {
@@ -59,25 +72,15 @@ export function PermissionsPage() {
     setIsPermModalOpen(true)
   }
 
-  const handleSavePerm = async (payload: {
-    name: string
-    api_path: string
-    method: string
-    module: string
-    description?: string
-  }) => {
+  const handleSavePerm = async (payload: UpdatePermissionPayload) => {
+    if (!editingPerm) return
     setIsSubmitting(true)
     try {
-      if (editingPerm) {
-        await updatePermMutate({ id: editingPerm._id, payload })
-        toast.success(`Đã cập nhật quyền ${payload.name} thành công!`)
-      } else {
-        await createPermMutate(payload)
-        toast.success(`Đã tạo quyền ${payload.name} mới thành công!`)
-      }
+      await updatePermMutate({ id: editingPerm._id, payload })
+      toast.success(`Đã cập nhật thông tin quyền "${payload.name || editingPerm.name}" thành công!`)
       setIsPermModalOpen(false)
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Lưu quyền hạn thất bại'
+      const msg = err instanceof Error ? err.message : 'Cập nhật quyền hạn thất bại'
       toast.error(msg)
     } finally {
       setIsSubmitting(false)
@@ -87,6 +90,15 @@ export function PermissionsPage() {
   const handleDeletePerm = async (permId: string) => {
     try {
       await deletePermMutate(permId)
+      setSyncSummary((prev) =>
+        prev
+          ? {
+              ...prev,
+              unmatched_permissions: prev.unmatched_permissions.filter((p) => p._id !== permId),
+              unmatched_permissions_count: Math.max(0, prev.unmatched_permissions_count - 1),
+            }
+          : null,
+      )
       toast.success('Đã xóa quyền hạn thành công!')
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Xóa quyền hạn thất bại'
@@ -98,6 +110,10 @@ export function PermissionsPage() {
     e.preventDefault()
     if (!selectedUser) {
       toast.error('Vui lòng chọn thành viên để gán vai trò')
+      return
+    }
+    if (!assignRoleName) {
+      toast.error('Vui lòng chọn vai trò cần gán')
       return
     }
     const targetUserId = selectedUser.user_id
@@ -128,7 +144,7 @@ export function PermissionsPage() {
             <span>Quản Lý Quyền Hạn (Permissions)</span>
           </h1>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-            Quản lý danh mục quyền hạn endpoint API và gán phân quyền cho từng thành viên hệ thống
+            Đồng bộ danh mục endpoint API trực tiếp từ Controller Backend, chỉnh sửa thông tin hiển thị và gán vai trò kế thừa quyền
           </p>
         </div>
       </div>
@@ -144,18 +160,55 @@ export function PermissionsPage() {
           },
           {
             key: 'assign',
-            label: 'Gán quyền cho Thành viên',
+            label: 'Gán Vai Trò cho Thành Viên',
             icon: UserCheck,
           },
         ]}
       />
 
+      {activeTab === 'permissions' && syncSummary && syncSummary.unmatched_permissions_count > 0 && (
+        <div className="p-4 rounded-2xl bg-amber-50/90 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 text-amber-900 dark:text-amber-200 text-xs space-y-2">
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex items-start gap-2.5">
+              <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+              <div className="space-y-1">
+                <p className="font-bold">
+                  Phát hiện {syncSummary.unmatched_permissions_count} quyền hạn trong DB không còn khớp với Controller Backend
+                </p>
+                <p className="text-[11px] opacity-90">
+                  Các endpoint dưới đây không xuất hiện trên API Gateway hiện tại. Hãy kiểm tra và gỡ khỏi Role (nếu có) rồi xóa nếu đã ngưng sử dụng:
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setSyncSummary(null)}
+              className="p-1 rounded-lg hover:bg-amber-200/50 dark:hover:bg-amber-500/20 cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+          <div className="flex flex-wrap gap-1.5 pl-6">
+            {syncSummary.unmatched_permissions.map((item) => (
+              <span
+                key={item._id}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/80 dark:bg-slate-900/80 border border-amber-300/70 dark:border-amber-500/30 font-mono text-[11px]"
+                title={item.name}
+              >
+                <span className="font-bold">{item.method}</span>
+                <span>{item.api_path}</span>
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
+
       {activeTab === 'permissions' && (
         <PermissionsListTab
-          onOpenCreatePerm={handleOpenCreatePerm}
+          onSyncPermissions={handleSyncPermissions}
           onOpenEditPerm={handleOpenEditPerm}
           onDeletePerm={handleDeletePerm}
-          onRefresh={handleRefresh}
+          isSyncing={syncPermissionsMutation.isPending}
           isLoading={isLoading}
         />
       )}
@@ -166,7 +219,10 @@ export function PermissionsPage() {
           userSearch={userSearch}
           onUserSearchChange={setUserSearch}
           selectedUser={selectedUser}
-          onSelectUser={setSelectedUser}
+          onSelectUser={(user) => {
+            setSelectedUser(user)
+            setAssignRoleName('')
+          }}
           roles={allRoles}
           assignRoleName={assignRoleName}
           onRoleNameChange={setAssignRoleName}
@@ -182,7 +238,6 @@ export function PermissionsPage() {
         onSave={handleSavePerm}
         isSubmitting={isSubmitting}
         availableModules={RBAC_MODULES}
-        existingPermissions={allPermissions}
       />
     </div>
   )

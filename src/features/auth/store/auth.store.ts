@@ -39,11 +39,16 @@ function createStore<T>() {
 }
 
 import { useSyncExternalStore } from 'react'
-import { authService, type LoginCredentials } from '@/features/auth/services/auth.service'
+import { advanceAuthSession, getAuthSessionRevision } from '@/features/auth/helpers/auth.session'
+import {
+  authService,
+  type LoginCredentials,
+} from '@/features/auth/services/auth.service'
 import { userService } from '@/features/users/services/user.service'
 import { ApiRequestError } from '@/services/api.client'
 import { queryClient } from '@/config/query.config'
 import { storage, STORAGE_KEYS } from '@/lib/storage'
+import { isStaffRole } from '@/features/rbac/utils/rbac.access'
 import type { AuthUser, PermissionItem, UserProfile } from '@/types/api.types'
 
 interface AuthState {
@@ -65,15 +70,22 @@ interface AuthState {
   hasModulePermission: (module: string) => boolean
 }
 
-const matchRoutePattern = (pattern: string, path: string): boolean => {
+const matchPermissionTemplate = (pattern: string, path: string): boolean => {
   if (!pattern || !path) return false
   if (pattern === path) return true
   const cleanPattern = pattern.replace(/\/+$/, '')
   const cleanPath = path.replace(/\/+$/, '')
   if (cleanPattern === cleanPath) return true
-  const regexPattern = cleanPattern.replace(/:[a-zA-Z0-9_]+/g, '[^/]+')
-  const regex = new RegExp(`^${regexPattern}$`)
-  return regex.test(cleanPath)
+  const segments = cleanPattern.split('/')
+  const targetSegments = cleanPath.split('/')
+  return (
+    segments.length === targetSegments.length &&
+    segments.every(
+      (segment, index) =>
+        segment === targetSegments[index] ||
+        (segment.startsWith(':') && targetSegments[index].startsWith(':')),
+    )
+  )
 }
 
 const getStoredToken = (): string | null => {
@@ -87,8 +99,8 @@ const getStoredToken = (): string | null => {
 const hasRefreshToken = (): boolean => {
   return Boolean(
     storage.cookie.get(STORAGE_KEYS.REFRESH_TOKEN) ||
-    storage.get<string>(STORAGE_KEYS.REFRESH_TOKEN) ||
-    storage.session.get<string>(STORAGE_KEYS.REFRESH_TOKEN),
+      storage.get<string>(STORAGE_KEYS.REFRESH_TOKEN) ||
+      storage.session.get<string>(STORAGE_KEYS.REFRESH_TOKEN),
   )
 }
 
@@ -116,19 +128,24 @@ const clearStoredAdminAuth = (): void => {
 
 const serializePermissions = (perms: PermissionItem[]): string => {
   return perms
-    .map((p) => `${(p.method || 'GET').toUpperCase()}:${(p.api_path || '').trim()}`)
+    .map(
+      (p) =>
+        `${(p.method || 'GET').toUpperCase()}:${(p.api_path || '').trim()}:${(p.module || '').toUpperCase()}`,
+    )
     .sort()
     .join('|')
 }
+
 
 let lastPermissionRefreshAt = 0
 let inFlightPermissionRefresh: Promise<void> | null = null
 
 const getStoredUser = (): AuthUser | null => {
-  const user = storage.get<AuthUser>(STORAGE_KEYS.USER) || storage.session.get<AuthUser>(STORAGE_KEYS.USER)
+  const user =
+    storage.get<AuthUser>(STORAGE_KEYS.USER) ||
+    storage.session.get<AuthUser>(STORAGE_KEYS.USER)
   if (user) {
-    const role = (user.role || '').toUpperCase()
-    if (role !== 'ADMIN' && role !== 'INSTRUCTOR') {
+    if (!isStaffRole(user.role)) {
       return null
     }
   }
@@ -152,7 +169,7 @@ export const authStore = createStore<AuthState>()((set, get) => ({
     const targetMethod = method.toUpperCase()
     return permissions.some((p) => {
       const methodMatches = (p.method || 'GET').toUpperCase() === targetMethod
-      const pathMatches = matchRoutePattern(p.api_path, apiPath)
+      const pathMatches = matchPermissionTemplate(p.api_path, apiPath)
       return methodMatches && pathMatches
     })
   },
@@ -167,23 +184,29 @@ export const authStore = createStore<AuthState>()((set, get) => ({
   },
 
   login: async (credentials: LoginCredentials) => {
-    set({ isLoading: true, error: null })
+    const revision = advanceAuthSession()
+    inFlightPermissionRefresh = null
+    lastPermissionRefreshAt = 0
+    set({
+      isLoading: true,
+      error: null,
+      user: null,
+      profile: null,
+      permissions: [],
+      isAuthenticated: false,
+    })
     try {
       const res = await authService.login(credentials)
+      if (revision !== getAuthSessionRevision()) return false
       const { user, access_token, refresh_token } = res
       const role = (user?.role || '').toUpperCase()
-      if (role !== 'ADMIN' && role !== 'INSTRUCTOR') {
-        throw new Error('Tài khoản học viên (USER/LEARNER) không có quyền truy cập trang quản trị Admin.')
+      if (!isStaffRole(role)) {
+        throw new Error(
+          'Tài khoản học viên (STUDENT) không có quyền truy cập trang quản trị Admin.',
+        )
       }
 
-      let permissions: PermissionItem[] = user.permissions || []
-      if (!permissions || permissions.length === 0) {
-        try {
-          permissions = await authService.getRolePermissions(user.role)
-        } catch {
-          permissions = []
-        }
-      }
+      const permissions: PermissionItem[] = user.permissions || []
 
       const updatedUser: AuthUser = { ...user, permissions }
 
@@ -200,7 +223,9 @@ export const authStore = createStore<AuthState>()((set, get) => ({
       primaryStorage.set(STORAGE_KEYS.ACCESS_TOKEN, access_token)
       primaryStorage.remove(STORAGE_KEYS.REFRESH_TOKEN)
       if (refresh_token) {
-        storage.cookie.set(STORAGE_KEYS.REFRESH_TOKEN, refresh_token, { days: 7 })
+        storage.cookie.set(STORAGE_KEYS.REFRESH_TOKEN, refresh_token, {
+          days: 7,
+        })
       }
       primaryStorage.set(STORAGE_KEYS.USER, updatedUser)
 
@@ -215,41 +240,51 @@ export const authStore = createStore<AuthState>()((set, get) => ({
 
       try {
         const profile = await userService.getMyProfile()
-        set({ profile })
+        if (revision === getAuthSessionRevision()) set({ profile })
       } catch (profileErr) {
         console.warn('Could not fetch user profile immediately:', profileErr)
       }
 
       return true
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Đăng nhập không thành công'
+      if (revision !== getAuthSessionRevision()) return false
+      const msg =
+        err instanceof Error ? err.message : 'Đăng nhập không thành công'
       set({ isLoading: false, error: msg })
       throw err
     }
   },
 
   logout: async () => {
+    const revision = advanceAuthSession()
+    inFlightPermissionRefresh = null
+    lastPermissionRefreshAt = 0
     set({ isLoading: true })
     try {
       await authService.logout()
     } catch (err) {
       console.warn('Logout error (clearing local session anyway):', err)
     } finally {
-      clearStoredAdminAuth()
-      queryClient.clear()
-      set({
-        user: null,
-        profile: null,
-        token: null,
-        permissions: [],
-        isAuthenticated: false,
-        isLoading: false,
-        error: null,
-      })
+      if (revision === getAuthSessionRevision()) {
+        clearStoredAdminAuth()
+        queryClient.clear()
+        set({
+          user: null,
+          profile: null,
+          token: null,
+          permissions: [],
+          isAuthenticated: false,
+          isLoading: false,
+          error: null,
+        })
+      }
     }
   },
 
   clearLocalSession: () => {
+    advanceAuthSession()
+    inFlightPermissionRefresh = null
+    lastPermissionRefreshAt = 0
     clearStoredAdminAuth()
     queryClient.clear()
     set({
@@ -264,15 +299,15 @@ export const authStore = createStore<AuthState>()((set, get) => ({
   },
 
   fetchCurrentUser: async () => {
+    const revision = getAuthSessionRevision()
     const token = get().token || getStoredToken()
     if (!token && !hasRefreshToken()) return
 
-    const cachedUser = getStoredUser()
-
     try {
       const user = await authService.getMe()
+      if (revision !== getAuthSessionRevision()) return
       const role = (user?.role || '').toUpperCase()
-      if (role !== 'ADMIN' && role !== 'INSTRUCTOR') {
+      if (!isStaffRole(role)) {
         await get().logout()
         return
       }
@@ -280,21 +315,14 @@ export const authStore = createStore<AuthState>()((set, get) => ({
       try {
         profile = await userService.getMyProfile()
       } catch (profileErr) {
-        console.warn('Profile not found or not yet created, skipping profile load:', profileErr)
+        console.warn(
+          'Profile not found or not yet created, skipping profile load:',
+          profileErr,
+        )
       }
 
-      let permissions: PermissionItem[] = user.permissions || []
-      const roleName = user.role || profile?.role
-      if (roleName && roleName.toUpperCase() !== 'ADMIN') {
-        try {
-          const freshPermissions = await authService.getRolePermissions(roleName)
-          if (Array.isArray(freshPermissions)) {
-            permissions = freshPermissions
-          }
-        } catch {
-          void 0
-        }
-      }
+      if (revision !== getAuthSessionRevision()) return
+      const permissions: PermissionItem[] = user.permissions || []
 
       const updatedUser: AuthUser = { ...user, permissions }
 
@@ -312,16 +340,18 @@ export const authStore = createStore<AuthState>()((set, get) => ({
         isAuthenticated: true,
       })
     } catch (err: unknown) {
+      if (revision !== getAuthSessionRevision()) return
       const isAuthFailure =
-        err instanceof ApiRequestError && (err.status === 401 || err.status === 403)
+        err instanceof ApiRequestError &&
+        (err.status === 401 || err.status === 403)
       if (isAuthFailure || (!getStoredToken() && !hasRefreshToken())) {
         get().clearLocalSession()
-      } else if (cachedUser) {
+      } else {
         set({
-          user: cachedUser,
-          token: getStoredToken(),
-          permissions: cachedUser.permissions || [],
-          isAuthenticated: true,
+          user: null,
+          profile: null,
+          permissions: [],
+          isAuthenticated: false,
         })
       }
     }
@@ -330,6 +360,7 @@ export const authStore = createStore<AuthState>()((set, get) => ({
   refreshPermissions: async (force = false) => {
     const state = get()
     if (!state.isAuthenticated) return
+    const revision = getAuthSessionRevision()
     const now = Date.now()
     if (!force && now - lastPermissionRefreshAt < 15000) return
     if (inFlightPermissionRefresh) return inFlightPermissionRefresh
@@ -338,28 +369,26 @@ export const authStore = createStore<AuthState>()((set, get) => ({
       try {
         lastPermissionRefreshAt = Date.now()
         const latestUser = await authService.getMe()
+        if (
+          revision !== getAuthSessionRevision() ||
+          get().user?.user_id !== state.user?.user_id
+        )
+          return
         const role = (latestUser?.role || '').toUpperCase()
-        if (role !== 'ADMIN' && role !== 'INSTRUCTOR') {
+        if (!isStaffRole(role)) {
           await get().logout()
           return
         }
 
-        let latestPermissions: PermissionItem[] = latestUser.permissions || []
-        if (role !== 'ADMIN') {
-          try {
-            const freshRolePerms = await authService.getRolePermissions(role)
-            if (Array.isArray(freshRolePerms)) {
-              latestPermissions = freshRolePerms
-            }
-          } catch {
-            void 0
-          }
-        }
+        const latestPermissions: PermissionItem[] = latestUser.permissions || []
 
         const prevRole = (get().user?.role || '').toUpperCase()
         const prevSig = serializePermissions(get().permissions)
         const nextSig = serializePermissions(latestPermissions)
-        const updatedUser: AuthUser = { ...latestUser, permissions: latestPermissions }
+        const updatedUser: AuthUser = {
+          ...latestUser,
+          permissions: latestPermissions,
+        }
 
         if (storage.has(STORAGE_KEYS.USER)) {
           storage.set(STORAGE_KEYS.USER, updatedUser)
@@ -367,19 +396,31 @@ export const authStore = createStore<AuthState>()((set, get) => ({
           storage.session.set(STORAGE_KEYS.USER, updatedUser)
         }
 
+        set({
+          user: updatedUser,
+          permissions: latestPermissions,
+        })
         if (prevRole !== role || prevSig !== nextSig) {
-          set({
-            user: updatedUser,
-            permissions: latestPermissions,
-          })
           queryClient.invalidateQueries()
         }
       } catch (err: unknown) {
-        if (err instanceof ApiRequestError && err.status === 401) {
+        if (revision !== getAuthSessionRevision()) return
+        if (
+          err instanceof ApiRequestError &&
+          (err.status === 401 || err.status === 403)
+        ) {
           get().clearLocalSession()
+        } else {
+          set({
+            permissions: [],
+            user: null,
+            profile: null,
+            isAuthenticated: false,
+          })
+          queryClient.clear()
         }
       } finally {
-        inFlightPermissionRefresh = null
+        if (revision === getAuthSessionRevision()) inFlightPermissionRefresh = null
       }
     })()
 
@@ -387,8 +428,9 @@ export const authStore = createStore<AuthState>()((set, get) => ({
   },
 
   updateProfile: async (data: Partial<UserProfile>) => {
+    const revision = getAuthSessionRevision()
     const updated = await userService.updateMyProfile(data)
-    set({ profile: updated })
+    if (revision === getAuthSessionRevision()) set({ profile: updated })
     return updated
   },
 

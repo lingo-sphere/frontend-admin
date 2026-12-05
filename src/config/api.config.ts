@@ -52,6 +52,7 @@ export const API_CONFIG = {
     },
     PERMISSIONS: {
       LIST: '/permissions',
+      SYNC: '/permissions/sync',
       BY_ID: (id: string) => `/permissions/${id}`,
     },
 

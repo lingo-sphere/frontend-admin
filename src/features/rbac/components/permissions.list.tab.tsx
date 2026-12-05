@@ -1,7 +1,7 @@
 // Component giao diện PermissionsListTab phục vụ khu vực Quản trị Admin.
 import { useState, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Plus, KeyRound } from 'lucide-react'
+import { RefreshCw, KeyRound } from 'lucide-react'
 import type { Permission } from '@/types/api.types'
 import { DataTable, type DataTableColumn } from '@/components/data.table'
 import { CustomSelect } from '@/components/custom.select'
@@ -10,19 +10,21 @@ import { usePermissionsQuery } from '@/features/rbac/hooks/use.rbac.query'
 import { useDebounce } from '@/hooks/use.debounce'
 import { toast } from '@/store/toast.store'
 import { RBAC_MODULES, RBAC_MODULE_LABELS } from '@/features/rbac/constants/rbac.constants'
+import { isEssentialAdminPermission } from '@/features/rbac/utils/rbac.access'
 
 interface PermissionsListTabProps {
-  onOpenCreatePerm: () => void
+  onSyncPermissions: () => Promise<void> | void
   onOpenEditPerm: (perm: Permission) => void
   onDeletePerm: (permId: string) => Promise<void> | void
-  onRefresh?: () => void
+  isSyncing?: boolean
   isLoading?: boolean
 }
 
 export function PermissionsListTab({
-  onOpenCreatePerm,
+  onSyncPermissions,
   onOpenEditPerm,
   onDeletePerm,
+  isSyncing = false,
   isLoading = false,
 }: PermissionsListTabProps) {
   const { i18n } = useTranslation()
@@ -126,7 +128,14 @@ export function PermissionsListTab({
             <KeyRound className="w-4 h-4" />
           </div>
           <div className="min-w-0 flex-1">
-            <span className="font-bold text-slate-900 dark:text-slate-100 block truncate" title={perm.name}>{perm.name}</span>
+            <div className="flex items-center gap-2">
+              <span className="font-bold text-slate-900 dark:text-slate-100 truncate" title={perm.name}>{perm.name}</span>
+              {perm.is_active === false && (
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-500 border border-slate-200 dark:border-slate-700 shrink-0">
+                  {isVi ? 'Tắt' : 'Disabled'}
+                </span>
+              )}
+            </div>
             {perm.description && (
               <p className="text-[11px] text-slate-500 dark:text-slate-400 line-clamp-1 mt-0.5" title={perm.description}>
                 {perm.description}
@@ -196,12 +205,16 @@ export function PermissionsListTab({
       render: (perm) => (
         <TableRowActions
           onEdit={() => onOpenEditPerm(perm)}
-          onDelete={() => onDeletePerm(perm._id)}
+          onDelete={
+            isEssentialAdminPermission(perm.method, perm.api_path)
+              ? undefined
+              : () => onDeletePerm(perm._id)
+          }
           deleteTitle={isVi ? 'Xóa quyền hạn này?' : 'Delete this permission?'}
           deleteDescription={
             isVi
-              ? 'Hành động này không thể hoàn tác.'
-              : 'This action cannot be undone.'
+              ? 'Chỉ xóa được quyền không còn gắn với vai trò nào. Hành động này không thể hoàn tác.'
+              : 'Only permissions detached from all roles can be deleted. This action cannot be undone.'
           }
         />
       ),
@@ -263,12 +276,26 @@ export function PermissionsListTab({
       }
       extraActions={
         <button
-          onClick={onOpenCreatePerm}
+          onClick={onSyncPermissions}
+          disabled={isSyncing}
           type="button"
-          className="flex items-center gap-1.5 h-10 px-4 rounded-xl bg-blue-600 hover:bg-blue-500 text-xs font-bold text-white shadow-xs shadow-blue-600/30 transition-all cursor-pointer whitespace-nowrap"
+          className="flex items-center gap-1.5 h-10 px-4 rounded-xl bg-blue-600 hover:bg-blue-500 disabled:opacity-60 text-xs font-bold text-white shadow-xs shadow-blue-600/30 transition-all cursor-pointer whitespace-nowrap"
+          title={
+            isVi
+              ? 'Quét toàn bộ Controller Backend và bổ sung tự động các endpoint mới mà không ảnh hưởng cấu hình Role hiện có'
+              : 'Scan Backend controllers and sync new endpoints without overwriting existing Role configurations'
+          }
         >
-          <Plus className="w-4 h-4" />
-          <span>{isVi ? 'Thêm mới' : 'Add New'}</span>
+          <RefreshCw className={`w-4 h-4 ${isSyncing ? 'animate-spin' : ''}`} />
+          <span>
+            {isSyncing
+              ? isVi
+                ? 'Đang đồng bộ...'
+                : 'Syncing...'
+              : isVi
+                ? 'Đồng bộ từ Backend'
+                : 'Sync from Backend'}
+          </span>
         </button>
       }
       onResetFilters={handleResetFilters}

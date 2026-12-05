@@ -1,7 +1,8 @@
-// Component giao diện AuthGuard phục vụ khu vực Quản trị Admin và đồng bộ quyền hạn thời gian thực.
+// Bảo vệ khu vực quản trị và đồng bộ quyền của phiên đang mở theo định kỳ.
 import { useEffect, useState, type ReactNode } from 'react'
 import { useLocation, Navigate } from 'react-router-dom'
 import { useAuthStore } from '@/features/auth/store/auth.store'
+import { isStaffRole } from '@/features/rbac/utils/rbac.access'
 import { LoginPage } from '@/features/auth/pages/login.page'
 
 export function AuthGuard({ children }: { children: ReactNode }) {
@@ -20,9 +21,6 @@ export function AuthGuard({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!isAuthenticated) return
-    const currentRole = (user?.role || '').toUpperCase()
-    if (currentRole === 'ADMIN') return
-
     const handleFocus = () => {
       void refreshPermissions(false)
     }
@@ -32,9 +30,13 @@ export function AuthGuard({ children }: { children: ReactNode }) {
       }
     }
 
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') void refreshPermissions(false)
+    }, 30000)
     window.addEventListener('focus', handleFocus)
     document.addEventListener('visibilitychange', handleVisibilityChange)
     return () => {
+      window.clearInterval(timer)
       window.removeEventListener('focus', handleFocus)
       document.removeEventListener('visibilitychange', handleVisibilityChange)
     }
@@ -57,9 +59,13 @@ export function AuthGuard({ children }: { children: ReactNode }) {
     if (isAuthenticated) {
       const searchParams = new URLSearchParams(location.search)
       const rawReturnUrl = searchParams.get('returnUrl')
-      const targetUrl = (rawReturnUrl && rawReturnUrl.startsWith('/') && !rawReturnUrl.startsWith('//') && rawReturnUrl !== '/login')
-        ? rawReturnUrl
-        : '/dashboard'
+      const targetUrl =
+        rawReturnUrl &&
+        rawReturnUrl.startsWith('/') &&
+        !rawReturnUrl.startsWith('//') &&
+        rawReturnUrl !== '/login'
+          ? rawReturnUrl
+          : '/dashboard'
       return <Navigate replace to={targetUrl} />
     }
     return <LoginPage />
@@ -67,12 +73,19 @@ export function AuthGuard({ children }: { children: ReactNode }) {
 
   if (!isAuthenticated) {
     const destination = location.pathname + location.search
-    return <Navigate replace to={`/login?returnUrl=${encodeURIComponent(destination)}`} />
+    return (
+      <Navigate
+        replace
+        to={`/login?returnUrl=${encodeURIComponent(destination)}`}
+      />
+    )
   }
 
   const role = (user?.role || '').toUpperCase()
-  if (role !== 'ADMIN' && role !== 'INSTRUCTOR') {
-    return <LoginPage initialError="Tài khoản học viên (USER/LEARNER) không có quyền truy cập trang quản trị Admin." />
+  if (!isStaffRole(role)) {
+    return (
+      <LoginPage initialError="Tài khoản học viên (STUDENT) không có quyền truy cập trang quản trị Admin." />
+    )
   }
 
   return <>{children}</>

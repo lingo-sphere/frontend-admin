@@ -90,7 +90,7 @@ export function GrammarHandbookTab() {
   const canUpdate = can('PUT', '/vocabulary/admin/grammar-points/:id')
   const canPublish = can('PATCH', '/vocabulary/admin/grammar-points/:id/publish')
   const canDelete = can('DELETE', '/vocabulary/admin/grammar-points/:id')
-  const canUploadImage = can('POST', '/vocabulary/admin/grammar-points/:id/image')
+  const canUploadImage = can('POST', '/vocabulary/admin/grammar-points/:id/upload-image')
 
   const [query, setQuery] = useState<GrammarHandbookQuery>({
     page: 1,

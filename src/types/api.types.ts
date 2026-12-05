@@ -1,7 +1,4 @@
-/**
- * @file api.types.ts
- * @description Định nghĩa kiểu dữ liệu TypeScript cho ứng dụng Quản trị Admin
- */
+// Định nghĩa kiểu dữ liệu TypeScript cho ứng dụng Quản trị Admin.
 
 export interface ApiResponse<T = unknown> {
   statusCode: number
@@ -116,8 +113,26 @@ export interface Permission {
   method?: string
   module: string
   description?: string
+  is_active?: boolean
   created_at?: string
   updated_at?: string
+}
+
+export interface UnmatchedPermissionSummary {
+  _id: string
+  method: string
+  api_path: string
+  name: string
+}
+
+export interface SyncPermissionsResult {
+  message: string
+  added_count: number
+  existing_count: number
+  total_permissions: number
+  discovered_routes_count: number
+  unmatched_permissions_count: number
+  unmatched_permissions: UnmatchedPermissionSummary[]
 }
 
 export interface Role {
@@ -127,6 +142,7 @@ export interface Role {
   permissions: string[] | Permission[]
   is_active?: boolean
   is_system?: boolean
+  user_count?: number
   created_at?: string
   updated_at?: string
 }

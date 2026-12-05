@@ -1,6 +1,6 @@
 // Định nghĩa cấu hình các cột hiển thị cho bảng quản trị viên và giảng viên.
 
-import { Shield, GraduationCap, Ban, CheckCircle } from 'lucide-react'
+import { Shield, GraduationCap, Ban, CheckCircle, UserCheck } from 'lucide-react'
 import type { AdminUser } from '@/features/users/helpers/admin.user.helper'
 import type { DataTableColumn } from '@/components/data.table'
 import { TableRowActions, ActionPopconfirmButton, renderTableDate } from '@/components/table.row.actions'
@@ -62,10 +62,15 @@ export function getAdminUserColumns({
               <Shield className="w-3 h-3" />
               <span>{isVi ? 'Quản trị viên' : 'Administrator'}</span>
             </span>
-          ) : (
+          ) : user.role === 'INSTRUCTOR' ? (
             <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-teal-500/10 text-teal-600 dark:text-teal-400 border border-teal-500/20">
               <GraduationCap className="w-3 h-3" />
               <span>{isVi ? 'Giảng viên' : 'Teacher'}</span>
+            </span>
+          ) : (
+            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20">
+              <UserCheck className="w-3 h-3" />
+              <span>{user.role}</span>
             </span>
           )}
         </>

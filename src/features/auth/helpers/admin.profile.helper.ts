@@ -4,7 +4,7 @@ export interface AdminProfileData {
   user_id: string
   full_name: string
   email: string
-  role: 'ADMIN' | 'INSTRUCTOR'
+  role: string
   avatar_url?: string
   phone_number?: string
   bio?: string
