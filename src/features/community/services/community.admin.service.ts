@@ -8,6 +8,7 @@ import type {
   AdminCommunityMember,
   SetModeratorPayload,
   UpdateRoomSettingPayload,
+  UpdateRoomTitlePayload,
   BanMemberPayload,
   MuteMemberPayload,
   KickMemberPayload,
@@ -20,6 +21,10 @@ export const communityAdminService = {
 
   async updateRoomSettings(payload: UpdateRoomSettingPayload): Promise<AdminChatRoom> {
     return api.put<AdminChatRoom>(API_CONFIG.ENDPOINTS.COMMUNITY.ROOM_SETTINGS, payload)
+  },
+
+  async updateRoomTitle(payload: UpdateRoomTitlePayload): Promise<AdminChatRoom> {
+    return api.patch<AdminChatRoom>(API_CONFIG.ENDPOINTS.COMMUNITY.ROOM_TITLE, payload)
   },
 
   async getMessages(limit = 50, beforeId?: string, order: 'asc' | 'desc' = 'desc'): Promise<AdminMessagesResponse> {

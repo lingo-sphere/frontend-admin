@@ -1,7 +1,11 @@
-// Hook quản lý trạng thái form, tải danh sách học viên và gửi thông báo theo nhóm đối tượng.
+// Hook quản lý trạng thái form, chọn kênh phát, tải danh sách học viên và gửi thông báo theo nhóm đối tượng.
 
 import { useState, useEffect, useMemo, useCallback } from 'react'
-import { notificationService, type CreateNotificationPayload } from '@/features/notifications/services/notification.service'
+import {
+  notificationService,
+  type CreateNotificationPayload,
+  type NotificationChannel,
+} from '@/features/notifications/services/notification.service'
 import { userService } from '@/features/users/services/user.service'
 import type { UserProfile } from '@/features/users/schemas/user.schema'
 import { toast } from '@/store/toast.store'
@@ -9,6 +13,14 @@ import { queryClient } from '@/config/query.config'
 import { notificationsAdminKeys } from '@/features/notifications/keys/notifications.admin.keys'
 
 export type TargetAudience = 'ALL_USERS' | 'PREMIUM_USERS' | 'FREE_USERS' | 'SPECIFIC_USER'
+
+const ALL_NOTIFICATION_CHANNELS: NotificationChannel[] = ['IN_APP', 'PUSH', 'EMAIL']
+
+const CHANNEL_DISPLAY_LABELS: Record<NotificationChannel, string> = {
+  IN_APP: 'Trong ứng dụng',
+  PUSH: 'Push Mobile',
+  EMAIL: 'Email',
+}
 
 interface UseCreateNotificationFormOptions {
   isOpen: boolean
@@ -18,6 +30,7 @@ interface UseCreateNotificationFormOptions {
 
 export function useCreateNotificationForm({ isOpen, onClose, onSuccess }: UseCreateNotificationFormOptions) {
   const [targetAudience, setTargetAudience] = useState<TargetAudience>('ALL_USERS')
+  const [selectedChannels, setSelectedChannels] = useState<NotificationChannel[]>(['IN_APP'])
   const [selectedLearnerIds, setSelectedLearnerIds] = useState<string[]>([])
   const [learners, setLearners] = useState<UserProfile[]>([])
   const [isLoadingLearners, setIsLoadingLearners] = useState<boolean>(false)
@@ -88,6 +101,18 @@ export function useCreateNotificationForm({ isOpen, onClose, onSuccess }: UseCre
     )
   }
 
+  const handleToggleChannel = (channel: NotificationChannel) => {
+    setSelectedChannels((prev) =>
+      prev.includes(channel) ? prev.filter((item) => item !== channel) : [...prev, channel]
+    )
+  }
+
+  const handleSelectAllChannels = () => {
+    setSelectedChannels((prev) =>
+      prev.length === ALL_NOTIFICATION_CHANNELS.length ? ['IN_APP'] : [...ALL_NOTIFICATION_CHANNELS]
+    )
+  }
+
   const resetForm = () => {
     setTitleVi('')
     setTitleEn('')
@@ -96,10 +121,16 @@ export function useCreateNotificationForm({ isOpen, onClose, onSuccess }: UseCre
     setActionUrl('')
     setSelectedLearnerIds([])
     setTargetAudience('ALL_USERS')
+    setSelectedChannels(['IN_APP'])
   }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    if (selectedChannels.length === 0) {
+      toast.error('Vui lòng chọn ít nhất một kênh phát thông báo')
+      return
+    }
+
     if (!titleVi.trim() || !contentVi.trim()) {
       toast.error('Vui lòng nhập đầy đủ tiêu đề và nội dung thông báo')
       return
@@ -110,6 +141,8 @@ export function useCreateNotificationForm({ isOpen, onClose, onSuccess }: UseCre
       return
     }
 
+    const channelNames = selectedChannels.map((ch) => CHANNEL_DISPLAY_LABELS[ch]).join(', ')
+
     setIsSubmitting(true)
     try {
       if (targetAudience === 'SPECIFIC_USER') {
@@ -118,6 +151,7 @@ export function useCreateNotificationForm({ isOpen, onClose, onSuccess }: UseCre
             notificationService.createNotification({
               recipient_id: userId,
               recipient_type: 'USER',
+              channels: selectedChannels,
               title: titleEn.trim() || titleVi.trim(),
               title_vi: titleVi.trim(),
               content: contentEn.trim() || contentVi.trim(),
@@ -129,13 +163,14 @@ export function useCreateNotificationForm({ isOpen, onClose, onSuccess }: UseCre
           )
         )
         toast.success(
-          `Đã phát thông báo thành công đến ${selectedLearnerIds.length} học viên được chọn!`,
+          `Đã phát thông báo qua [${channelNames}] đến ${selectedLearnerIds.length} học viên được chọn!`,
           'Phát Thông Báo'
         )
       } else {
         const payload: CreateNotificationPayload = {
           recipient_id: targetAudience,
           recipient_type: 'BROADCAST',
+          channels: selectedChannels,
           title: titleEn.trim() || titleVi.trim(),
           title_vi: titleVi.trim(),
           content: contentEn.trim() || contentVi.trim(),
@@ -144,8 +179,22 @@ export function useCreateNotificationForm({ isOpen, onClose, onSuccess }: UseCre
           priority,
           action_url: actionUrl.trim() || undefined,
         }
-        await notificationService.createNotification(payload)
-        toast.success('Đã phát thông báo thành công đến học viên!', 'Phát Thông Báo')
+        const result = await notificationService.createNotification(payload)
+        const summary = result?.delivery_summary
+        const extraDetails = summary
+          ? [
+              selectedChannels.includes('PUSH') ? `Push: ${summary.push_sent} thiết bị` : null,
+              selectedChannels.includes('EMAIL') ? `Email: ${summary.email_sent} thư` : null,
+            ]
+              .filter(Boolean)
+              .join(' · ')
+          : ''
+        toast.success(
+          extraDetails
+            ? `Đã phát thông báo qua [${channelNames}] (${extraDetails})!`
+            : `Đã phát thông báo qua [${channelNames}] đến học viên!`,
+          'Phát Thông Báo'
+        )
       }
 
       resetForm()
@@ -163,6 +212,9 @@ export function useCreateNotificationForm({ isOpen, onClose, onSuccess }: UseCre
   return {
     targetAudience,
     setTargetAudience,
+    selectedChannels,
+    handleToggleChannel,
+    handleSelectAllChannels,
     selectedLearnerIds,
     setSelectedLearnerIds,
     learners,

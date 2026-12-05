@@ -1,10 +1,11 @@
-// Bảng hiển thị danh sách bài nộp và yêu cầu phúc khảo phần luyện tập.
+// Bảng hiển thị danh sách bài nộp và yêu cầu phúc khảo phần luyện tập Speaking và Writing.
+
 import { useState, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Button, Tooltip, DatePicker } from 'antd'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Button, DatePicker } from 'antd'
 import dayjs, { type Dayjs } from 'dayjs'
-import { FileCheck2, Clock, CheckCircle2, RotateCcw, Sparkles } from 'lucide-react'
+import { FileCheck2, Clock, CheckCircle2 } from 'lucide-react'
 import { DataTable, type DataTableColumn } from '@/components/data.table'
 import { TableTextCell } from '@/components/table.text.cell'
 import { CustomSelect } from '@/components/custom.select'
@@ -12,12 +13,25 @@ import { StatCard } from '@/components/stat.card'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { usePermission } from '@/features/rbac/hooks/use.permission'
 import { GradingClaimBadge } from '@/features/submissions/components/grading.claim.badge'
-import { PracticeTeacherAssessmentCell } from '@/features/submissions/components/practice.teacher.assessment.cell'
+import {
+  SubmissionActionButton,
+  SubmissionAiScoreCell,
+  SubmissionDateCell,
+  SubmissionPageHeader,
+  SubmissionStatusBadge,
+  SubmissionStudentCell,
+  SubmissionTeacherAssessmentCell,
+  SubmissionTypeBadge,
+} from '@/features/submissions/components/submission.table.cells'
+import {
+  SUBMISSION_COLUMN_TITLES,
+  SUBMISSION_COLUMN_WIDTHS,
+} from '@/features/submissions/helpers/submission.table.config'
 import { toast } from '@/store/toast.store'
 import { practiceReviewService, type PracticeSkill, type PracticeSubmission } from '@/features/submissions/services/practice.review.service'
-import { practiceScoreLabel, practiceDateLabel, practiceExerciseLabels } from '@/features/submissions/helpers/practice.submission.display'
+import { practiceExerciseLabels } from '@/features/submissions/helpers/practice.submission.display'
+import { practiceTeacherAssessment } from '@/features/submissions/helpers/practice.teacher.assessment'
 import { userService } from '@/features/users/services/user.service'
-import { resolveMediaUrl } from '@/lib/media.utils'
 
 const { RangePicker } = DatePicker
 
@@ -32,7 +46,7 @@ export function PracticeSubmissionsTable({ skill, onOpenReview }: {
   const [dateRange, setDateRange] = useState<[Dayjs | null, Dayjs | null] | null>(null)
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(10)
-  const user = useAuthStore(state => state.user)
+  const user = useAuthStore((state) => state.user)
   const { isAdmin, can } = usePermission()
   const canViewUserProfile = can('GET', '/users/admin/users') || can('GET', '/users/profile/:userId')
   const canGrade =
@@ -48,7 +62,7 @@ export function PracticeSubmissionsTable({ skill, onOpenReview }: {
 
   const query = useQuery({
     queryKey: ['practice-submissions', user?.user_id, skill, status, standard, search, fromDate, toDate, page, pageSize],
-    refetchInterval: 15000,
+    placeholderData: keepPreviousData,
     queryFn: () => practiceReviewService.list(skill, {
       status,
       search,
@@ -73,7 +87,8 @@ export function PracticeSubmissionsTable({ skill, onOpenReview }: {
       return (d.isAfter(start) || d.isSame(start)) && (d.isBefore(end) || d.isSame(end))
     })
   }, [items, dateRange])
-  const userIds = useMemo(() => [...new Set(items.map(it => it.user_id).filter(Boolean))], [items])
+
+  const userIds = useMemo(() => [...new Set(items.map((it) => it.user_id).filter(Boolean))], [items])
 
   const profilesQuery = useQuery({
     queryKey: ['practice-submissions-user-profiles', userIds],
@@ -109,219 +124,176 @@ export function PracticeSubmissionsTable({ skill, onOpenReview }: {
     {
       key: 'student',
       dataIndex: 'user_full_name',
-      title: 'Học viên',
+      title: SUBMISSION_COLUMN_TITLES.student,
       sortable: true,
-      width: 220,
+      width: SUBMISSION_COLUMN_WIDTHS.student,
       render: (item) => {
         const profile = profilesMap?.get(item.user_id)
-        const displayName = item.user_full_name || profile?.full_name || item.user_email || profile?.email || item.user_id || 'Học viên'
+        const displayName =
+          item.user_full_name || profile?.full_name || item.user_email || profile?.email || item.user_id || 'Học viên'
         const email = item.user_email || profile?.email || ''
         const avatarSrc = item.user_avatar || profile?.avatar_url || undefined
-        const initials = (displayName.charAt(0) || 'H').toUpperCase()
         return (
-          <div className="flex items-center gap-2.5 min-w-0 w-full">
-            <div className="relative w-8 h-8 rounded-xl bg-gradient-to-tr from-indigo-500 to-purple-600 flex items-center justify-center font-bold text-white text-[11px] shrink-0 shadow-2xs overflow-hidden">
-              <span>{initials}</span>
-              {avatarSrc ? (
-                <img
-                  src={resolveMediaUrl(avatarSrc)}
-                  alt={displayName}
-                  className="absolute inset-0 w-full h-full object-cover"
-                  onError={(e) => {
-                    e.currentTarget.style.display = 'none'
-                  }}
-                />
-              ) : null}
-            </div>
-            <div className="min-w-0 flex-1">
-              <Tooltip title={displayName} placement="topLeft" mouseEnterDelay={0.3}>
-                <p className="font-semibold text-slate-900 dark:text-slate-100 text-xs truncate block w-full">
-                  {displayName}
-                </p>
-              </Tooltip>
-              {email ? (
-                <p className="text-[11px] text-slate-400 truncate block w-full" title={email}>
-                  {email}
-                </p>
-              ) : (
-                <p className="text-[11px] text-slate-400 font-mono truncate block w-full" title={item.user_id}>
-                  ID: {item.user_id.slice(-6)}
-                </p>
-              )}
-            </div>
-          </div>
+          <SubmissionStudentCell
+            displayName={displayName}
+            email={email}
+            userId={item.user_id}
+            avatarSrc={avatarSrc}
+          />
         )
       },
     },
     {
       key: 'title',
       dataIndex: 'title',
-      title: 'Bài luyện tập',
+      title: SUBMISSION_COLUMN_TITLES.title,
       sortable: true,
-      width: 240,
-      minWidth: 180,
-      render: (item) => (
-        <TableTextCell
-          text={item.title || 'Bài luyện tập'}
-        />
-      ),
+      width: SUBMISSION_COLUMN_WIDTHS.title,
+      minWidth: 150,
+      render: (item) => <TableTextCell text={item.title || 'Bài luyện tập'} />,
     },
     {
       key: 'type',
       dataIndex: 'exercise_type',
-      title: 'Loại bài',
+      title: SUBMISSION_COLUMN_TITLES.type,
       sortable: true,
-      width: 120,
+      width: SUBMISSION_COLUMN_WIDTHS.type,
       align: 'center',
       render: (item) => {
         const label = practiceExerciseLabels[item.exercise_type || ''] || item.exercise_type || '—'
-        return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200/80 dark:border-slate-700 whitespace-nowrap">
-            {label}
-          </span>
-        )
+        return <SubmissionTypeBadge label={label} />
       },
     },
     {
       key: 'ai_score',
       dataIndex: 'ai_score',
-      title: 'Điểm AI gốc',
+      title: SUBMISSION_COLUMN_TITLES.aiScore,
       sortable: true,
-      width: 90,
+      width: SUBMISSION_COLUMN_WIDTHS.aiScore,
       align: 'center',
-      render: (item) => (
-        <span className="font-bold font-mono text-xs text-indigo-600 dark:text-indigo-400">
-          {practiceScoreLabel(item, true)}
-        </span>
-      ),
+      render: (item) => {
+        const toeic = item.grading_standard === 'TOEIC'
+        const value = toeic ? item.original_ai_raw_score : item.ai_score
+        const scoreLabel = typeof value === 'number' ? `${value}/${toeic ? item.max_score ?? '—' : 100}` : null
+        return <SubmissionAiScoreCell blindRequired={item.blind_required} scoreLabel={scoreLabel} />
+      },
     },
     {
       key: 'teacher_assessment',
-      title: 'Giáo viên chấm',
-      width: 190,
+      title: SUBMISSION_COLUMN_TITLES.teacherAssessment,
+      width: SUBMISSION_COLUMN_WIDTHS.teacherAssessment,
       align: 'center',
-      render: (item) => <PracticeTeacherAssessmentCell item={item} />,
-    },
-    {
-      key: 'score',
-      dataIndex: 'final_score',
-      title: 'Điểm hiện tại',
-      sortable: true,
-      width: 100,
-      align: 'center',
-      render: (item) => (
-        <span className="font-bold font-mono text-xs text-slate-900 dark:text-slate-100">
-          {practiceScoreLabel(item)}
-        </span>
-      ),
+      render: (item) => {
+        const assessment = practiceTeacherAssessment(item)
+        return (
+          <SubmissionTeacherAssessmentCell
+            blindRequired={item.blind_required}
+            assessment={
+              assessment
+                ? {
+                    score: assessment.score,
+                    reviewer: assessment.reviewer,
+                    feedback: assessment.feedback,
+                    reviewedAt: assessment.reviewed_at,
+                    assignedByAdmin: assessment.assigned_by_admin,
+                  }
+                : null
+            }
+          />
+        )
+      },
     },
     {
       key: 'status',
       dataIndex: 'status',
-      title: 'Trạng thái',
+      title: SUBMISSION_COLUMN_TITLES.status,
       sortable: true,
-      width: 190,
+      width: SUBMISSION_COLUMN_WIDTHS.status,
       align: 'center',
       render: (item) => {
-        if (item.grading_claims?.some(c => Date.parse(c.lease_until) > Date.now())) return <GradingClaimBadge claims={item.grading_claims} />
+        if (item.grading_claims?.some((c) => Date.parse(c.lease_until) > Date.now())) {
+          return <GradingClaimBadge claims={item.grading_claims} />
+        }
         if (item.record_type === 'GRADING_REQUEST') {
           const isFailed = item.status === 'FAILED'
           return (
-            <Tooltip title={item.error}>
-              <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
-                isFailed
-                  ? 'bg-rose-50 text-rose-700 border border-rose-200 dark:bg-rose-950/60 dark:text-rose-400 dark:border-rose-800'
-                  : 'bg-blue-50 text-blue-700 border border-blue-200 dark:bg-blue-950/60 dark:text-blue-400 dark:border-blue-800'
-              }`}>
-                {isFailed ? 'Chấm lỗi' : 'Đang chấm'}
-              </span>
-            </Tooltip>
+            <SubmissionStatusBadge
+              label={isFailed ? 'Chấm lỗi' : 'Đang chấm'}
+              tone={isFailed ? 'rose' : 'blue'}
+              icon={isFailed ? 'alert' : 'clock'}
+              tooltip={item.error}
+            />
           )
         }
-        if (item.review?.status === 'CLAIMED') return <span className="text-xs text-indigo-700">Đang chấm: {item.review.claimed_name || item.review.claimed_by}</span>
-        if (item.review?.status === 'REQUESTED') {
+        if (item.review?.status === 'CLAIMED') {
           return (
-            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-400 border border-amber-200 dark:border-amber-800 whitespace-nowrap">
-              <Clock className="w-3 h-3 text-amber-500" />
-              <span>Yêu cầu phúc khảo</span>
-            </span>
+            <SubmissionStatusBadge
+              label="Đang chấm"
+              tone="indigo"
+              icon="clock"
+              tooltip={`Đang chấm: ${item.review.claimed_name || item.review.claimed_by || ''}`}
+            />
           )
+        }
+        if (item.review?.status === 'REQUESTED') {
+          return <SubmissionStatusBadge label="Yêu cầu phúc khảo" tone="amber" icon="clock" />
         }
         if (item.review?.status === 'RESOLVED') {
-          return (
-            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800 whitespace-nowrap">
-              <CheckCircle2 className="w-3 h-3 text-emerald-500" />
-              <span>Đã kiểm tra</span>
-            </span>
-          )
+          return <SubmissionStatusBadge label="Đã kiểm tra" tone="emerald" icon="check" />
         }
-        return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-medium bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 whitespace-nowrap">
-            <Sparkles className="w-3 h-3 text-indigo-500" />
-            <span>AI đã chấm</span>
-          </span>
-        )
+        return <SubmissionStatusBadge label="AI đã chấm" tone="slate" icon="sparkles" />
       },
     },
     {
       key: 'submitted_at',
       dataIndex: 'created_at',
-      title: 'Nộp bài',
+      title: SUBMISSION_COLUMN_TITLES.submittedAt,
       sortable: true,
-      width: 140,
+      width: SUBMISSION_COLUMN_WIDTHS.submittedAt,
       align: 'center',
-      render: (item) => (
-        <span className="text-xs text-slate-600 dark:text-slate-400 whitespace-nowrap font-mono">
-          {practiceDateLabel(item.submitted_at)}
-        </span>
-      ),
+      render: (item) => <SubmissionDateCell date={item.submitted_at || item.created_at} />,
     },
     {
       key: 'reviewed_at',
       dataIndex: 'reviewed_at',
-      title: 'Đã kiểm tra lúc',
+      title: SUBMISSION_COLUMN_TITLES.reviewedAt,
       sortable: true,
-      width: 140,
+      width: SUBMISSION_COLUMN_WIDTHS.reviewedAt,
       align: 'center',
-      render: (item) => (
-        <span className="text-xs text-slate-600 dark:text-slate-400 whitespace-nowrap font-mono">
-          {practiceDateLabel(item.review?.reviewed_at)}
-        </span>
-      ),
+      initiallyHidden: true,
+      render: (item) => <SubmissionDateCell date={item.review?.reviewed_at} />,
     },
     {
       key: 'actions',
-      title: 'Thao tác',
-      width: 150,
+      title: SUBMISSION_COLUMN_TITLES.actions,
+      width: SUBMISSION_COLUMN_WIDTHS.actions,
       align: 'center',
-      fixed: false,
+      fixed: 'right',
       render: (item) => {
         const isReadOnly = Boolean(item.read_only) || !canGrade
+        const openDetail = () => {
+          if (onOpenReview) onOpenReview(item.id)
+          else navigate(`/submissions/practice/${skill.toLowerCase()}/${item.id}${isReadOnly ? '?viewOnly=1' : ''}`)
+        }
+
         if (item.record_type === 'GRADING_REQUEST') {
           return (
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-col items-center gap-1.5">
               {canOpenDetail && (
-                <Button
-                  size="small"
-                  onClick={() => {
-                    if (onOpenReview) onOpenReview(item.id)
-                    else navigate(`/submissions/practice/${skill.toLowerCase()}/${item.id}${isReadOnly ? '?viewOnly=1' : ''}`)
-                  }}
-                >
-                  {isReadOnly ? 'Chỉ xem bài' : 'Xem / Chấm thủ công'}
-                </Button>
+                <SubmissionActionButton
+                  label={isReadOnly ? 'Xem bài' : 'Chấm bài'}
+                  onClick={openDetail}
+                />
               )}
               {isAdmin && (
                 <Button
                   size="small"
-                  type="primary"
-                  ghost
                   loading={retry.isPending && retry.variables === item.id}
                   disabled={retry.isPending || item.read_only}
                   onClick={() => retry.mutate(item.id)}
-                  className="rounded-xl text-xs font-semibold whitespace-nowrap"
+                  className="rounded-xl text-[11px] font-semibold whitespace-nowrap"
                 >
-                  Thử chấm lại
+                  Thử lại
                 </Button>
               )}
             </div>
@@ -329,18 +301,10 @@ export function PracticeSubmissionsTable({ skill, onOpenReview }: {
         }
         if (!canOpenDetail) return <span className="text-xs text-slate-400">—</span>
         return (
-          <Button
-            size="small"
-            type="primary"
-            ghost
-            onClick={() => {
-              if (onOpenReview) onOpenReview(item.id)
-              else navigate(`/submissions/practice/${skill.toLowerCase()}/${item.id}${isReadOnly ? '?viewOnly=1' : ''}`)
-            }}
-            className="rounded-xl text-xs font-semibold whitespace-nowrap px-3"
-          >
-            {isReadOnly ? 'Chỉ xem bài' : 'Xem và chấm bài'}
-          </Button>
+          <SubmissionActionButton
+            label={isReadOnly ? 'Xem bài' : 'Xem & chấm'}
+            onClick={openDetail}
+          />
         )
       },
     },
@@ -356,32 +320,14 @@ export function PracticeSubmissionsTable({ skill, onOpenReview }: {
 
   return (
     <div className="space-y-6 animate-in fade-in duration-200">
-
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div className="flex items-start gap-3">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600 dark:bg-indigo-950/60 dark:text-indigo-400">
-            <FileCheck2 className="h-6 w-6" />
-          </div>
-          <div>
-            <h1 className="text-xl font-bold text-slate-900 dark:text-white">
-              Chấm điểm & Phúc khảo — Luyện tập {skill === 'SPEAKING' ? 'Speaking' : 'Writing'}
-            </h1>
-            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-              Xem bài làm, đối chiếu điểm AI và xử lý yêu cầu phúc khảo. Yêu cầu chưa giải quyết được ưu tiên theo thời gian gửi.
-            </p>
-          </div>
-        </div>
-
-        <button
-          type="button"
-          onClick={() => { void query.refetch() }}
-          disabled={query.isFetching}
-          className="flex items-center gap-2 h-9 px-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer shadow-2xs shrink-0 disabled:opacity-60"
-        >
-          <RotateCcw className={`w-3.5 h-3.5 ${query.isFetching ? 'animate-spin text-indigo-500' : ''}`} />
-          <span>Làm mới</span>
-        </button>
-      </div>
+      <SubmissionPageHeader
+        title={`Chấm điểm & Phúc khảo — Luyện tập ${skill === 'SPEAKING' ? 'Speaking' : 'Writing'}`}
+        subtitle="Xem bài làm, đối chiếu điểm AI và xử lý yêu cầu phúc khảo. Yêu cầu chưa giải quyết được ưu tiên theo thời gian gửi."
+        isRefreshing={query.isFetching}
+        onRefresh={() => {
+          void query.refetch()
+        }}
+      />
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         <StatCard
@@ -410,7 +356,11 @@ export function PracticeSubmissionsTable({ skill, onOpenReview }: {
           subtitle="Bài làm đã hoàn tất đánh giá và cập nhật điểm"
           icon={CheckCircle2}
           color="emerald"
-          trend={query.data?.total && query.data.total > 0 ? `${Math.round(((query.data.reviewed || 0) / query.data.total) * 100)}%` : undefined}
+          trend={
+            query.data?.total && query.data.total > 0
+              ? `${Math.round(((query.data.reviewed || 0) / query.data.total) * 100)}%`
+              : undefined
+          }
           trendType="up"
           loading={query.isFetching && !query.data}
         />
@@ -420,7 +370,7 @@ export function PracticeSubmissionsTable({ skill, onOpenReview }: {
         data={displayItems}
         columns={columns}
         rowKey={(item) => item.id}
-        isLoading={query.isFetching}
+        isLoading={query.isLoading}
         error={query.error}
         retry={() => query.refetch()}
         emptyText="Không có bài luyện tập phù hợp bộ lọc."
@@ -432,7 +382,7 @@ export function PracticeSubmissionsTable({ skill, onOpenReview }: {
         searchPlaceholder="Tìm email, mã học viên hoặc tên bài..."
         filterSlot={
           <div className="flex flex-wrap items-center gap-2.5">
-            <div className="w-56">
+            <div className="w-52">
               <CustomSelect
                 value={status}
                 onChange={(value) => {
@@ -448,7 +398,7 @@ export function PracticeSubmissionsTable({ skill, onOpenReview }: {
                 ]}
               />
             </div>
-            <div className="w-48">
+            <div className="w-44">
               <CustomSelect
                 value={standard}
                 disabled={status === 'FAILED'}
@@ -463,7 +413,7 @@ export function PracticeSubmissionsTable({ skill, onOpenReview }: {
                 ]}
               />
             </div>
-            <div className="w-64 sm:w-72">
+            <div className="w-60 sm:w-64">
               <RangePicker
                 value={dateRange}
                 onChange={(dates) => {
@@ -473,7 +423,7 @@ export function PracticeSubmissionsTable({ skill, onOpenReview }: {
                 format="DD/MM/YYYY"
                 placeholder={['Từ ngày', 'Đến ngày']}
                 allowClear
-                className="w-full rounded-xl border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs h-9 shadow-2xs"
+                className="w-full rounded-xl border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs h-10 shadow-2xs"
               />
             </div>
           </div>

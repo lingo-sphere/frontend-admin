@@ -112,6 +112,7 @@ export const SkillSubmissionListSchema = z.array(SkillSubmissionItemSchema)
 export const CourseTestSessionSchema = z.object({
   grading_claims: GradingClaimsSchema,
   read_only: z.boolean().optional(),
+  blind_required: z.boolean().optional(),
   _id: z.string(),
   user_id: z.string(),
   course_id: z.string(),
@@ -120,10 +121,25 @@ export const CourseTestSessionSchema = z.object({
   status: z.string(),
   order_index: z.number().optional(),
   score: z.number().nullable().optional(),
+  score_source: z.string().nullish(),
   is_passed: z.boolean().nullable().optional(),
   passing_score: z.number().optional(),
   started_at: z.string(),
   submitted_at: z.string().nullish(),
+  original_auto_result: z.object({
+    score: z.number().nullable().optional(),
+  }).passthrough().nullish(),
+  teacher_consensus_summary: z.object({
+    score: z.number().optional(),
+    feedback: z.string().optional(),
+    finalized_at: z.string().optional(),
+    ratings: z.array(z.object({
+      reviewer_id: z.string(),
+      label: z.string().optional(),
+      score: z.number(),
+      feedback: z.string().optional(),
+    }).passthrough()).optional(),
+  }).passthrough().nullish(),
   raw_questions: z.array(z.record(z.string(), z.unknown())).default([]),
   interim_answers: z.array(z.object({
     question_index: z.number(),

@@ -11,6 +11,7 @@ import {
   useCommunityModeratorsQuery,
   useCommunityBannedMembersQuery,
   useUpdateRoomSettingsMutation,
+  useUpdateRoomTitleMutation,
   useDeleteMessageMutation,
   usePinMessageMutation,
   useUnpinMessageMutation,
@@ -35,6 +36,7 @@ export function CommunityPage() {
   const { can, isAdmin } = usePermission()
 
   const canUpdateRoom = can('PUT', '/community/room/settings')
+  const canRenameRoom = isAdmin && can('PATCH', '/community/room/title')
   const canDeleteMessage = can('DELETE', '/community/messages/:id')
   const canPinMessage = can('POST', '/community/messages/:id/pin')
   const canUnpinMessage = can('POST', '/community/messages/:id/unpin')
@@ -68,6 +70,7 @@ export function CommunityPage() {
   const { data: bannedMembers = [], isLoading: isBannedLoading, refetch: refetchBanned } = useCommunityBannedMembersQuery(canViewSanctions)
 
   const { mutateAsync: updateRoomSettingsMutate } = useUpdateRoomSettingsMutation()
+  const { mutateAsync: updateRoomTitleMutate } = useUpdateRoomTitleMutation()
   const { mutateAsync: deleteMessageMutate } = useDeleteMessageMutation()
   const { mutateAsync: pinMessageMutate } = usePinMessageMutation()
   const { mutateAsync: unpinMessageMutate } = useUnpinMessageMutation()
@@ -88,6 +91,16 @@ export function CommunityPage() {
       toast.success(t('community.updateRoomSuccess'))
     } catch {
       toast.error(t('community.updateRoomError'))
+    }
+  }
+
+  const handleUpdateRoomTitle = async (title: string) => {
+    try {
+      await updateRoomTitleMutate({ title })
+      toast.success(t('community.renameRoomSuccess'))
+    } catch {
+      toast.error(t('community.renameRoomError'))
+      throw new Error('rename_failed')
     }
   }
 
@@ -267,6 +280,7 @@ export function CommunityPage() {
             room={room}
             isLoading={isLoading}
             onUpdate={canUpdateRoom ? handleUpdateRoomSettings : undefined}
+            onRenameRoom={canRenameRoom ? handleUpdateRoomTitle : undefined}
           />
           <CommunityMessagesTable
             messages={messages}
