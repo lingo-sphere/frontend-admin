@@ -1,7 +1,7 @@
 // Hook quản lý dữ liệu bài thi, bộ lọc, phân trang và trạng thái hiển thị với TanStack Query.
 import { useState, useMemo, useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { useQuery, useMutation, useQueryClient, keepPreviousData } from '@tanstack/react-query'
 import { examAdminService, type ToeicExamItem } from '@/features/exams/services/exam.service'
 import { courseService } from '@/features/courses/services/course.service'
 import { courseExamAggregatorService } from '@/features/courses/services/course.exam.aggregator.service'
@@ -53,7 +53,8 @@ export function useCourseExams() {
         currentUserId,
       })
     },
-    staleTime: 0,
+    placeholderData: keepPreviousData,
+    staleTime: 60_000,
   })
 
   const courses: CourseSelectItem[] = useMemo(() => aggregatedData?.allowedCourses || [], [aggregatedData])

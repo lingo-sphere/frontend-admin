@@ -72,6 +72,10 @@ export interface UpdateRoomSettingPayload {
   slow_mode_seconds?: number;
 }
 
+export interface UpdateRoomTitlePayload {
+  title: string;
+}
+
 export interface BanMemberPayload {
   target_user_id: string;
   reason: string;

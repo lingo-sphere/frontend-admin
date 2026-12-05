@@ -1,7 +1,4 @@
-/**
- * @file api.config.ts
- * @description Mã nguồn thành phần api.config.ts
- */
+// Cấu hình địa chỉ gốc API, khóa lưu trữ cục bộ và danh sách endpoint của Frontend Admin.
 
 export const API_CONFIG = {
   BASE_URL: import.meta.env.VITE_API_BASE_URL,
@@ -62,6 +59,7 @@ export const API_CONFIG = {
       CURRICULUM: (id: string) => `/courses/${id}/curriculum`,
       APPROVAL_STATUS: (id: string) => `/courses/${id}/approval-status`,
       TEACHER_COURSES: '/courses/teacher/my-courses',
+      MODULES_BATCH: '/courses/modules/batch',
       MODULES: (courseId: string) => `/courses/${courseId}/modules`,
       DELETE_MODULE: (moduleId: string) => `/courses/modules/${moduleId}`,
       LESSONS: (courseId: string, moduleId: string) => `/courses/${courseId}/modules/${moduleId}/lessons`,
@@ -103,7 +101,6 @@ export const API_CONFIG = {
       WRITING: '/practice/writing/exercises',
       WRITING_BY_ID: (id: string) => `/practice/writing/exercises/${id}`,
       JOURNAL_PROMPT: '/practice/writing/journal/daily-prompt',
-      // Practice Context taxonomy - dùng cho mapping câu hỏi với context
       CONTEXTS: '/practice/contexts',
       CONTEXTS_BY_LEVEL: (level: number) => `/practice/contexts?level=${level}`,
       CONTEXT_BY_ID: (id: string) => `/practice/contexts/${id}`,
@@ -158,6 +155,7 @@ export const API_CONFIG = {
 
     PROGRESS: {
       MY_COURSES: '/progress/courses',
+      COURSES_EXAM_STATS: '/progress/teacher/courses/exam-stats',
       STUDENTS: (courseId: string) => `/progress/teacher/courses/${courseId}/students`,
       GROWTH_CHART: (courseId: string) => `/progress/courses/${courseId}/growth-chart`,
       MANUAL_UNLOCK: (courseId: string, userId: string) => `/progress/courses/${courseId}/manual-unlock/${userId}`,
@@ -168,6 +166,7 @@ export const API_CONFIG = {
     COMMUNITY: {
       ROOM: '/community/room',
       ROOM_SETTINGS: '/community/room/settings',
+      ROOM_TITLE: '/community/room/title',
       MESSAGES: '/community/messages',
       DELETE_MESSAGE: (id: string) => `/community/messages/${id}`,
       PIN_MESSAGE: (id: string) => `/community/messages/${id}/pin`,

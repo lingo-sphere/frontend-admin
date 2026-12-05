@@ -1,8 +1,5 @@
-import type { TeacherGrading } from '@/features/submissions/helpers/teacher.grading';
-/**
- * @file progress.service.ts
- * @description Service xử lý các logic nghiệp vụ chính cho dịch vụ progress và quản lý bài nộp kỹ năng Speaking/Writing của học viên cho giáo viên chấm/sửa điểm
- */
+// Service xử lý các yêu cầu API tiến độ học tập, bài kiểm tra khóa học và thống kê cho giáo viên và quản trị viên.
+import type { TeacherGrading } from '@/features/submissions/helpers/teacher.grading'
 
 import { api } from '@/services/api.client'
 import { API_CONFIG } from '@/config/api.config'
@@ -37,7 +34,30 @@ export type {
   LearnerLockState,
 }
 
+export interface CourseModuleExamStat {
+  module_id: string
+  order_index?: number
+  challenge_attempts: number
+  challenge_avg_score: number
+}
+
+export interface CourseExamStatsSummary {
+  course_id: string
+  final_test_attempts: number
+  final_test_avg_score: number
+  modules: CourseModuleExamStat[]
+}
+
 export const progressService = {
+  async getCoursesExamStats(courseIds: string[]): Promise<Record<string, CourseExamStatsSummary>> {
+    const cleanIds = Array.from(new Set(courseIds.map((id) => id.trim()).filter(Boolean)))
+    if (cleanIds.length === 0) return {}
+    return api.get<Record<string, CourseExamStatsSummary>>(
+      API_CONFIG.ENDPOINTS.PROGRESS.COURSES_EXAM_STATS,
+      { courseIds: cleanIds.join(',') }
+    )
+  },
+
   gradingQueue(courseId: string): Promise<SkillSubmissionItem[]> {
     return api.get(`/progress/teacher/courses/${encodeURIComponent(courseId)}/grading-queue`, undefined, SkillSubmissionListSchema)
   },

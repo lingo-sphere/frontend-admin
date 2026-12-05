@@ -54,7 +54,7 @@ export function CourseInstructorCard({ formData, isVi }: CourseInstructorCardPro
                 {isVi ? 'Họ tên Giảng viên' : 'Instructor Name'}
               </span>
               <p className="text-xs font-bold text-slate-900 dark:text-slate-100 truncate">
-                {formData.author_name || (isVi ? 'Giảng viên LingoSphere' : 'Instructor')}
+                {formData.author_name || (isVi ? 'Chưa cập nhật' : 'Not set')}
               </p>
             </div>
 
@@ -63,20 +63,22 @@ export function CourseInstructorCard({ formData, isVi }: CourseInstructorCardPro
                 {isVi ? 'Chức danh / Học vị' : 'Academic Title'}
               </span>
               <p className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 truncate">
-                {formData.author_title || (isVi ? 'Giảng viên chuyên môn' : 'Lecturer')}
+                {formData.author_title || (isVi ? 'Chưa cập nhật' : 'Not set')}
               </p>
             </div>
           </div>
         </div>
 
-        <div className="pt-2.5 border-t border-slate-200/80 dark:border-slate-800 flex items-center justify-between text-xs">
-          <span className="text-[11px] font-medium text-slate-400">
-            {isVi ? 'Email liên hệ:' : 'Email:'}
-          </span>
-          <span className="text-xs font-mono font-semibold text-slate-700 dark:text-slate-300 truncate max-w-[240px]">
-            {formData.author_email || 'admin@lingosphere.edu.vn'}
-          </span>
-        </div>
+        {formData.author_email && (
+          <div className="pt-2.5 border-t border-slate-200/80 dark:border-slate-800 flex items-center justify-between text-xs">
+            <span className="text-[11px] font-medium text-slate-400">
+              {isVi ? 'Email liên hệ:' : 'Email:'}
+            </span>
+            <span className="text-xs font-mono font-semibold text-slate-700 dark:text-slate-300 truncate max-w-[240px]">
+              {formData.author_email}
+            </span>
+          </div>
+        )}
       </div>
 
       {previewAvatarModal && formData.author_avatar && (

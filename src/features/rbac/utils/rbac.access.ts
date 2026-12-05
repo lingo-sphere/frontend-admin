@@ -73,6 +73,7 @@ export const ADMIN_ONLY_API_KEYS = new Set<string>([
   'PUT:/ai/admin/users/:userId/quota',
   'POST:/ai/admin/users/:userId/quota/reset',
   'POST:/ai/admin/quotas/reset-all',
+  'PATCH:/community/room/title',
   'POST:/community/moderators',
   'DELETE:/community/moderators/:userId',
   'PATCH:/courses/:id/approval-status',
@@ -360,6 +361,7 @@ export function canAccessNavItem(navItem: string, ctx: RbacAccessContext): boole
   if (navItem === 'community') {
     return (
       can('PUT', '/community/room/settings') ||
+      can('PATCH', '/community/room/title') ||
       can('POST', '/community/messages/:id/pin') ||
       can('POST', '/community/messages/:id/unpin') ||
       can('DELETE', '/community/messages/:id') ||

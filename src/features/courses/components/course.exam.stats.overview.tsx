@@ -10,9 +10,10 @@ interface CourseExamStatsOverviewProps {
     avgScore: number
   }
   isVi: boolean
+  isLoading?: boolean
 }
 
-export function CourseExamStatsOverview({ stats, isVi }: CourseExamStatsOverviewProps) {
+export function CourseExamStatsOverview({ stats, isVi, isLoading = false }: CourseExamStatsOverviewProps) {
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
       <StatCard
@@ -23,6 +24,7 @@ export function CourseExamStatsOverview({ stats, isVi }: CourseExamStatsOverview
         color="emerald"
         trend={stats.total > 0 ? `${stats.total}` : undefined}
         trendType="neutral"
+        loading={isLoading}
       />
 
       <StatCard
@@ -33,6 +35,7 @@ export function CourseExamStatsOverview({ stats, isVi }: CourseExamStatsOverview
         color="blue"
         trend={stats.total > 0 ? `${Math.round((stats.published / stats.total) * 100)}%` : undefined}
         trendType="up"
+        loading={isLoading}
       />
 
       <StatCard
@@ -41,6 +44,7 @@ export function CourseExamStatsOverview({ stats, isVi }: CourseExamStatsOverview
         subtitle={isVi ? 'Tổng số lượt nộp bài đánh giá' : 'Total submitted evaluations'}
         icon={Users}
         color="amber"
+        loading={isLoading}
       />
 
       <StatCard
@@ -51,6 +55,7 @@ export function CourseExamStatsOverview({ stats, isVi }: CourseExamStatsOverview
         color="purple"
         trend={stats.avgScore > 0 ? `${stats.avgScore}/100` : undefined}
         trendType="neutral"
+        loading={isLoading}
       />
     </div>
   )

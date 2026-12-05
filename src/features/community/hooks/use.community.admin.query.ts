@@ -8,6 +8,7 @@ import type {
   AdminChatMessage,
   AdminCommunityMember,
   UpdateRoomSettingPayload,
+  UpdateRoomTitlePayload,
 } from '@/features/community/types/community.admin.types'
 
 async function optimisticUpdateAdminMessages(
@@ -86,6 +87,18 @@ export function useUpdateRoomSettingsMutation() {
   return useMutation({
     mutationFn: (payload: UpdateRoomSettingPayload) => communityAdminService.updateRoomSettings(payload),
     onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: communityAdminKeys.room() })
+    },
+  })
+}
+
+export function useUpdateRoomTitleMutation() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (payload: UpdateRoomTitlePayload) => communityAdminService.updateRoomTitle(payload),
+    onSuccess: (updatedRoom) => {
+      queryClient.setQueryData<AdminChatRoom>(communityAdminKeys.room(), updatedRoom)
       queryClient.invalidateQueries({ queryKey: communityAdminKeys.room() })
     },
   })

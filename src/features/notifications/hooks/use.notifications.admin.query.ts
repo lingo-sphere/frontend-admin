@@ -23,7 +23,7 @@ export function useNotificationsAdminQuery(enabled = true) {
           (n.notification_category as Notification['notification_category']) ||
           (n.category as Notification['notification_category']) ||
           'SYSTEM',
-        channels: ['IN_APP'],
+        channels: Array.isArray(n.channels) && n.channels.length > 0 ? n.channels : ['IN_APP'],
         title: n.title,
         title_vi: n.title_vi || n.title,
         content: n.content || '',
