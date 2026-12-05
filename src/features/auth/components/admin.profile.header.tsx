@@ -1,7 +1,7 @@
 // Header hồ sơ cá nhân quản trị viên với avatar và thông tin vai trò.
 
 import { useState, useRef, useEffect } from 'react'
-import { Shield, GraduationCap, Camera, Eye, RefreshCw, Trash2, Loader2 } from 'lucide-react'
+import { Shield, GraduationCap, UserCheck, Camera, Eye, RefreshCw, Trash2, Loader2 } from 'lucide-react'
 import { Image } from 'antd'
 import { mediaService } from '@/features/media/services/media.service'
 import { resolveMediaUrl } from '@/lib/media.utils'
@@ -215,10 +215,15 @@ export function AdminProfileHeader({
                 <Shield className="w-3.5 h-3.5" />
                 <span>Quản trị viên tối cao (Admin)</span>
               </span>
-            ) : (
+            ) : profileData.role === 'INSTRUCTOR' ? (
               <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold bg-teal-500/10 text-teal-600 dark:text-teal-400 border border-teal-500/20">
                 <GraduationCap className="w-3.5 h-3.5" />
                 <span>Giảng viên hệ thống (Teacher)</span>
+              </span>
+            ) : (
+              <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20">
+                <UserCheck className="w-3.5 h-3.5" />
+                <span>{profileData.role}</span>
               </span>
             )}
           </div>

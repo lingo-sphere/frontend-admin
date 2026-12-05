@@ -21,6 +21,7 @@ export interface UserQueryParams {
   limit?: number
   search?: string
   role?: string
+  staffOnly?: boolean
   status?: string
   plan?: string
   sortBy?: string

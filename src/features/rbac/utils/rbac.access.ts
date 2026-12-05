@@ -14,6 +14,13 @@ export function isStaffRole(role?: string | null): boolean {
   return Boolean(normalized && !NON_STAFF_ROLE_NAMES.has(normalized))
 }
 
+export function getStaffAuthorTitle(role?: string | null): string {
+  const normalized = (role || '').trim().toUpperCase()
+  if (normalized === 'ADMIN') return 'Quản trị viên học thuật'
+  if (normalized === 'INSTRUCTOR') return 'Giảng viên chuyên môn'
+  return 'Nhân sự học thuật'
+}
+
 export const ESSENTIAL_ADMIN_API_KEYS = new Set<string>([
   'GET:/roles',
   'POST:/roles',
@@ -22,7 +29,7 @@ export const ESSENTIAL_ADMIN_API_KEYS = new Set<string>([
   'DELETE:/roles/:id',
   'POST:/roles/assign/:userId',
   'GET:/permissions',
-  'POST:/permissions',
+  'POST:/permissions/sync',
   'GET:/permissions/:id',
   'PUT:/permissions/:id',
   'DELETE:/permissions/:id',
@@ -46,7 +53,7 @@ export const ADMIN_ONLY_API_KEYS = new Set<string>([
   'POST:/roles/assign/:userId',
   'POST:/roles/seed-default',
   'GET:/permissions',
-  'POST:/permissions',
+  'POST:/permissions/sync',
   'GET:/permissions/:id',
   'PUT:/permissions/:id',
   'DELETE:/permissions/:id',
@@ -117,6 +124,9 @@ export function canAccessNavItem(navItem: string, ctx: RbacAccessContext): boole
     navItem.startsWith('admin-user-') ||
     navItem === 'access_control' ||
     navItem === 'roles' ||
+    navItem === 'role-create' ||
+    navItem.startsWith('role-edit:') ||
+    navItem.startsWith('role-form:') ||
     navItem === 'permissions' ||
     navItem === 'analytics' ||
     navItem === 'progress' ||

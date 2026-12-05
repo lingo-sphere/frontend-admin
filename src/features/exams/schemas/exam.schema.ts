@@ -18,6 +18,7 @@ export const ToeicExamItemSchema = z.object({
   total_questions: z.number().nullable().optional(),
   passing_score: z.number().nullable().optional(),
   total_attempts: z.number().nullable().optional(),
+  total_participants: z.number().nullable().optional(),
   avg_score: z.number().nullable().optional(),
   is_published: z.boolean().nullable().optional(),
   is_system_placement: z.boolean().nullable().optional(),

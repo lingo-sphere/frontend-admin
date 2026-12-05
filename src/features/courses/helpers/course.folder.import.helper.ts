@@ -5,6 +5,7 @@ import type { CourseFormData, CourseModule, CourseLesson, LessonQuestion } from 
 import type { QuizQuestionItem } from '@/features/courses/schemas/course.schema'
 import { generateSlug } from '@/features/courses/helpers/course.helper'
 import { authStore } from '@/features/auth/store/auth.store'
+import { getStaffAuthorTitle } from '@/features/rbac/utils/rbac.access'
 
 export interface VideoUploadTaskItem {
   lessonId: string
@@ -152,7 +153,10 @@ export const readVideoDuration = (file: File): Promise<number> => {
           isDone = true
           try {
             URL.revokeObjectURL(objUrl)
-          } catch {}
+          } catch {
+            resolve(dur && !isNaN(dur) && isFinite(dur) ? Math.round(dur) : 0)
+            return
+          }
           resolve(dur && !isNaN(dur) && isFinite(dur) ? Math.round(dur) : 0)
         }
       }
@@ -276,8 +280,7 @@ export async function parseCourseFolder(files: File[]): Promise<ParsedFolderResu
   const author_email = currentUser?.email || currentProfile?.email || ''
   const author_avatar = currentUser?.avatar_url || currentProfile?.avatar_url || ''
   const authorRole = currentUser?.role || currentProfile?.role
-  const author_title =
-    authorRole === 'INSTRUCTOR' ? 'Giảng viên chuyên môn' : 'Quản trị viên học thuật'
+  const author_title = getStaffAuthorTitle(authorRole)
   const author_bio = currentProfile?.bio || ''
 
   const description = String(

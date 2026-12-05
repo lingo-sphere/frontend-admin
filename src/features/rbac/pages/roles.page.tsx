@@ -1,5 +1,5 @@
-// Trang quản trị các vai trò và quyền hạn RBAC trong giao diện Admin.
-import { useState } from 'react'
+// Trang quản trị danh sách các vai trò RBAC trong giao diện Admin.
+import { useNavigate } from 'react-router-dom'
 import { Shield, Plus, RotateCcw } from 'lucide-react'
 import { useReloadAnimation } from '@/hooks/use.reload.animation'
 import { useQueryClient } from '@tanstack/react-query'
@@ -7,64 +7,28 @@ import { useTranslation } from 'react-i18next'
 import { toast } from '@/store/toast.store'
 import type { Role } from '@/types/api.types'
 import { RolesListTab } from '@/features/rbac/components/roles.list.tab'
-import { RoleEditModal } from '@/features/rbac/components/role.edit.modal'
-import {
-  useAllPermissionsQuery,
-  useCreateRoleMutation,
-  useUpdateRoleMutation,
-  useDeleteRoleMutation,
-} from '@/features/rbac/hooks/use.rbac.query'
+import { useDeleteRoleMutation } from '@/features/rbac/hooks/use.rbac.query'
 import { rbacKeys } from '@/features/rbac/keys/rbac.keys'
 
 export function RolesPage() {
+  const navigate = useNavigate()
   const { i18n } = useTranslation()
   const isVi = i18n.language === 'vi'
 
   const queryClient = useQueryClient()
-  const [isRoleModalOpen, setIsRoleModalOpen] = useState(false)
-  const [editingRole, setEditingRole] = useState<Role | null>(null)
 
   const { isReloading: isRefreshing, trigger: handleRefresh } = useReloadAnimation(
-    () => queryClient.invalidateQueries({ queryKey: rbacKeys.roles() })
+    () => queryClient.invalidateQueries({ queryKey: rbacKeys.roles() }),
   )
 
-  const { data: allPermissions = [] } = useAllPermissionsQuery(isRoleModalOpen)
-
-  const createRoleMutation = useCreateRoleMutation()
-  const updateRoleMutation = useUpdateRoleMutation()
   const deleteRoleMutation = useDeleteRoleMutation()
 
-  const isSubmitting = createRoleMutation.isPending || updateRoleMutation.isPending
-
   const handleOpenCreateRole = () => {
-    setEditingRole(null)
-    setIsRoleModalOpen(true)
+    navigate('/roles/create')
   }
 
   const handleOpenEditRole = (role: Role) => {
-    setEditingRole(role)
-    setIsRoleModalOpen(true)
-  }
-
-  const handleSaveRole = async (payload: {
-    name: string
-    description: string
-    permissions: string[]
-    is_active: boolean
-  }) => {
-    try {
-      if (editingRole) {
-        await updateRoleMutation.mutateAsync({ id: editingRole._id, payload })
-        toast.success(`Đã cập nhật vai trò ${payload.name} thành công!`)
-      } else {
-        await createRoleMutation.mutateAsync(payload)
-        toast.success(`Đã tạo vai trò ${payload.name} mới thành công!`)
-      }
-      setIsRoleModalOpen(false)
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Lưu vai trò thất bại'
-      toast.error(msg)
-    }
+    navigate(`/roles/${role._id}/edit`)
   }
 
   const handleDeleteRole = async (roleId: string) => {
@@ -114,15 +78,6 @@ export function RolesPage() {
         onOpenEditRole={handleOpenEditRole}
         onDeleteRole={handleDeleteRole}
         isLoading={isRefreshing}
-      />
-
-      <RoleEditModal
-        isOpen={isRoleModalOpen}
-        onClose={() => setIsRoleModalOpen(false)}
-        editingRole={editingRole}
-        allPermissions={allPermissions}
-        onSave={handleSaveRole}
-        isSubmitting={isSubmitting}
       />
     </div>
   )

@@ -37,6 +37,7 @@ import { VocabularyImportPage } from '@/features/vocabulary/pages/vocabulary.imp
 import { VocabularyFormPage } from '@/features/vocabulary/pages/vocabulary.form.page'
 import { AdminProfilePage } from '@/features/auth/pages/admin.profile.page'
 import { RolesPage } from '@/features/rbac/pages/roles.page'
+import { RoleFormPage } from '@/features/rbac/pages/role.form.page'
 import { PermissionsPage } from '@/features/rbac/pages/permissions.page'
 import { ExamsPage } from '@/features/exams/pages/exams.page'
 import { PlacementTestsPage } from '@/features/exams/pages/placement.tests.page'
@@ -70,6 +71,7 @@ const pageMap: Record<string, React.ComponentType> = {
   users: LearnersPage,
   admins: AdminUsersPage,
   roles: RolesPage,
+  'role-create': RoleFormPage,
   permissions: PermissionsPage,
   'admin-user-create': AdminUserFormPage,
   courses: CoursesPage,
@@ -139,6 +141,11 @@ export function PageRouter() {
 
   if (!canAccessNavItem(activeNavItem, { isAdmin, can })) {
     return <ForbiddenPage key={pathname} />
+  }
+
+  if (activeNavItem.startsWith('role-edit:') || activeNavItem.startsWith('role-form:')) {
+    const roleId = activeNavItem.split(':')[1]
+    return <RoleFormPage key={pathname} editRoleId={roleId} />
   }
 
   if (activeNavItem.startsWith('admin-user-form:') || activeNavItem.startsWith('admin-user-edit:')) {

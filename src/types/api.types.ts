@@ -118,6 +118,23 @@ export interface Permission {
   updated_at?: string
 }
 
+export interface UnmatchedPermissionSummary {
+  _id: string
+  method: string
+  api_path: string
+  name: string
+}
+
+export interface SyncPermissionsResult {
+  message: string
+  added_count: number
+  existing_count: number
+  total_permissions: number
+  discovered_routes_count: number
+  unmatched_permissions_count: number
+  unmatched_permissions: UnmatchedPermissionSummary[]
+}
+
 export interface Role {
   _id: string
   name: string

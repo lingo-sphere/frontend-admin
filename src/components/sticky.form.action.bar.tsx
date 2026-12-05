@@ -34,7 +34,10 @@ export function StickyFormActionBar({
   saveButtonType = 'submit',
 }: StickyFormActionBarProps) {
   return (
-    <div className="sticky bottom-0 z-30 flex items-center justify-between gap-4 py-3.5 px-4 sm:px-6 lg:px-7 -mx-4 sm:-mx-6 lg:-mx-7 -mb-4 sm:-mb-6 lg:-mb-7 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 shadow-xl shadow-slate-950/5">
+    <div
+      data-sticky-action-bar="true"
+      className="sticky bottom-0 z-30 flex items-center justify-between gap-4 py-3.5 px-4 sm:px-6 lg:px-7 -mx-4 sm:-mx-6 lg:-mx-7 -mb-4 sm:-mb-6 lg:-mb-7 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 shadow-xl shadow-slate-950/5"
+    >
       <div className="flex items-center gap-2.5 min-w-0">
         {statusText && (
           <span className="text-xs font-medium text-slate-400 dark:text-slate-500 shrink-0">

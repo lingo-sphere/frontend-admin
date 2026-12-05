@@ -1,14 +1,17 @@
-/**
- * @file role.service.ts
- * @description Service xử lý các logic nghiệp vụ chính cho dịch vụ role
- */
+// Service gọi API quản lý vai trò, quyền hạn và đồng bộ danh mục quyền từ Backend.
 
 import { api } from '@/services/api.client'
 import { API_CONFIG } from '@/config/api.config'
-import type { Role, Permission, PaginatedResult } from '@/types/api.types'
+import type { Role, Permission, PaginatedResult, SyncPermissionsResult } from '@/types/api.types'
+
+export interface UpdatePermissionPayload {
+  name?: string
+  module?: string
+  description?: string
+  is_active?: boolean
+}
 
 export const roleService = {
-
   async getAllRoles(params?: {
     current?: number
     pageSize?: number
@@ -52,6 +55,8 @@ export const roleService = {
     page?: number
     limit?: number
     search?: string
+    name?: string
+    api_path?: string
   } | string): Promise<PaginatedResult<Permission>> {
     const query = typeof params === 'string' ? { module: params } : params
     return api.get<PaginatedResult<Permission>>(API_CONFIG.ENDPOINTS.PERMISSIONS.LIST, query)
@@ -61,11 +66,11 @@ export const roleService = {
     return api.get<Permission>(API_CONFIG.ENDPOINTS.PERMISSIONS.BY_ID(id))
   },
 
-  async createPermission(payload: Partial<Permission>): Promise<Permission> {
-    return api.post<Permission>(API_CONFIG.ENDPOINTS.PERMISSIONS.LIST, payload)
+  async syncPermissions(): Promise<SyncPermissionsResult> {
+    return api.post<SyncPermissionsResult>(API_CONFIG.ENDPOINTS.PERMISSIONS.SYNC)
   },
 
-  async updatePermission(id: string, payload: Partial<Permission>): Promise<Permission> {
+  async updatePermission(id: string, payload: UpdatePermissionPayload): Promise<Permission> {
     return api.put<Permission>(API_CONFIG.ENDPOINTS.PERMISSIONS.BY_ID(id), payload)
   },
 

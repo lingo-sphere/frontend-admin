@@ -216,17 +216,18 @@ export function PlacementExamsTable({
       {
         key: 'attempts',
         dataIndex: 'total_attempts',
-        title: isVi ? 'Lượt thi & TB' : 'Attempts & Avg',
+        title: isVi ? 'Người làm & TB' : 'Participants & Avg',
         sortable: true,
-        width: 130,
+        width: 150,
         align: 'center',
         render: (exam) => (
           <div className="space-y-0.5 text-center">
             <div className="font-bold text-slate-900 dark:text-slate-100 font-mono">
-              {(exam.total_attempts || 0).toLocaleString()} {isVi ? 'lượt' : 'attempts'}
+              {(exam.total_participants || 0).toLocaleString()} {isVi ? 'người' : 'learners'}
             </div>
-            <div className="text-[11px] text-teal-600 dark:text-teal-400 font-semibold font-mono">
-              {exam.avg_score && exam.avg_score > 0 ? `${exam.avg_score} pts` : '—'}
+            <div className="text-[11px] text-slate-500 dark:text-slate-400 font-mono">
+              {(exam.total_attempts || 0).toLocaleString()} {isVi ? 'lượt' : 'attempts'}
+              {exam.avg_score && exam.avg_score > 0 ? ` · ${exam.avg_score} pts` : ''}
             </div>
           </div>
         ),
