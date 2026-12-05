@@ -24,12 +24,21 @@ export function LearnerAiQuotaModal({
     isSavingCustom,
     customChatLimit,
     setCustomChatLimit,
+    customEvalLimit,
+    setCustomEvalLimit,
+    customTransLimit,
+    setCustomTransLimit,
     customContextTokens,
     setCustomContextTokens,
     isUnlimited,
     chatUsed,
     chatLimit,
     chatPercent,
+    evalUsed,
+    evalLimit,
+    transUsed,
+    transLimit,
+    hasAnyUsage,
     handleResetQuota,
     handleSaveCustomLimits,
   } = useLearnerAiQuota({ user, isOpen, onSuccess })
@@ -102,10 +111,10 @@ export function LearnerAiQuotaModal({
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2 text-xs font-bold text-slate-900 dark:text-slate-100">
                     <MessageSquare className="w-4 h-4 text-purple-500" />
-                    <span>Lượt Trò Chuyện Với Gia Sư AI</span>
+                    <span>Gia Sư AI (Theo Tháng)</span>
                   </div>
                   <span className="text-xs font-bold text-purple-600 dark:text-purple-400 font-mono">
-                    {isUnlimited ? 'Vô Hạn (VIP)' : `${chatUsed} / ${chatLimit} câu hỏi`}
+                    {isUnlimited ? 'Vô Hạn (VIP)' : `${chatUsed} / ${chatLimit} câu / tháng`}
                   </span>
                 </div>
 
@@ -130,11 +139,17 @@ export function LearnerAiQuotaModal({
                   </div>
                 )}
 
-                <div className="pt-3 border-t border-slate-200/60 dark:border-slate-800/60 grid grid-cols-2 gap-3 text-xs">
+                <div className="pt-3 border-t border-slate-200/60 dark:border-slate-800/60 grid grid-cols-3 gap-3 text-xs">
+                  <div>
+                    <span className="text-slate-500 dark:text-slate-400 text-[11px] block">Chấm & giải thích AI:</span>
+                    <span className="font-bold text-slate-800 dark:text-slate-200 font-mono">
+                      {isUnlimited ? 'Vô hạn' : `${evalUsed} / ${evalLimit} lượt`}
+                    </span>
+                  </div>
                   <div>
                     <span className="text-slate-500 dark:text-slate-400 text-[11px] block">Lượt dịch thuật:</span>
                     <span className="font-bold text-slate-800 dark:text-slate-200 font-mono">
-                      {isUnlimited ? 'Vô hạn' : `${quotaStatus?.translation.used || 0} lượt`}
+                      {isUnlimited ? 'Vô hạn' : `${transUsed} / ${transLimit} lượt`}
                     </span>
                   </div>
                   <div>
@@ -153,13 +168,13 @@ export function LearnerAiQuotaModal({
                     Reset Lượt Sử Dụng AI (Cá Nhân)
                   </span>
                   <p className="text-[11px] text-indigo-700 dark:text-indigo-300">
-                    Đưa số câu hỏi và lượt dịch đã dùng về 0 để học viên tiếp tục học ngay.
+                    Đưa số lượt Chat, Chấm bài & Dịch thuật đã dùng trong tháng về 0.
                   </p>
                 </div>
 
                 <button
                   type="button"
-                  disabled={isResetting || chatUsed === 0}
+                  disabled={isResetting || !hasAnyUsage}
                   onClick={handleResetQuota}
                   className="flex items-center gap-1.5 h-9 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-bold text-white shadow-xs transition-all cursor-pointer disabled:opacity-50 shrink-0"
                 >
@@ -171,13 +186,13 @@ export function LearnerAiQuotaModal({
               <form onSubmit={handleSaveCustomLimits} className="space-y-4 pt-2 border-t border-slate-100 dark:border-slate-800">
                 <div className="flex items-center gap-2 text-xs font-bold text-slate-900 dark:text-slate-100">
                   <CheckCircle className="w-4 h-4 text-emerald-500" />
-                  <span>Thiết Lập Hạn Mức Riêng Cho Học Viên Này</span>
+                  <span>Thiết Lập Hạn Mức Riêng Cho Học Viên Này (Theo Tháng)</span>
                 </div>
 
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-1.5">
                     <label className="text-xs font-semibold text-slate-600 dark:text-slate-400">
-                      Số câu hỏi tối đa / ngày
+                      Câu hỏi Gia sư AI / tháng
                     </label>
                     <input
                       type="number"
@@ -186,6 +201,36 @@ export function LearnerAiQuotaModal({
                       required
                       value={customChatLimit}
                       onChange={(e) => setCustomChatLimit(Number(e.target.value))}
+                      className="w-full h-10 px-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-900 dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-purple-500"
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-semibold text-slate-600 dark:text-slate-400">
+                      Chấm & giải thích AI / tháng
+                    </label>
+                    <input
+                      type="number"
+                      min={1}
+                      max={1000}
+                      required
+                      value={customEvalLimit}
+                      onChange={(e) => setCustomEvalLimit(Number(e.target.value))}
+                      className="w-full h-10 px-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-900 dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-purple-500"
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-semibold text-slate-600 dark:text-slate-400">
+                      Lượt dịch thuật AI / tháng
+                    </label>
+                    <input
+                      type="number"
+                      min={1}
+                      max={1000}
+                      required
+                      value={customTransLimit}
+                      onChange={(e) => setCustomTransLimit(Number(e.target.value))}
                       className="w-full h-10 px-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-900 dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-purple-500"
                     />
                   </div>

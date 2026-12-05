@@ -12,15 +12,18 @@ import {
   useLearnersQuery,
   useUpdateLearnerStatusMutation,
   useResetLearnerDataMutation,
+  useUpdateLearnerSubscriptionMutation,
   prefetchLearners,
+  type LearnerPlanSlug,
 } from '@/features/users/hooks/use.learners.query'
 
 import type { FilterStatus, FilterPlan } from '@/features/users/helpers/learner.helper'
 import { LearnerStatsOverview } from '@/features/users/components/learner.stats.overview'
 import { LearnerFilterBar } from '@/features/users/components/learner.filter.bar'
-import { getLearnerColumns } from '@/features/users/components/learner.table.columns'
+import { getLearnerColumns, LEARNER_PLAN_OPTIONS } from '@/features/users/components/learner.table.columns'
 import { LearnerAiQuotaModal } from '@/features/users/components/learner.ai.quota.modal'
 import { LearnerReminderModal } from '@/features/users/components/learner.reminder.modal'
+import { ConfirmModal } from '@/components/confirm.modal'
 import { useDebounce } from '@/hooks/use.debounce'
 import { usePermission } from '@/features/rbac/hooks/use.permission'
 
@@ -66,6 +69,7 @@ export function LearnersPage() {
   const { isReloading: isRefreshing, trigger: handleRefresh } = useReloadAnimation(refetch)
   const { mutateAsync: updateLearnerStatus } = useUpdateLearnerStatusMutation()
   const { mutateAsync: resetLearnerData } = useResetLearnerDataMutation()
+  const { mutateAsync: updateLearnerSubscription, isPending: isUpdatingPlan } = useUpdateLearnerSubscriptionMutation()
 
   const stats = useMemo(() => {
     const list = data?.items || []
@@ -139,6 +143,29 @@ export function LearnersPage() {
   const [aiQuotaModalUser, setAiQuotaModalUser] = useState<User | null>(null)
   const [reminderModalUser, setReminderModalUser] = useState<User | null>(null)
   const [isRemindAllOpen, setIsRemindAllOpen] = useState(false)
+  const [pendingPlanChange, setPendingPlanChange] = useState<{ user: User; planSlug: LearnerPlanSlug } | null>(null)
+
+  const handleConfirmPlanChange = async () => {
+    if (!pendingPlanChange) return
+    const { user, planSlug } = pendingPlanChange
+    const planLabel = LEARNER_PLAN_OPTIONS.find((opt) => opt.value === planSlug)
+    const displayPlan = planLabel ? (isVi ? planLabel.labelVi : planLabel.labelEn) : planSlug
+    const displayName = user.full_name || user.email
+    try {
+      await updateLearnerSubscription({ userId: user.user_id, planSlug })
+      toast.success(
+        planSlug === 'free'
+          ? (isVi ? `Đã chuyển học viên ${displayName} về gói Miễn phí!` : `Downgraded ${displayName} to Free!`)
+          : (isVi ? `Đã nâng học viên ${displayName} lên gói ${displayPlan} thành công!` : `Upgraded ${displayName} to ${displayPlan}!`),
+      )
+      setPendingPlanChange(null)
+      await refetch()
+    } catch (err: unknown) {
+      const axiosErr = err as { response?: { data?: { message?: string } }; message?: string }
+      const msg = axiosErr?.response?.data?.message || axiosErr?.message || (isVi ? 'Cập nhật gói học thất bại' : 'Failed to update subscription plan')
+      toast.error(msg)
+    }
+  }
 
   const columns = useMemo(() => {
     return getLearnerColumns({
@@ -148,6 +175,7 @@ export function LearnersPage() {
       onOpenAiQuotaModal: isAdmin ? (u) => setAiQuotaModalUser(u) : undefined,
       onResetData: isAdmin ? handleResetData : undefined,
       onRemindLearner: canSendNotification ? (u) => setReminderModalUser(u) : undefined,
+      onSelectPlan: isAdmin ? (user, planSlug) => setPendingPlanChange({ user, planSlug }) : undefined,
     })
   }, [isVi, navigate, resetLearnerData, canUpdateStatus, isAdmin, canSendNotification])
 
@@ -249,6 +277,39 @@ export function LearnersPage() {
           onSuccess={() => refetch()}
         />
       )}
+
+      {isAdmin && pendingPlanChange && (() => {
+        const planMeta = LEARNER_PLAN_OPTIONS.find((opt) => opt.value === pendingPlanChange.planSlug)
+        const planName = planMeta ? (isVi ? planMeta.labelVi : planMeta.labelEn) : pendingPlanChange.planSlug
+        const learnerName = pendingPlanChange.user.full_name || pendingPlanChange.user.email
+        const isDowngrade = pendingPlanChange.planSlug === 'free'
+        return (
+          <ConfirmModal
+            isOpen={Boolean(pendingPlanChange)}
+            onClose={() => !isUpdatingPlan && setPendingPlanChange(null)}
+            onConfirm={handleConfirmPlanChange}
+            isLoading={isUpdatingPlan}
+            variant={isDowngrade ? 'warning' : 'info'}
+            icon={isDowngrade ? 'warning' : 'vip'}
+            title={
+              isDowngrade
+                ? (isVi ? 'Chuyển về gói Miễn phí' : 'Downgrade to Free')
+                : (isVi ? `Nâng cấp gói ${planName}` : `Upgrade to ${planName}`)
+            }
+            message={
+              isDowngrade
+                ? (isVi
+                    ? `Bạn có muốn chuyển học viên "${learnerName}" về gói Miễn phí không? Các đặc quyền VIP và hạn mức AI không giới hạn sẽ được thu hồi ngay.`
+                    : `Downgrade learner "${learnerName}" back to Free? VIP privileges will be revoked immediately.`)
+                : (isVi
+                    ? `Bạn có muốn nâng học viên "${learnerName}" lên gói ${planName} không? Học viên sẽ được mở khóa toàn bộ khóa học và hạn mức AI không giới hạn ngay lập tức.`
+                    : `Upgrade learner "${learnerName}" to ${planName}? All courses and unlimited AI quotas will be unlocked immediately.`)
+            }
+            confirmText={isDowngrade ? (isVi ? 'Xác nhận hạ gói' : 'Confirm Downgrade') : (isVi ? 'Xác nhận nâng VIP' : 'Confirm Upgrade')}
+            cancelText={isVi ? 'Hủy' : 'Cancel'}
+          />
+        )
+      })()}
     </div>
   )
 }
