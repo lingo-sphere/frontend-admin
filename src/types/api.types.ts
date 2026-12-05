@@ -498,6 +498,7 @@ export interface AppNotification {
   content_vi?: string
   category: NotificationCategory | string
   notification_category?: NotificationCategory | string
+  channels?: string[]
   priority: NotificationPriority | string
   is_read: boolean
   is_pinned?: boolean

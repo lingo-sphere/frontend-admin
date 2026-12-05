@@ -1,7 +1,7 @@
 // Component giao diện hiển thị từng dòng thông báo chi tiết trong trung tâm thông báo admin.
 
 import { Link } from 'react-router-dom'
-import { Bell, Pin, PinOff, Check, CheckCheck, Trash2, Users, Sparkles, Crown, User, ExternalLink, AlertTriangle, Shield, GraduationCap } from 'lucide-react'
+import { Bell, Pin, PinOff, Check, CheckCheck, Trash2, Users, Sparkles, Crown, User, ExternalLink, AlertTriangle, Shield, GraduationCap, Smartphone, Mail } from 'lucide-react'
 import type { Notification } from '@/features/notifications/data/notifications.data'
 import { formatTimeAgo } from '@/features/notifications/helpers/notification.helper'
 import { Popconfirm } from '@/components/popconfirm'
@@ -81,6 +81,44 @@ function renderPriorityBadge(priority?: string) {
   return null
 }
 
+function renderChannelBadges(channels?: string[]) {
+  if (!Array.isArray(channels) || channels.length === 0) return null
+  return channels.map((ch) => {
+    const key = ch.toUpperCase()
+    if (key === 'PUSH') {
+      return (
+        <span
+          key={key}
+          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20"
+        >
+          <Smartphone className="w-2.5 h-2.5" />
+          <span>Push</span>
+        </span>
+      )
+    }
+    if (key === 'EMAIL') {
+      return (
+        <span
+          key={key}
+          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-500/20"
+        >
+          <Mail className="w-2.5 h-2.5" />
+          <span>Email</span>
+        </span>
+      )
+    }
+    return (
+      <span
+        key={key}
+        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-500/10 text-blue-700 dark:text-blue-400 border border-blue-500/20"
+      >
+        <Bell className="w-2.5 h-2.5" />
+        <span>In-App</span>
+      </span>
+    )
+  })
+}
+
 export function NotificationListItem({
   notification,
   isVietnamese,
@@ -135,6 +173,7 @@ export function NotificationListItem({
             <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400">
               {notification.notification_category}
             </span>
+            {renderChannelBadges(notification.channels)}
           </div>
 
           <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed break-words">

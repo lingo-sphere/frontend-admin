@@ -3,11 +3,25 @@ import { api } from '@/services/api.client'
 import { API_CONFIG } from '@/config/api.config'
 import type { AppNotification } from '@/types/api.types'
 
+export type NotificationChannel = 'IN_APP' | 'PUSH' | 'EMAIL'
+
+export interface NotificationDeliverySummary {
+  channels: NotificationChannel[]
+  in_app_sent: number
+  push_sent: number
+  email_sent: number
+}
+
+export type CreateNotificationResult = AppNotification & {
+  delivery_summary?: NotificationDeliverySummary
+}
+
 export interface CreateNotificationPayload {
   recipient_id: string
   recipient_type?: string
   notification_type?: string
   notification_category?: string
+  channels: NotificationChannel[]
   title: string
   title_vi?: string
   content: string
@@ -42,14 +56,19 @@ export const notificationService = {
     return api.get<AppNotification[]>(API_CONFIG.ENDPOINTS.NOTIFICATIONS.MY, params as Record<string, unknown>)
   },
 
-  async createNotification(payload: CreateNotificationPayload): Promise<AppNotification> {
-    const isBroadcast = payload.recipient_id === 'ALL' || payload.recipient_id === 'ALL_USERS'
+  async createNotification(payload: CreateNotificationPayload): Promise<CreateNotificationResult> {
+    const isBroadcast =
+      payload.recipient_id === 'ALL' ||
+      payload.recipient_id === 'ALL_USERS' ||
+      payload.recipient_id === 'FREE_USERS' ||
+      payload.recipient_id === 'PREMIUM_USERS'
 
     const body = {
       recipient_id: payload.recipient_id,
       recipient_type: payload.recipient_type || (isBroadcast ? 'BROADCAST' : 'USER'),
       notification_type: payload.notification_type || (isBroadcast ? 'SYSTEM_BROADCAST' : 'SYSTEM_ALERT'),
       notification_category: payload.notification_category || 'SYSTEM',
+      channels: payload.channels,
       title: payload.title,
       title_vi: payload.title_vi || payload.title,
       content: payload.content,
@@ -57,7 +76,7 @@ export const notificationService = {
       priority: payload.priority || 'NORMAL',
       action_url: payload.action_url,
     }
-    return api.post<AppNotification>(API_CONFIG.ENDPOINTS.NOTIFICATIONS.CREATE, body)
+    return api.post<CreateNotificationResult>(API_CONFIG.ENDPOINTS.NOTIFICATIONS.CREATE, body)
   },
 
   async markAsRead(id: string, isRead = true): Promise<{ message: string }> {

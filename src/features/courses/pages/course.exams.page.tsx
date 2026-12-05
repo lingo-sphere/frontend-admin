@@ -78,7 +78,7 @@ export function CourseExamsPage() {
 
   return (
     <div className="space-y-6 animate-in fade-in duration-200">
-      <CourseExamStatsOverview stats={stats} isVi={isVi} />
+      <CourseExamStatsOverview stats={stats} isVi={isVi} isLoading={isLoading} />
 
       {typeFilter === 'DIAGNOSTIC_TEST' && (
         <div className="p-4 rounded-2xl bg-indigo-50/70 dark:bg-indigo-950/40 border border-indigo-200/80 dark:border-indigo-800/80 flex flex-col sm:flex-row sm:items-center justify-between gap-4">

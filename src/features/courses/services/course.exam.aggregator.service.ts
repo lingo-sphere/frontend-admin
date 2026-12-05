@@ -1,8 +1,8 @@
-// Dịch vụ tổng hợp dữ liệu bài kiểm tra khóa học, thống kê lượt thi và điểm trung bình cho quản trị viên và giảng viên.
+// Dịch vụ tổng hợp dữ liệu bài kiểm tra khóa học, thống kê lượt thi và điểm trung bình theo cơ chế truy vấn gom lô song song.
 
 import { examAdminService, type ToeicExamItem } from '@/features/exams/services/exam.service'
-import { courseService } from '@/features/courses/services/course.service'
-import { progressService, type StudentProgressItem } from '@/features/progress/services/progress.service'
+import { courseService, type CourseModule } from '@/features/courses/services/course.service'
+import { progressService, type CourseExamStatsSummary } from '@/features/progress/services/progress.service'
 import type { CourseSelectItem } from '@/features/courses/components/course.exam.header.actions'
 import type { Course } from '@/features/courses/schemas/course.schema'
 
@@ -16,165 +16,152 @@ interface AggregatedCourseExamsResult {
   exams: ToeicExamItem[]
 }
 
-class CourseExamAggregatorService {
-  async fetchAggregatedCourseExams({
-    isTeacher,
-    currentUserId,
-  }: FetchAggregatedParams): Promise<AggregatedCourseExamsResult> {
-    let allowedCourses: CourseSelectItem[] = []
-    let rawCourses: Course[] = []
+function toCourseSelectItems(list: Course[]): CourseSelectItem[] {
+  return list.map((c) => ({
+    id: c._id,
+    title: c.title,
+    author_id: c.author_id ?? undefined,
+    students_count: c.students_count || 0,
+  }))
+}
 
+class CourseExamAggregatorService {
+  private async fetchAllowedCourses(
+    isTeacher: boolean,
+    currentUserId: string,
+  ): Promise<{ rawCourses: Course[]; allowedCourses: CourseSelectItem[] }> {
     if (isTeacher) {
       try {
         const teacherRes = await courseService.getTeacherCourses()
         if (Array.isArray(teacherRes) && teacherRes.length > 0) {
-          rawCourses = teacherRes
-          allowedCourses = teacherRes.map((c) => ({
-            id: c._id,
-            title: c.title,
-            author_id: c.author_id ?? undefined,
-            students_count: c.students_count || 0,
-          }))
+          return {
+            rawCourses: teacherRes,
+            allowedCourses: toCourseSelectItems(teacherRes),
+          }
         }
       } catch {
-        allowedCourses = []
+        void 0
       }
 
-      if (allowedCourses.length === 0) {
-        const allRes = await courseService.getAllCourses({ pageSize: 100 })
-        rawCourses = allRes.result || []
-        const myCourses = rawCourses.filter((c) => c.author_id === currentUserId)
-        const targetList = myCourses.length > 0 ? myCourses : rawCourses
-        allowedCourses = targetList.map((c) => ({
-          id: c._id,
-          title: c.title,
-          author_id: c.author_id ?? undefined,
-          students_count: c.students_count || 0,
-        }))
-      }
-    } else {
       const allRes = await courseService.getAllCourses({ pageSize: 100 })
-      rawCourses = allRes.result || []
-      allowedCourses = rawCourses.map((c) => ({
-        id: c._id,
-        title: c.title,
-        author_id: c.author_id ?? undefined,
-        students_count: c.students_count || 0,
-      }))
+      const rawCourses = allRes.result || []
+      const myCourses = rawCourses.filter((c) => c.author_id === currentUserId)
+      const targetList = myCourses.length > 0 ? myCourses : rawCourses
+      return {
+        rawCourses: targetList,
+        allowedCourses: toCourseSelectItems(targetList),
+      }
     }
 
-    const apiExams = await examAdminService.getExams()
+    const allRes = await courseService.getAllCourses({ pageSize: 100 })
+    const rawCourses = allRes.result || []
+    return {
+      rawCourses,
+      allowedCourses: toCourseSelectItems(rawCourses),
+    }
+  }
+
+  async fetchAggregatedCourseExams({
+    isTeacher,
+    currentUserId,
+  }: FetchAggregatedParams): Promise<AggregatedCourseExamsResult> {
+    const [{ rawCourses, allowedCourses }, apiExams] = await Promise.all([
+      this.fetchAllowedCourses(isTeacher, currentUserId),
+      examAdminService.getExams({ isSystemPlacement: false }).catch(() => [] as ToeicExamItem[]),
+    ])
+
+    const courseIds = allowedCourses.map((c) => c.id).filter(Boolean)
+    const [allModules, examStatsMap] = await Promise.all([
+      courseService.getModulesBatch(courseIds).catch(() => [] as CourseModule[]),
+      progressService.getCoursesExamStats(courseIds).catch(() => ({} as Record<string, CourseExamStatsSummary>)),
+    ])
+
+    const rawCourseMap = new Map<string, Course>(rawCourses.map((rc) => [rc._id, rc]))
+    const modulesByCourse = new Map<string, CourseModule[]>()
+    for (const mod of allModules) {
+      const cid = mod.course_id
+      if (!cid) continue
+      const existing = modulesByCourse.get(cid)
+      if (existing) {
+        existing.push(mod)
+      } else {
+        modulesByCourse.set(cid, [mod])
+      }
+    }
+
     const courseExamsList: ToeicExamItem[] = []
 
-    await Promise.all(
-      allowedCourses.map(async (c) => {
-        const rawCourse = rawCourses.find((rc) => rc._id === c.id) || (c as unknown as Course)
+    for (const c of allowedCourses) {
+      const rawCourse = rawCourseMap.get(c.id)
+      const courseStats = examStatsMap[c.id]
 
-        let studentsProgressList: StudentProgressItem[] = []
-        try {
-          const prog = await progressService.getCourseStudentsProgress(c.id)
-          if (prog && Array.isArray(prog.students)) {
-            studentsProgressList = prog.students
-          }
-        } catch {}
+      if (
+        rawCourse?.final_test_questions &&
+        Array.isArray(rawCourse.final_test_questions) &&
+        rawCourse.final_test_questions.length > 0
+      ) {
+        courseExamsList.push({
+          id: rawCourse.final_test_exam_id || `course_final_${c.id}`,
+          _id: rawCourse.final_test_exam_id || `course_final_${c.id}`,
+          title: `Bài Thi Tốt Nghiệp: ${c.title}`,
+          course_id: c.id,
+          course_title: c.title,
+          type: 'FULL_TEST',
+          total_questions: rawCourse.final_test_questions.length,
+          duration_minutes: rawCourse.final_test_duration_minutes || 60,
+          passing_score: rawCourse.final_test_passing_score || 70,
+          is_published: rawCourse.is_published ?? true,
+          total_attempts: courseStats?.final_test_attempts ?? 0,
+          avg_score: courseStats?.final_test_avg_score ?? 0,
+          questions: rawCourse.final_test_questions,
+          audio_url: rawCourse.final_test_audio_url || '',
+          author_id: c.author_id,
+        })
+      }
 
-        if (
-          rawCourse.final_test_questions &&
-          Array.isArray(rawCourse.final_test_questions) &&
-          rawCourse.final_test_questions.length > 0
-        ) {
-          const finalCompleted = studentsProgressList.filter(
-            (s) => typeof s.final_test_score === 'number' && s.final_test_score >= 0
+      const modulesList = modulesByCourse.get(c.id) || []
+      const moduleStatsList = courseStats?.modules || []
+
+      for (const mod of modulesList) {
+        const qList =
+          mod.challenge_questions && Array.isArray(mod.challenge_questions) && mod.challenge_questions.length > 0
+            ? mod.challenge_questions
+            : []
+
+        if (qList.length > 0) {
+          const targetModId = mod._id
+          const matchedModStats = moduleStatsList.find(
+            (ms) =>
+              ms.module_id === targetModId ||
+              (typeof ms.order_index === 'number' && ms.order_index === mod.order_index)
           )
-          const finalAttempts = finalCompleted.length
-          const finalAvg =
-            finalAttempts > 0
-              ? Math.round(
-                  finalCompleted.reduce((acc, s) => acc + (s.final_test_score || 0), 0) /
-                    finalAttempts
-                )
-              : 0
 
           courseExamsList.push({
-            id: rawCourse.final_test_exam_id || `course_final_${c.id}`,
-            _id: rawCourse.final_test_exam_id || `course_final_${c.id}`,
-            title: `Bài Thi Tốt Nghiệp: ${c.title}`,
+            id: mod.challenge_test_exam_id || `mod_challenge_${targetModId}`,
+            _id: mod.challenge_test_exam_id || `mod_challenge_${targetModId}`,
+            title: `Challenge Test: ${mod.title}`,
             course_id: c.id,
             course_title: c.title,
-            type: 'FULL_TEST',
-            total_questions: rawCourse.final_test_questions.length,
-            duration_minutes: rawCourse.final_test_duration_minutes || 60,
-            passing_score: rawCourse.final_test_passing_score || 70,
-            is_published: rawCourse.is_published ?? true,
-            total_attempts: finalAttempts,
-            avg_score: finalAvg,
-            questions: rawCourse.final_test_questions,
-            audio_url: rawCourse.final_test_audio_url || '',
+            module_id: targetModId,
+            module_title: mod.title,
+            type: 'CHALLENGE_TEST',
+            total_questions: qList.length,
+            duration_minutes: mod.challenge_duration_minutes || 15,
+            passing_score: mod.challenge_passing_score || 80,
+            is_published: true,
+            total_attempts: matchedModStats?.challenge_attempts ?? 0,
+            avg_score: matchedModStats?.challenge_avg_score ?? 0,
+            questions: qList,
+            audio_url: mod.challenge_audio_url || mod.audio_url || '',
             author_id: c.author_id,
           })
         }
-
-        try {
-          const modulesList = await courseService.getModules(c.id)
-          for (const mod of modulesList) {
-            const qList =
-              mod.challenge_questions && Array.isArray(mod.challenge_questions) && mod.challenge_questions.length > 0
-                ? mod.challenge_questions
-                : []
-
-            if (qList.length > 0) {
-              const targetModId = mod._id
-              const modAttemptsList = studentsProgressList
-                .map((s) =>
-                  (s.modules_progress || []).find(
-                    (m) =>
-                      m.module_id === targetModId ||
-                      (typeof m.order_index === 'number' && m.order_index === mod.order_index)
-                  )
-                )
-                .filter(
-                  (m) =>
-                    Boolean(m && (m.challenge_taken || (typeof m.challenge_score === 'number' && m.challenge_score >= 0)))
-                )
-
-              const challengeAttempts = modAttemptsList.length
-              const challengeAvg =
-                challengeAttempts > 0
-                  ? Math.round(
-                      modAttemptsList.reduce(
-                        (acc, m) => acc + (typeof m?.challenge_score === 'number' ? m.challenge_score : 0),
-                        0
-                      ) / challengeAttempts
-                    )
-                  : 0
-
-              courseExamsList.push({
-                id: mod.challenge_test_exam_id || `mod_challenge_${targetModId}`,
-                _id: mod.challenge_test_exam_id || `mod_challenge_${targetModId}`,
-                title: `Challenge Test: ${mod.title}`,
-                course_id: c.id,
-                course_title: c.title,
-                module_id: targetModId,
-                module_title: mod.title,
-                type: 'CHALLENGE_TEST',
-                total_questions: qList.length,
-                duration_minutes: mod.challenge_duration_minutes || 15,
-                passing_score: mod.challenge_passing_score || 80,
-                is_published: true,
-                total_attempts: challengeAttempts,
-                avg_score: challengeAvg,
-                questions: qList,
-                audio_url: mod.challenge_audio_url || mod.audio_url || '',
-                author_id: c.author_id,
-              })
-            }
-          }
-        } catch {}
-      })
-    )
+      }
+    }
 
     const seenIds = new Set<string>()
     const combined: ToeicExamItem[] = []
+    const allowedCourseMap = new Map<string, CourseSelectItem>(allowedCourses.map((c) => [c.id, c]))
 
     apiExams.forEach((e) => {
       const eid = e._id
@@ -195,7 +182,7 @@ class CourseExamAggregatorService {
           return
         }
 
-        const matched = allowedCourses.find((c) => c.id === e.course_id)
+        const matched = allowedCourseMap.get(e.course_id)
 
         if (isTeacher && !matched) {
           return

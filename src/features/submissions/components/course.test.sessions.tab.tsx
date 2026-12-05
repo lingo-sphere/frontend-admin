@@ -1,10 +1,11 @@
-// Component hiển thị danh sách các phiên kiểm tra khóa học và thống kê tổng quan.
+// Component hiển thị danh sách phiên kiểm tra khóa học với cấu trúc cột và thiết kế đồng nhất mục Chấm điểm & Phúc khảo.
+
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import dayjs, { type Dayjs } from 'dayjs'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Button, Tooltip, DatePicker } from 'antd'
-import { Layers, CheckCircle2, AlertTriangle, RotateCcw } from 'lucide-react'
+import { DatePicker } from 'antd'
+import { Layers, CheckCircle2, AlertTriangle } from 'lucide-react'
 import { DataTable, type DataTableColumn } from '@/components/data.table'
 import { TableTextCell } from '@/components/table.text.cell'
 import { CustomSelect } from '@/components/custom.select'
@@ -12,10 +13,24 @@ import { StatCard } from '@/components/stat.card'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { usePermission } from '@/features/rbac/hooks/use.permission'
 import { GradingClaimBadge } from '@/features/submissions/components/grading.claim.badge'
+import {
+  SubmissionActionButton,
+  SubmissionAiScoreCell,
+  SubmissionDateCell,
+  SubmissionPageHeader,
+  SubmissionStatusBadge,
+  SubmissionStudentCell,
+  SubmissionTeacherAssessmentCell,
+  SubmissionTypeBadge,
+  type SubmissionTeacherAssessmentData,
+} from '@/features/submissions/components/submission.table.cells'
+import {
+  SUBMISSION_COLUMN_TITLES,
+  SUBMISSION_COLUMN_WIDTHS,
+} from '@/features/submissions/helpers/submission.table.config'
 import { type CourseSimple } from '@/features/courses/hooks/use.course.learners.data'
 import { progressService, type CourseTestSession } from '@/features/progress/services/progress.service'
 import { userService } from '@/features/users/services/user.service'
-import { resolveMediaUrl } from '@/lib/media.utils'
 
 const { RangePicker } = DatePicker
 
@@ -25,11 +40,13 @@ type SessionRow = CourseTestSession & {
   user_full_name?: string
   user_avatar?: string
 }
+
 const testTypes: Record<string, string> = {
   challenge: 'Challenge',
   'post-mini': 'Kiểm tra chương',
   'final-test': 'Kiểm tra cuối khóa',
 }
+
 const statuses: Record<string, string> = {
   IN_PROGRESS: 'Đang làm',
   SUBMITTED: 'Đã nộp',
@@ -38,13 +55,52 @@ const statuses: Record<string, string> = {
   FINALIZING: 'Đang xử lý',
 }
 
+function getSessionTeacherAssessment(row: SessionRow): SubmissionTeacherAssessmentData | null {
+  if (row.blind_required) return null
+  const consensus = row.teacher_consensus_summary
+  if (consensus && typeof consensus.score === 'number' && Number.isFinite(consensus.score)) {
+    const firstRating = consensus.ratings?.[0]
+    return {
+      score: consensus.score,
+      reviewer: firstRating?.label || row.teacher_name || 'Giáo viên',
+      feedback: consensus.feedback?.trim() || row.teacher_feedback?.trim() || null,
+      reviewedAt: consensus.finalized_at || row.reviewed_at || null,
+    }
+  }
+  if (typeof row.teacher_score === 'number' && Number.isFinite(row.teacher_score)) {
+    return {
+      score: row.teacher_score,
+      reviewer: row.teacher_name || 'Giáo viên',
+      feedback: row.teacher_feedback?.trim() || null,
+      reviewedAt: row.reviewed_at || null,
+    }
+  }
+  return null
+}
+
+function getSessionAiScoreLabel(row: SessionRow): string | null {
+  if (row.blind_required) return null
+  const autoScore = row.original_auto_result?.score
+  if (typeof autoScore === 'number' && Number.isFinite(autoScore)) {
+    return `${autoScore}/100`
+  }
+  if (row.teacher_score == null && typeof row.score === 'number' && Number.isFinite(row.score)) {
+    return `${row.score}/100`
+  }
+  return null
+}
+
 export function CourseTestSessionsTab({
+  title,
+  subtitle,
   courses,
   selectedCourseId,
   onSelectCourseId,
   isLoadingCourses,
   coursesError,
 }: {
+  title: string
+  subtitle: string
   courses: CourseSimple[]
   selectedCourseId: string
   onSelectCourseId: (id: string) => void
@@ -53,7 +109,7 @@ export function CourseTestSessionsTab({
 }) {
   const navigate = useNavigate()
   const client = useQueryClient()
-  const reviewer = useAuthStore(s => s.user?.user_id || s.profile?.user_id)
+  const reviewer = useAuthStore((s) => s.user?.user_id || s.profile?.user_id)
   const { can } = usePermission()
   const canViewUserProfile = can('GET', '/users/admin/users') || can('GET', '/users/profile/:userId')
   const canViewSessionDetail =
@@ -74,8 +130,7 @@ export function CourseTestSessionsTab({
     [courses, selectedCourseId]
   )
 
-  const { data: rows = [], isLoading, error, refetch } = useQuery({
-    refetchInterval: 15000,
+  const { data: rows = [], isLoading, isFetching, error, refetch } = useQuery({
     queryKey: ['course-test-sessions', reviewer, targetCourses.map((c) => c.id).sort().join(',')],
     enabled: targetCourses.length > 0,
     queryFn: async (): Promise<SessionRow[]> => {
@@ -90,7 +145,16 @@ export function CourseTestSessionsTab({
       const profiles = new Map(
         await Promise.all(
           userIds.map(async (id) => {
-            return [id, await client.fetchQuery({ queryKey: ['user-profile', id], staleTime: 300000, queryFn: () => userService.getProfileById(id) }).catch(() => null)] as const
+            return [
+              id,
+              await client
+                .fetchQuery({
+                  queryKey: ['user-profile', id],
+                  staleTime: 300000,
+                  queryFn: () => userService.getProfileById(id),
+                })
+                .catch(() => null),
+            ] as const
           })
         )
       )
@@ -116,14 +180,18 @@ export function CourseTestSessionsTab({
       const matchesSearch =
         !q || `${row.user_id} ${row.user_full_name || ''} ${row.user_email} ${row.course_title}`.toLowerCase().includes(q)
 
-      const matchesDate = !dateRange || !dateRange[0] || !dateRange[1] || (() => {
-        const dateStr = row.submitted_at || row.started_at
-        if (!dateStr) return false
-        const d = dayjs(dateStr)
-        const start = dateRange[0].startOf('day')
-        const end = dateRange[1].endOf('day')
-        return (d.isAfter(start) || d.isSame(start)) && (d.isBefore(end) || d.isSame(end))
-      })()
+      const matchesDate =
+        !dateRange ||
+        !dateRange[0] ||
+        !dateRange[1] ||
+        (() => {
+          const dateStr = row.submitted_at || row.started_at
+          if (!dateStr) return false
+          const d = dayjs(dateStr)
+          const start = dateRange[0].startOf('day')
+          const end = dateRange[1].endOf('day')
+          return (d.isAfter(start) || d.isSame(start)) && (d.isBefore(end) || d.isSame(end))
+        })()
 
       return matchesType && matchesStatus && matchesSearch && matchesDate
     })
@@ -133,197 +201,210 @@ export function CourseTestSessionsTab({
     {
       key: 'student',
       dataIndex: 'user_full_name',
-      title: 'Học viên',
+      title: SUBMISSION_COLUMN_TITLES.student,
       sortable: true,
-      width: 220,
-      render: (row) => {
-        const displayName = row.user_full_name || row.user_email || row.user_id || 'Học viên'
-        const email = row.user_email || ''
-        const avatarSrc = row.user_avatar || undefined
-        const initials = (displayName.charAt(0) || 'H').toUpperCase()
-        return (
-          <div className="flex items-center gap-2.5 min-w-0 w-full">
-            <div className="relative w-8 h-8 rounded-xl bg-gradient-to-tr from-indigo-500 to-purple-600 flex items-center justify-center font-bold text-white text-[11px] shrink-0 shadow-2xs overflow-hidden">
-              <span>{initials}</span>
-              {avatarSrc ? (
-                <img
-                  src={resolveMediaUrl(avatarSrc)}
-                  alt={displayName}
-                  className="absolute inset-0 w-full h-full object-cover"
-                  onError={(e) => {
-                    e.currentTarget.style.display = 'none'
-                  }}
-                />
-              ) : null}
-            </div>
-            <div className="min-w-0 flex-1">
-              <Tooltip title={displayName} placement="topLeft" mouseEnterDelay={0.3}>
-                <p className="font-semibold text-slate-900 dark:text-slate-100 text-xs truncate">
-                  {displayName}
-                </p>
-              </Tooltip>
-              {email ? (
-                <p className="text-[11px] text-slate-400 truncate" title={email}>
-                  {email}
-                </p>
-              ) : (
-                <p className="text-[11px] text-slate-400 font-mono truncate" title={row.user_id}>
-                  ID: {row.user_id.slice(-6)}
-                </p>
-              )}
-            </div>
-          </div>
-        )
-      },
+      width: SUBMISSION_COLUMN_WIDTHS.student,
+      render: (row) => (
+        <SubmissionStudentCell
+          displayName={row.user_full_name || row.user_email || row.user_id || 'Học viên'}
+          email={row.user_email}
+          userId={row.user_id}
+          avatarSrc={row.user_avatar}
+        />
+      ),
     },
     {
-      key: 'course',
+      key: 'title',
       dataIndex: 'course_title',
-      title: 'Khóa học',
+      title: SUBMISSION_COLUMN_TITLES.title,
       sortable: true,
-      width: 220,
-      minWidth: 160,
+      width: SUBMISSION_COLUMN_WIDTHS.title,
+      minWidth: 150,
       render: (row) => <TableTextCell text={row.course_title} />,
     },
     {
       key: 'type',
       dataIndex: 'test_type',
-      title: 'Loại bài kiểm tra',
+      title: SUBMISSION_COLUMN_TITLES.type,
       sortable: true,
-      width: 170,
+      width: SUBMISSION_COLUMN_WIDTHS.type,
       align: 'center',
       render: (row) => (
-        <div className="space-y-0.5">
-          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-800 whitespace-nowrap">
-            {testTypes[row.test_type] || row.test_type}
-          </span>
-          {row.test_type !== 'final-test' && row.order_index ? (
-            <div className="text-[11px] text-slate-500 dark:text-slate-400">Chương {row.order_index}</div>
-          ) : null}
-        </div>
+        <SubmissionTypeBadge
+          label={testTypes[row.test_type] || row.test_type}
+          sublabel={row.test_type !== 'final-test' && row.order_index ? `Chương ${row.order_index}` : null}
+        />
       ),
     },
     {
-      key: 'score',
+      key: 'ai_score',
       dataIndex: 'score',
-      title: 'Điểm',
+      title: SUBMISSION_COLUMN_TITLES.aiScore,
       sortable: true,
-      width: 100,
+      width: SUBMISSION_COLUMN_WIDTHS.aiScore,
       align: 'center',
       render: (row) => (
-        <span className="font-bold font-mono text-xs text-slate-900 dark:text-slate-100">
-          {row.score == null ? '—' : `${row.score}/100`}
-        </span>
+        <SubmissionAiScoreCell
+          blindRequired={row.blind_required}
+          scoreLabel={getSessionAiScoreLabel(row)}
+        />
       ),
     },
     {
-      key: 'result',
-      dataIndex: 'is_passed',
-      title: 'Kết quả',
-      sortable: true,
-      width: 110,
+      key: 'teacher_assessment',
+      title: SUBMISSION_COLUMN_TITLES.teacherAssessment,
+      width: SUBMISSION_COLUMN_WIDTHS.teacherAssessment,
       align: 'center',
-      render: (row) =>
-        row.is_passed == null ? (
-          <span className="text-slate-400 text-xs">—</span>
-        ) : (
-          <span
-            className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
-              row.is_passed
-                ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800'
-                : 'bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-400 border border-rose-200 dark:border-rose-800'
-            }`}
-          >
-            {row.is_passed ? 'Đạt' : 'Chưa đạt'}
-          </span>
-        ),
+      render: (row) => (
+        <SubmissionTeacherAssessmentCell
+          blindRequired={row.blind_required}
+          assessment={getSessionTeacherAssessment(row)}
+        />
+      ),
     },
     {
       key: 'status',
       dataIndex: 'status',
-      title: 'Trạng thái',
+      title: SUBMISSION_COLUMN_TITLES.status,
       sortable: true,
-      width: 130,
+      width: SUBMISSION_COLUMN_WIDTHS.status,
       align: 'center',
       render: (row) => {
-        if (row.grading_claims?.some(c => Date.parse(c.lease_until) > Date.now())) return <GradingClaimBadge claims={row.grading_claims} />
-        const label = statuses[row.status] || row.status
-        const isDone = row.status === 'SUBMITTED'
-        const isExpired = row.status === 'EXPIRED'
+        if (row.grading_claims?.some((c) => Date.parse(c.lease_until) > Date.now())) {
+          return <GradingClaimBadge claims={row.grading_claims} />
+        }
+
+        const resultTag =
+          row.is_passed == null
+            ? null
+            : { label: row.is_passed ? 'Đạt' : 'Chưa đạt', passed: row.is_passed }
+
+        if (row.reviewed_at || typeof row.teacher_score === 'number') {
+          return (
+            <SubmissionStatusBadge
+              label="Đã kiểm tra"
+              tone="emerald"
+              icon="check"
+              resultTag={resultTag}
+            />
+          )
+        }
+
+        if (row.status === 'SUBMITTED') {
+          return (
+            <SubmissionStatusBadge
+              label="Đã nộp"
+              tone="emerald"
+              icon="check"
+              resultTag={resultTag}
+            />
+          )
+        }
+        if (row.status === 'AWAITING_GRADING') {
+          return (
+            <SubmissionStatusBadge
+              label="Chờ chấm"
+              tone="amber"
+              icon="clock"
+              resultTag={resultTag}
+            />
+          )
+        }
+        if (row.status === 'FINALIZING') {
+          return (
+            <SubmissionStatusBadge
+              label="Đang xử lý"
+              tone="blue"
+              icon="clock"
+              resultTag={resultTag}
+            />
+          )
+        }
+        if (row.status === 'EXPIRED') {
+          return (
+            <SubmissionStatusBadge
+              label="Hết hạn"
+              tone="rose"
+              icon="alert"
+              resultTag={resultTag}
+            />
+          )
+        }
+        if (row.status === 'IN_PROGRESS') {
+          return (
+            <SubmissionStatusBadge
+              label="Đang làm"
+              tone="indigo"
+              icon="sparkles"
+              resultTag={resultTag}
+            />
+          )
+        }
         return (
-          <span
-            className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-medium ${
-              isDone
-                ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800'
-                : isExpired
-                ? 'bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-400 border border-rose-200 dark:border-rose-800'
-                : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700'
-            }`}
-          >
-            {label}
-          </span>
+          <SubmissionStatusBadge
+            label={statuses[row.status] || row.status}
+            tone="slate"
+            resultTag={resultTag}
+          />
         )
       },
     },
     {
-      key: 'started_at',
-      dataIndex: 'started_at',
-      title: 'Bắt đầu',
-      sortable: true,
-      width: 140,
-      align: 'center',
-      render: (row) => row.started_at ? (
-        <div className="font-mono text-xs leading-tight text-slate-600 dark:text-slate-400 whitespace-nowrap">
-          <div className="font-medium">{dayjs(row.started_at).format('DD/MM/YYYY')}</div>
-          <div className="text-[10px] text-slate-400 dark:text-slate-500">{dayjs(row.started_at).format('HH:mm:ss')}</div>
-        </div>
-      ) : (
-        <span className="text-slate-400 text-xs">—</span>
-      ),
-    },
-    {
       key: 'submitted_at',
       dataIndex: 'submitted_at',
-      title: 'Nộp bài',
+      title: SUBMISSION_COLUMN_TITLES.submittedAt,
       sortable: true,
-      width: 140,
+      width: SUBMISSION_COLUMN_WIDTHS.submittedAt,
       align: 'center',
-      render: (row) => row.submitted_at ? (
-        <div className="font-mono text-xs leading-tight text-slate-600 dark:text-slate-400 whitespace-nowrap">
-          <div className="font-medium">{dayjs(row.submitted_at).format('DD/MM/YYYY')}</div>
-          <div className="text-[10px] text-slate-400 dark:text-slate-500">{dayjs(row.submitted_at).format('HH:mm:ss')}</div>
-        </div>
-      ) : (
-        <span className="text-slate-400 text-xs">—</span>
-      ),
+      render: (row) => <SubmissionDateCell date={row.submitted_at || row.started_at} />,
+    },
+    {
+      key: 'reviewed_at',
+      dataIndex: 'reviewed_at',
+      title: SUBMISSION_COLUMN_TITLES.reviewedAt,
+      sortable: true,
+      width: SUBMISSION_COLUMN_WIDTHS.reviewedAt,
+      align: 'center',
+      initiallyHidden: true,
+      render: (row) => <SubmissionDateCell date={row.reviewed_at} />,
     },
     {
       key: 'actions',
-      title: 'Thao tác',
-      width: 120,
+      title: SUBMISSION_COLUMN_TITLES.actions,
+      width: SUBMISSION_COLUMN_WIDTHS.actions,
       align: 'center',
+      fixed: 'right',
       render: (row) => {
         if (!canViewSessionDetail) {
           return <span className="text-xs text-slate-400">—</span>
         }
         const isReadOnly = Boolean(row.read_only) || !canGradeSession
         return (
-          <Button
-            size="small"
-            type="primary"
-            ghost
-            onClick={() => navigate(`/submissions/courses/${row.course_id}/sessions/${row._id}${isReadOnly ? '?viewOnly=1' : ''}`)}
-            className="rounded-lg text-xs font-semibold"
-          >
-            Xem bài làm
-          </Button>
+          <SubmissionActionButton
+            label={isReadOnly ? 'Xem bài' : 'Xem & chấm'}
+            onClick={() =>
+              navigate(`/submissions/courses/${row.course_id}/sessions/${row._id}${isReadOnly ? '?viewOnly=1' : ''}`)
+            }
+          />
         )
       },
     },
   ]
 
+  const submittedCount = filtered.filter((r) => r.status === 'SUBMITTED').length
+  const expiredCount = filtered.filter((r) => r.status === 'EXPIRED').length
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 animate-in fade-in duration-200">
+      <SubmissionPageHeader
+        title={title}
+        subtitle={subtitle}
+        isRefreshing={isLoadingCourses || isFetching}
+        onRefresh={() => {
+          void refetch()
+        }}
+      />
+
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         <StatCard
           title="Tổng Phiên Kiểm Tra"
@@ -337,22 +418,22 @@ export function CourseTestSessionsTab({
         />
         <StatCard
           title="Bài Đã Nộp"
-          value={filtered.filter((r) => r.status === 'SUBMITTED').length.toLocaleString('vi-VN')}
+          value={submittedCount.toLocaleString('vi-VN')}
           subtitle="Học viên hoàn thành bài kiểm tra"
           icon={CheckCircle2}
           color="emerald"
-          trend={filtered.length > 0 ? `${Math.round((filtered.filter((r) => r.status === 'SUBMITTED').length / filtered.length) * 100)}%` : undefined}
+          trend={filtered.length > 0 ? `${Math.round((submittedCount / filtered.length) * 100)}%` : undefined}
           trendType="up"
           loading={isLoadingCourses || isLoading}
         />
         <StatCard
           title="Phiên Hết Hạn"
-          value={filtered.filter((r) => r.status === 'EXPIRED').length.toLocaleString('vi-VN')}
+          value={expiredCount.toLocaleString('vi-VN')}
           subtitle="Phiên làm bài bị quá thời gian quy định"
           icon={AlertTriangle}
           color="rose"
-          trend={filtered.filter((r) => r.status === 'EXPIRED').length > 0 ? `${filtered.filter((r) => r.status === 'EXPIRED').length}` : undefined}
-          trendType={filtered.filter((r) => r.status === 'EXPIRED').length > 0 ? 'down' : 'neutral'}
+          trend={expiredCount > 0 ? `${expiredCount}` : undefined}
+          trendType={expiredCount > 0 ? 'down' : 'neutral'}
           loading={isLoadingCourses || isLoading}
         />
       </div>
@@ -371,9 +452,9 @@ export function CourseTestSessionsTab({
           setPage(1)
         }}
         searchPlaceholder="Tìm email, mã học viên, khóa học..."
-        extraActions={
-          <div className="flex items-center gap-2">
-            <div className="w-64 sm:w-72">
+        filterSlot={
+          <div className="flex flex-wrap items-center gap-2.5">
+            <div className="w-56">
               <CustomSelect
                 value={selectedCourseId}
                 onChange={(val) => {
@@ -386,20 +467,7 @@ export function CourseTestSessionsTab({
                 ]}
               />
             </div>
-            <button
-              type="button"
-              onClick={() => { void refetch() }}
-              disabled={isLoadingCourses || isLoading}
-              className="flex items-center gap-2 h-9 px-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer shadow-2xs shrink-0 disabled:opacity-60"
-            >
-              <RotateCcw className={`w-3.5 h-3.5 ${isLoadingCourses || isLoading ? 'animate-spin text-indigo-500' : ''}`} />
-              <span>Làm mới</span>
-            </button>
-          </div>
-        }
-        filterSlot={
-          <div className="flex flex-wrap items-center gap-2.5">
-            <div className="w-52">
+            <div className="w-44">
               <CustomSelect
                 value={type}
                 onChange={(value) => {
@@ -412,7 +480,7 @@ export function CourseTestSessionsTab({
                 ]}
               />
             </div>
-            <div className="w-48">
+            <div className="w-44">
               <CustomSelect
                 value={status}
                 onChange={(value) => {
@@ -425,7 +493,7 @@ export function CourseTestSessionsTab({
                 ]}
               />
             </div>
-            <div className="w-64 sm:w-72">
+            <div className="w-60 sm:w-64">
               <RangePicker
                 value={dateRange}
                 onChange={(dates) => {
@@ -435,7 +503,7 @@ export function CourseTestSessionsTab({
                 format="DD/MM/YYYY"
                 placeholder={['Từ ngày', 'Đến ngày']}
                 allowClear
-                className="w-full rounded-xl border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs h-9 shadow-2xs"
+                className="w-full rounded-xl border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs h-10 shadow-2xs"
               />
             </div>
           </div>

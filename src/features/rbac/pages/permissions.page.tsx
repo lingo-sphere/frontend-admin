@@ -127,6 +127,7 @@ export function PermissionsPage() {
       await assignRoleMutate({ userId: targetUserId, role: assignRoleName })
       toast.success(`Đã gán vai trò ${assignRoleName} cho ${selectedUser.full_name} thành công!`)
       setSelectedUser(null)
+      setAssignRoleName('')
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Gán quyền thất bại'
       toast.error(msg)
@@ -138,14 +139,18 @@ export function PermissionsPage() {
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-black text-slate-900 dark:text-slate-100 tracking-tight flex items-center gap-2.5">
-            <KeyRound className="w-6 h-6 text-blue-600 dark:text-blue-400" />
-            <span>Quản Lý Quyền Hạn (Permissions)</span>
-          </h1>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-            Đồng bộ danh mục endpoint API trực tiếp từ Controller Backend, chỉnh sửa thông tin hiển thị và gán vai trò kế thừa quyền
-          </p>
+        <div className="flex items-start gap-3.5">
+          <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-indigo-600 to-blue-600 text-white shadow-md shadow-indigo-600/25 flex items-center justify-center shrink-0">
+            <KeyRound className="w-5 h-5" />
+          </div>
+          <div>
+            <h1 className="text-2xl font-black text-slate-900 dark:text-slate-100 tracking-tight">
+              Quản Lý Quyền Hạn (Permissions)
+            </h1>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+              Đồng bộ danh mục endpoint API trực tiếp từ Controller Backend, chỉnh sửa thông tin hiển thị và gán vai trò kế thừa quyền
+            </p>
+          </div>
         </div>
       </div>
 
@@ -223,11 +228,17 @@ export function PermissionsPage() {
             setSelectedUser(user)
             setAssignRoleName('')
           }}
+          onClearSelection={() => {
+            setSelectedUser(null)
+            setAssignRoleName('')
+          }}
           roles={allRoles}
           assignRoleName={assignRoleName}
           onRoleNameChange={setAssignRoleName}
           onAssignRole={handleAssignRole}
           isAssigning={isAssigning}
+          isUsersLoading={isUsersLoading}
+          isRolesLoading={isRolesLoading}
         />
       )}
 

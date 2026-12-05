@@ -73,6 +73,16 @@ export const courseService = {
     )
   },
 
+  async getModulesBatch(courseIds: string[]): Promise<CourseModule[]> {
+    const cleanIds = Array.from(new Set(courseIds.map((id) => id.trim()).filter(Boolean)))
+    if (cleanIds.length === 0) return []
+    return api.get<CourseModule[]>(
+      API_CONFIG.ENDPOINTS.COURSES.MODULES_BATCH,
+      { courseIds: cleanIds.join(',') },
+      z.array(CourseModuleSchema)
+    )
+  },
+
   async createModule(courseId: string, payload: { title: string; order_index?: number; module_order?: number; description?: string; is_free_preview?: boolean }): Promise<CourseModule> {
     return api.post<CourseModule>(API_CONFIG.ENDPOINTS.COURSES.MODULES(courseId), payload, CourseModuleSchema)
   },

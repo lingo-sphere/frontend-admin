@@ -1,10 +1,11 @@
-// Modal tạo và phát thông báo in-app cho học viên toàn sàn hoặc theo đối tượng chỉ định.
+// Modal tạo và phát thông báo đa kênh cho học viên toàn sàn hoặc theo đối tượng chỉ định.
 
 import { useEffect } from 'react'
 import { X, Send, Megaphone, Tag, ShieldAlert } from 'lucide-react'
 import { CustomSelect, type SelectOption } from '@/components/custom.select'
 import { useCreateNotificationForm } from '@/features/notifications/hooks/use.create.notification.form'
 import { CreateNotificationAudienceCards } from '@/features/notifications/components/create.notification.audience.cards'
+import { CreateNotificationChannelSelector } from '@/features/notifications/components/create.notification.channel.selector'
 import { CreateNotificationLearnerPicker } from '@/features/notifications/components/create.notification.learner.picker'
 
 interface CreateNotificationModalProps {
@@ -15,10 +16,10 @@ interface CreateNotificationModalProps {
 
 const categoryOptions: SelectOption[] = [
   { value: 'SYSTEM', label: 'Hệ Thống / Nâng Cấp Bảo Trì' },
-  { value: 'PROMOTION', label: 'Ưu Đãi & Khuyến Mãi Gói VIP' },
+  { value: 'MARKETING', label: 'Ưu Đãi & Khuyến Mãi Gói VIP' },
   { value: 'COURSE', label: 'Cập Nhật Khóa Học & Bài Giảng' },
   { value: 'EXAM', label: 'Ngân Hàng Đề Thi Thử TOEIC' },
-  { value: 'REMINDER', label: 'Nhắc Nhở Học Tập & Chuỗi Streak' },
+  { value: 'GAMIFICATION', label: 'Nhắc Nhở Học Tập & Chuỗi Streak' },
   { value: 'AI', label: 'Tính Năng Trí Tuệ Nhân Tạo (AI)' },
 ]
 
@@ -36,6 +37,9 @@ export function CreateNotificationModal({
   const {
     targetAudience,
     setTargetAudience,
+    selectedChannels,
+    handleToggleChannel,
+    handleSelectAllChannels,
     selectedLearnerIds,
     isLoadingLearners,
     learnerSearchTerm,
@@ -91,7 +95,7 @@ export function CreateNotificationModal({
                 Tạo & Phát Thông Báo Học Viên
               </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                Gửi thông báo trực tiếp đến hộp thư và chuông thông báo trên nền tảng
+                Chọn đối tượng và kênh phát (Trong ứng dụng, Push Mobile, Email) gửi tới học viên
               </p>
             </div>
           </div>
@@ -123,6 +127,12 @@ export function CreateNotificationModal({
               onToggleSelectLearner={handleToggleSelectLearner}
             />
           )}
+
+          <CreateNotificationChannelSelector
+            selectedChannels={selectedChannels}
+            onToggleChannel={handleToggleChannel}
+            onSelectAll={handleSelectAllChannels}
+          />
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1.5">
@@ -231,7 +241,7 @@ export function CreateNotificationModal({
             </button>
             <button
               type="submit"
-              disabled={isSubmitting}
+              disabled={isSubmitting || selectedChannels.length === 0}
               className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-xs font-bold text-white shadow-md shadow-indigo-600/25 transition-all cursor-pointer"
             >
               <Send className="w-4 h-4" />

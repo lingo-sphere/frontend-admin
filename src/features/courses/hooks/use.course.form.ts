@@ -241,10 +241,10 @@ export function useCourseForm(editCourseId?: string, isVi: boolean = true) {
           is_published:
             typeof course.is_published === 'boolean' ? course.is_published : true,
           author_id: course.author_id as string | undefined,
-          author_name: (course.author_name || 'Đội ngũ Giảng viên LingoSphere') as string,
+          author_name: (course.author_name || '') as string,
           author_email: course.author_email as string | undefined,
           author_avatar: (course.author_avatar || '') as string,
-          author_title: (course.author_title || 'Giảng viên chuyên môn') as string,
+          author_title: (course.author_title || '') as string,
           author_bio: (course.author_bio || '') as string,
           pre_test_exam_id: course.pre_test_exam_id as string | undefined,
           final_test_exam_id: course.final_test_exam_id as string | undefined,
