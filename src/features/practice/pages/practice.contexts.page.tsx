@@ -69,9 +69,9 @@ export function PracticeContextsPage() {
   const domainOptions = useMemo(() => getDomainOptions(isVi), [isVi])
 
   const [searchTerm, setSearchTerm] = useState('')
-  const [selectedLevel, setSelectedLevel] = useState<number | 'ALL'>('ALL')
-  const [selectedDomain, setSelectedDomain] = useState<string | 'ALL'>('ALL')
-  const [selectedStatus, setSelectedStatus] = useState<string | 'ALL'>('ALL')
+  const [selectedLevels, setSelectedLevels] = useState<number[]>([])
+  const [selectedDomains, setSelectedDomains] = useState<string[]>([])
+  const [selectedStatuses, setSelectedStatuses] = useState<string[]>([])
 
   const [modalOpen, setModalOpen] = useState(false)
   const [editingItem, setEditingItem] = useState<PracticeContext | null>(null)
@@ -119,28 +119,28 @@ export function PracticeContextsPage() {
         if (!matchNameEn && !matchNameVi && !matchCode) return false
       }
 
-      if (selectedLevel !== 'ALL' && ctx.level !== selectedLevel) {
+      if (selectedLevels.length > 0 && !selectedLevels.includes(ctx.level)) {
         return false
       }
 
-      if (selectedDomain !== 'ALL') {
-        if (!ctx.domains || !ctx.domains.includes(selectedDomain)) return false
+      if (selectedDomains.length > 0) {
+        if (!ctx.domains || !ctx.domains.some((d) => selectedDomains.includes(d))) return false
       }
 
-      if (selectedStatus !== 'ALL' && ctx.status !== selectedStatus) {
+      if (selectedStatuses.length > 0 && (!ctx.status || !selectedStatuses.includes(ctx.status))) {
         return false
       }
 
       return true
     })
-  }, [contexts, searchTerm, selectedLevel, selectedDomain, selectedStatus])
+  }, [contexts, searchTerm, selectedLevels, selectedDomains, selectedStatuses])
 
   const treeData = useMemo(() => {
     if (
       searchTerm.trim() ||
-      selectedLevel !== 'ALL' ||
-      selectedDomain !== 'ALL' ||
-      selectedStatus !== 'ALL'
+      selectedLevels.length > 0 ||
+      selectedDomains.length > 0 ||
+      selectedStatuses.length > 0
     ) {
       return filteredContexts.map((c) => ({ ...c, key: c._id }))
     }
@@ -155,7 +155,7 @@ export function PracticeContextsPage() {
       }
     }
     return rootItems.map(mapTree)
-  }, [contexts, filteredContexts, searchTerm, selectedLevel, selectedDomain, selectedStatus])
+  }, [contexts, filteredContexts, searchTerm, selectedLevels.length, selectedDomains.length, selectedStatuses.length])
 
   const handleOpenCreateModal = (parentId?: string) => {
     setEditingItem(null)
@@ -642,40 +642,44 @@ export function PracticeContextsPage() {
         searchPlaceholder={t('practice.contexts.searchPlaceholder')}
         onResetFilters={() => {
           setSearchTerm('')
-          setSelectedLevel('ALL')
-          setSelectedDomain('ALL')
-          setSelectedStatus('ALL')
+          setSelectedLevels([])
+          setSelectedDomains([])
+          setSelectedStatuses([])
         }}
         extraFilters={
           <>
-            <CustomSelect
-              value={selectedLevel}
-              onChange={(val) => setSelectedLevel(val)}
+            <CustomSelect<number[]>
+              mode="multiple"
+              allowClear
+              value={selectedLevels}
+              onChange={(vals) => setSelectedLevels(vals.map(Number))}
+              placeholder={t('practice.contexts.allLevels')}
               className="w-44"
               options={[
-                { value: 'ALL', label: t('practice.contexts.allLevels') },
                 { value: 0, label: t('practice.contexts.level0') },
                 { value: 1, label: t('practice.contexts.level1') },
                 { value: 2, label: t('practice.contexts.level2') },
               ]}
             />
 
-            <CustomSelect
-              value={selectedDomain}
-              onChange={(val) => setSelectedDomain(val)}
+            <CustomSelect<string[]>
+              mode="multiple"
+              allowClear
+              value={selectedDomains}
+              onChange={setSelectedDomains}
+              placeholder={t('practice.contexts.allDomains')}
               className="w-52"
-              options={[
-                { value: 'ALL', label: t('practice.contexts.allDomains') },
-                ...domainOptions,
-              ]}
+              options={domainOptions}
             />
 
-            <CustomSelect
-              value={selectedStatus}
-              onChange={(val) => setSelectedStatus(val)}
-              className="w-40"
+            <CustomSelect<string[]>
+              mode="multiple"
+              allowClear
+              value={selectedStatuses}
+              onChange={setSelectedStatuses}
+              placeholder={t('practice.contexts.allStatus')}
+              className="w-44"
               options={[
-                { value: 'ALL', label: t('practice.contexts.allStatus') },
                 { value: 'ACTIVE', label: t('practice.contexts.activeStatus') },
                 { value: 'INACTIVE', label: t('practice.contexts.inactiveStatus') },
               ]}

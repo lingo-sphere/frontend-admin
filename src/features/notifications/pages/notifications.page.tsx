@@ -24,11 +24,6 @@ import {
   useNotificationsAdminQuery,
   useNotificationAdminMutations,
 } from '@/features/notifications/hooks/use.notifications.admin.query'
-import type {
-  FilterCategory,
-  FilterPriority,
-  FilterStatus,
-} from '@/features/notifications/helpers/notification.helper'
 import { usePermission } from '@/features/rbac/hooks/use.permission'
 
 export function NotificationsPage() {
@@ -50,9 +45,9 @@ export function NotificationsPage() {
   } = useNotificationAdminMutations()
 
   const [searchTerm, setSearchTerm] = useState('')
-  const [selectedCategory, setSelectedCategory] = useState<FilterCategory>('ALL')
-  const [selectedPriority, setSelectedPriority] = useState<FilterPriority>('ALL')
-  const [selectedStatus, setSelectedStatus] = useState<FilterStatus>('ALL')
+  const [selectedCategories, setSelectedCategories] = useState<string[]>([])
+  const [selectedPriorities, setSelectedPriorities] = useState<string[]>([])
+  const [selectedStatuses, setSelectedStatuses] = useState<string[]>([])
   const [currentPage, setCurrentPage] = useState(1)
   const [pageSize, setPageSize] = useState(8)
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false)
@@ -119,18 +114,19 @@ export function NotificationsPage() {
         n.recipient_id.toLowerCase().includes(searchTerm.toLowerCase())
 
       const matchCategory =
-        selectedCategory === 'ALL' || n.notification_category === selectedCategory
+        selectedCategories.length === 0 ||
+        selectedCategories.includes(n.notification_category)
       const matchPriority =
-        selectedPriority === 'ALL' || n.priority === selectedPriority
+        selectedPriorities.length === 0 || selectedPriorities.includes(n.priority)
       const matchStatus =
-        selectedStatus === 'ALL' ||
-        (selectedStatus === 'UNREAD' && !n.is_read) ||
-        (selectedStatus === 'READ' && n.is_read) ||
-        (selectedStatus === 'PINNED' && n.is_pinned)
+        selectedStatuses.length === 0 ||
+        (selectedStatuses.includes('UNREAD') && !n.is_read) ||
+        (selectedStatuses.includes('READ') && n.is_read) ||
+        (selectedStatuses.includes('PINNED') && n.is_pinned)
 
       return matchSearch && matchCategory && matchPriority && matchStatus
     })
-  }, [notifications, searchTerm, selectedCategory, selectedPriority, selectedStatus])
+  }, [notifications, searchTerm, selectedCategories, selectedPriorities, selectedStatuses])
 
   const totalPages = Math.ceil(filteredNotifications.length / pageSize)
   const paginatedNotifications = useMemo(() => {
@@ -271,14 +267,14 @@ export function NotificationsPage() {
 
       <NotificationFilterBar
         searchTerm={searchTerm}
-        selectedCategory={selectedCategory}
-        selectedPriority={selectedPriority}
-        selectedStatus={selectedStatus}
+        selectedCategories={selectedCategories}
+        selectedPriorities={selectedPriorities}
+        selectedStatuses={selectedStatuses}
         isVietnamese={isVietnamese}
         onSearchChange={setSearchTerm}
-        onCategoryChange={setSelectedCategory}
-        onPriorityChange={setSelectedPriority}
-        onStatusChange={setSelectedStatus}
+        onCategoriesChange={setSelectedCategories}
+        onPrioritiesChange={setSelectedPriorities}
+        onStatusesChange={setSelectedStatuses}
       />
 
       <div className="space-y-3">

@@ -30,7 +30,6 @@ import type {
 import { usePermission } from '@/features/rbac/hooks/use.permission'
 
 const SKILL_OPTIONS = [
-  { value: 'ALL', label: 'Tất cả Kỹ năng' },
   { value: 'LISTENING', label: 'Listening (Nghe)' },
   { value: 'READING', label: 'Reading (Đọc)' },
   { value: 'SPEAKING', label: 'Speaking (Nói)' },
@@ -38,7 +37,6 @@ const SKILL_OPTIONS = [
 ]
 
 const PART_OPTIONS = [
-  { value: 'ALL', label: 'Tất cả Part' },
   { value: 'PART_1', label: 'Part 1: Tranh ảnh' },
   { value: 'PART_2', label: 'Part 2: Hỏi & Đáp' },
   { value: 'PART_3', label: 'Part 3: Hội thoại' },
@@ -90,12 +88,20 @@ export function ToeicTipsTab() {
     setQuery((prev) => ({ ...prev, search: val, page: 1 }))
   }
 
-  const handleSkillChange = (val: string) => {
-    setQuery((prev) => ({ ...prev, skill: val, page: 1 }))
+  const handleSkillChange = (vals: string[]) => {
+    setQuery((prev) => ({
+      ...prev,
+      skill: vals.length > 0 ? vals.join(',') : 'ALL',
+      page: 1,
+    }))
   }
 
-  const handlePartChange = (val: string) => {
-    setQuery((prev) => ({ ...prev, part: val, page: 1 }))
+  const handlePartChange = (vals: string[]) => {
+    setQuery((prev) => ({
+      ...prev,
+      part: vals.length > 0 ? vals.join(',') : 'ALL',
+      page: 1,
+    }))
   }
 
   const handleResetFilters = () => {
@@ -356,20 +362,32 @@ export function ToeicTipsTab() {
         searchPlaceholder="Tìm theo tiêu đề, tóm tắt..."
         extraFilters={
           <>
-            <CustomSelect
-              value={query.skill}
+            <CustomSelect<string[]>
+              mode="multiple"
+              allowClear
+              value={
+                query.skill && query.skill !== 'ALL'
+                  ? query.skill.split(',').filter(Boolean)
+                  : []
+              }
               onChange={handleSkillChange}
               options={SKILL_OPTIONS}
-              style={{ width: 170 }}
-              placeholder="Chọn kỹ năng"
+              style={{ width: 180 }}
+              placeholder="Kỹ năng"
             />
 
-            <CustomSelect
-              value={query.part}
+            <CustomSelect<string[]>
+              mode="multiple"
+              allowClear
+              value={
+                query.part && query.part !== 'ALL'
+                  ? query.part.split(',').filter(Boolean)
+                  : []
+              }
               onChange={handlePartChange}
               options={PART_OPTIONS}
-              style={{ width: 180 }}
-              placeholder="Chọn Part"
+              style={{ width: 190 }}
+              placeholder="Phần thi (Part)"
             />
           </>
         }

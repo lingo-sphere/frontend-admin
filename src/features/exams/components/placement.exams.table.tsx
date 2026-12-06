@@ -41,14 +41,13 @@ export function PlacementExamsTable({
   active4SkillsExamId,
 }: PlacementExamsTableProps) {
   const [searchQuery, setSearchQuery] = useState('')
-  const [selectedSkill, setSelectedSkill] = useState<string>('ALL')
-  const [selectedStatus, setSelectedStatus] = useState<string>('ALL')
+  const [selectedSkills, setSelectedSkills] = useState<string[]>([])
+  const [selectedStatuses, setSelectedStatuses] = useState<string[]>([])
   const [currentPage, setCurrentPage] = useState(1)
   const [pageSize, setPageSize] = useState(10)
 
   const skillOptions: SelectOption[] = useMemo(
     () => [
-      { value: 'ALL', label: isVi ? 'Tất cả kỹ năng' : 'All Skills' },
       { value: '2SKILLS', label: isVi ? '2 Kỹ Năng (Listening & Reading)' : '2 Skills (LR)' },
       { value: '4SKILLS', label: isVi ? '4 Kỹ Năng (Full Skills)' : '4 Skills (Full Skills)' },
     ],
@@ -57,7 +56,6 @@ export function PlacementExamsTable({
 
   const statusOptions: SelectOption[] = useMemo(
     () => [
-      { value: 'ALL', label: isVi ? 'Tất cả trạng thái' : 'All Statuses' },
       { value: 'PUBLISHED', label: isVi ? 'Đang công khai (Public)' : 'Published' },
       { value: 'DRAFT', label: isVi ? 'Bản nháp / Chưa public' : 'Draft / Private' },
     ],
@@ -79,18 +77,18 @@ export function PlacementExamsTable({
         (Boolean(exam.title) && exam.title.includes('4 Kỹ Năng'))
 
       const matchesSkill =
-        selectedSkill === 'ALL' ||
-        (selectedSkill === '4SKILLS' && isFour) ||
-        (selectedSkill === '2SKILLS' && !isFour)
+        selectedSkills.length === 0 ||
+        (selectedSkills.includes('4SKILLS') && isFour) ||
+        (selectedSkills.includes('2SKILLS') && !isFour)
 
       const matchesStatus =
-        selectedStatus === 'ALL' ||
-        (selectedStatus === 'PUBLISHED' && exam.is_published) ||
-        (selectedStatus === 'DRAFT' && !exam.is_published)
+        selectedStatuses.length === 0 ||
+        (selectedStatuses.includes('PUBLISHED') && exam.is_published) ||
+        (selectedStatuses.includes('DRAFT') && !exam.is_published)
 
       return matchesSearch && matchesSkill && matchesStatus
     })
-  }, [exams, searchQuery, selectedSkill, selectedStatus])
+  }, [exams, searchQuery, selectedSkills, selectedStatuses])
 
   const paginatedExams = useMemo(() => {
     const start = (currentPage - 1) * pageSize
@@ -99,8 +97,8 @@ export function PlacementExamsTable({
 
   const handleResetFilters = () => {
     setSearchQuery('')
-    setSelectedSkill('ALL')
-    setSelectedStatus('ALL')
+    setSelectedSkills([])
+    setSelectedStatuses([])
     setCurrentPage(1)
   }
 
@@ -325,23 +323,29 @@ export function PlacementExamsTable({
           </div>
 
           <div className="w-48">
-            <CustomSelect
-              value={selectedSkill}
-              onChange={(val) => {
-                setSelectedSkill(val)
+            <CustomSelect<string[]>
+              mode="multiple"
+              allowClear
+              value={selectedSkills}
+              onChange={(vals) => {
+                setSelectedSkills(vals)
                 setCurrentPage(1)
               }}
+              placeholder={isVi ? 'Kỹ năng' : 'Skills'}
               options={skillOptions}
             />
           </div>
 
           <div className="w-44">
-            <CustomSelect
-              value={selectedStatus}
-              onChange={(val) => {
-                setSelectedStatus(val)
+            <CustomSelect<string[]>
+              mode="multiple"
+              allowClear
+              value={selectedStatuses}
+              onChange={(vals) => {
+                setSelectedStatuses(vals)
                 setCurrentPage(1)
               }}
+              placeholder={isVi ? 'Trạng thái' : 'Status'}
               options={statusOptions}
             />
           </div>

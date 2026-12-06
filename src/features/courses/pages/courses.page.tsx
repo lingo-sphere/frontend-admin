@@ -23,7 +23,6 @@ import { CourseStatsOverview } from '@/features/courses/components/course.stats.
 import { CourseFilterBar } from '@/features/courses/components/course.filter.bar'
 import { CourseGridCard } from '@/features/courses/components/course.grid.card'
 import { getCourseColumns } from '@/features/courses/components/course.table.columns'
-import type { FilterCategory, FilterStatus } from '@/features/courses/helpers/course.helper'
 
 export function CoursesPage() {
   const { i18n } = useTranslation()
@@ -41,8 +40,8 @@ export function CoursesPage() {
   const { mutateAsync: deleteCourseMutate } = useDeleteCourseMutation()
 
   const [searchQuery, setSearchQuery] = useState<string>('')
-  const [filterCategory, setFilterCategory] = useState<FilterCategory>('ALL')
-  const [filterStatus, setFilterStatus] = useState<FilterStatus>('ALL')
+  const [filterCategories, setFilterCategories] = useState<string[]>([])
+  const [filterStatuses, setFilterStatuses] = useState<string[]>([])
   const [viewMode, setViewMode] = useState<'table' | 'grid'>(() => {
     const saved = storage.get<'table' | 'grid'>(STORAGE_KEYS.COURSES_VIEW_MODE)
     return saved === 'grid' || saved === 'table' ? saved : 'table'
@@ -81,11 +80,12 @@ export function CoursesPage() {
       const matchSearch =
         c.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
         c.description.toLowerCase().includes(searchQuery.toLowerCase())
-      const matchCategory = filterCategory === 'ALL' || c.category === filterCategory
+      const matchCategory =
+        filterCategories.length === 0 || filterCategories.includes(c.category)
       const matchStatus =
-        filterStatus === 'ALL' ||
-        (filterStatus === 'PUBLISHED' && c.is_published) ||
-        (filterStatus === 'DRAFT' && !c.is_published)
+        filterStatuses.length === 0 ||
+        (filterStatuses.includes('PUBLISHED') && c.is_published) ||
+        (filterStatuses.includes('DRAFT') && !c.is_published)
 
       return matchSearch && matchCategory && matchStatus
     })
@@ -131,7 +131,7 @@ export function CoursesPage() {
       }
       return 0
     })
-  }, [courses, searchQuery, filterCategory, filterStatus, sortKey, sortOrder])
+  }, [courses, searchQuery, filterCategories, filterStatuses, sortKey, sortOrder])
 
   const paginatedCourses = useMemo(() => {
     const start = (currentPage - 1) * itemsPerPage
@@ -140,8 +140,8 @@ export function CoursesPage() {
 
   const handleResetFilters = async () => {
     setSearchQuery('')
-    setFilterCategory('ALL')
-    setFilterStatus('ALL')
+    setFilterCategories([])
+    setFilterStatuses([])
     setSortKey(null)
     setSortOrder(null)
     setCurrentPage(1)
@@ -248,10 +248,10 @@ export function CoursesPage() {
           <CourseFilterBar
             searchQuery={searchQuery}
             onSearchChange={setSearchQuery}
-            filterCategory={filterCategory}
-            onCategoryChange={setFilterCategory}
-            filterStatus={filterStatus}
-            onStatusChange={setFilterStatus}
+            filterCategories={filterCategories}
+            onCategoriesChange={setFilterCategories}
+            filterStatuses={filterStatuses}
+            onStatusesChange={setFilterStatuses}
           />
         }
         pagination={{

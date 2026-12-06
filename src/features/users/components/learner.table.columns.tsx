@@ -1,6 +1,7 @@
 // Định nghĩa các cột hiển thị bảng danh sách học viên trong trang quản trị
 import { Target, Sparkles, Flame, Crown, Ban, CheckCircle, RotateCcw, Trophy, Bell } from 'lucide-react'
-import { Button, Select, Tooltip } from 'antd'
+import { Button, Tooltip } from 'antd'
+import { CustomSelect } from '@/components/custom.select'
 import type { User } from '@/features/users/types/learner.types'
 import type { LearnerPlanSlug } from '@/features/users/hooks/use.learners.query'
 import type { DataTableColumn } from '@/components/data.table'
@@ -145,28 +146,19 @@ export function getLearnerColumns({
 
         return (
           <div onClick={(e) => e.stopPropagation()} className="flex justify-center">
-            <Select<LearnerPlanSlug>
-              size="small"
+            <CustomSelect<LearnerPlanSlug>
+              size="sm"
               value={currentSlug}
               onChange={(nextSlug) => {
                 if (nextSlug !== currentSlug) {
                   onSelectPlan(u, nextSlug)
                 }
               }}
-              popupMatchSelectWidth={false}
-              className={`min-w-[132px] text-left [&_.ant-select-selector]:!rounded-full [&_.ant-select-selector]:!text-[11px] [&_.ant-select-selector]:!font-bold ${
-                u.is_premium
-                  ? '[&_.ant-select-selector]:!bg-amber-500/10 [&_.ant-select-selector]:!border-amber-500/30 [&_.ant-select-selection-item]:!text-amber-700 dark:[&_.ant-select-selection-item]:!text-amber-300'
-                  : '[&_.ant-select-selector]:!bg-slate-100 dark:[&_.ant-select-selector]:!bg-slate-800 [&_.ant-select-selector]:!border-slate-200 dark:[&_.ant-select-selector]:!border-slate-700 [&_.ant-select-selection-item]:!text-slate-600 dark:[&_.ant-select-selection-item]:!text-slate-300'
-              }`}
+              className="w-[144px]"
               options={LEARNER_PLAN_OPTIONS.map((opt) => ({
                 value: opt.value,
-                label: (
-                  <span className="inline-flex items-center gap-1.5">
-                    {opt.value !== 'free' && <Crown className="w-3 h-3 text-amber-500 shrink-0" />}
-                    <span>{isVi ? opt.labelVi : opt.labelEn}</span>
-                  </span>
-                ),
+                label: isVi ? opt.labelVi : opt.labelEn,
+                icon: opt.value !== 'free' ? <Crown className="w-3.5 h-3.5 text-amber-500 shrink-0" /> : undefined,
               }))}
             />
           </div>

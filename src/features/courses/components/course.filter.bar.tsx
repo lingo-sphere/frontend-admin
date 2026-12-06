@@ -1,39 +1,36 @@
-// Component giao diện thanh bộ lọc khóa học trong Quản trị Admin.
+// Component giao diện thanh bộ lọc khóa học đa chọn trong Quản trị Admin.
 
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Search, X } from 'lucide-react'
-import type { FilterCategory, FilterStatus } from '@/features/courses/helpers/course.helper'
 import { CustomSelect } from '@/components/custom.select'
 
 interface CourseFilterBarProps {
   searchQuery: string
   onSearchChange: (val: string) => void
-  filterCategory: FilterCategory
-  onCategoryChange: (val: FilterCategory) => void
-  filterStatus: FilterStatus
-  onStatusChange: (val: FilterStatus) => void
+  filterCategories: string[]
+  onCategoriesChange: (vals: string[]) => void
+  filterStatuses: string[]
+  onStatusesChange: (vals: string[]) => void
 }
 
 export function CourseFilterBar({
   searchQuery,
   onSearchChange,
-  filterCategory,
-  onCategoryChange,
-  filterStatus,
-  onStatusChange,
+  filterCategories,
+  onCategoriesChange,
+  filterStatuses,
+  onStatusesChange,
 }: CourseFilterBarProps) {
   const { i18n } = useTranslation()
   const isVi = i18n.language === 'vi'
 
   const categoryOptions = useMemo(() => [
-    { value: 'ALL', label: isVi ? 'Tất cả danh mục' : 'All Categories' },
     { value: 'TOEIC_2_SKILLS', label: isVi ? 'TOEIC 2 Kỹ Năng' : 'TOEIC 2 Skills' },
     { value: 'TOEIC_4_SKILLS', label: isVi ? 'TOEIC 4 Kỹ Năng' : 'TOEIC 4 Skills' },
   ], [isVi])
 
   const statusOptions = useMemo(() => [
-    { value: 'ALL', label: isVi ? 'Tất cả trạng thái' : 'All Status' },
     { value: 'PUBLISHED', label: isVi ? 'Đã xuất bản' : 'Published' },
     { value: 'DRAFT', label: isVi ? 'Bản nháp' : 'Draft' },
   ], [isVi])
@@ -59,18 +56,24 @@ export function CourseFilterBar({
         )}
       </div>
 
-      <CustomSelect
-        value={filterCategory}
-        onChange={(val) => onCategoryChange(val as FilterCategory)}
+      <CustomSelect<string[]>
+        mode="multiple"
+        allowClear
+        value={filterCategories}
+        onChange={onCategoriesChange}
+        placeholder={isVi ? 'Danh mục' : 'Categories'}
         options={categoryOptions}
         className="w-48"
       />
 
-      <CustomSelect
-        value={filterStatus}
-        onChange={(val) => onStatusChange(val as FilterStatus)}
+      <CustomSelect<string[]>
+        mode="multiple"
+        allowClear
+        value={filterStatuses}
+        onChange={onStatusesChange}
+        placeholder={isVi ? 'Trạng thái' : 'Status'}
         options={statusOptions}
-        className="w-40"
+        className="w-44"
       />
     </>
   )

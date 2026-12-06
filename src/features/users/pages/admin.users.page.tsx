@@ -6,7 +6,7 @@ import { Plus, RotateCcw } from 'lucide-react'
 import { useReloadAnimation } from '@/hooks/use.reload.animation'
 import { DataTable } from '@/components/data.table'
 import { toast } from '@/store/toast.store'
-import type { AdminUser, FilterRole, FilterStatus } from '@/features/users/helpers/admin.user.helper'
+import type { AdminUser } from '@/features/users/helpers/admin.user.helper'
 import { AdminUserStatsOverview } from '@/features/users/components/admin.user.stats.overview'
 import { AdminUserFilterBar } from '@/features/users/components/admin.user.filter.bar'
 import { getAdminUserColumns } from '@/features/users/components/admin.user.table.columns'
@@ -36,8 +36,8 @@ export function AdminUsersPage() {
   }, [allRoles, admins])
 
   const [searchTerm, setSearchTerm] = useState<string>('')
-  const [selectedRole, setSelectedRole] = useState<FilterRole>('ALL')
-  const [selectedStatus, setSelectedStatus] = useState<FilterStatus>('ALL')
+  const [selectedRoles, setSelectedRoles] = useState<string[]>([])
+  const [selectedStatuses, setSelectedStatuses] = useState<string[]>([])
   const [currentPage, setCurrentPage] = useState<number>(1)
   const [pageSize, setPageSize] = useState<number>(10)
   const [sortKey, setSortKey] = useState<string | null>(null)
@@ -48,11 +48,11 @@ export function AdminUsersPage() {
       const matchSearch =
         a.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
         a.email.toLowerCase().includes(searchTerm.toLowerCase())
-      const matchRole = selectedRole === 'ALL' || a.role === selectedRole
+      const matchRole = selectedRoles.length === 0 || selectedRoles.includes(a.role)
       const matchStatus =
-        selectedStatus === 'ALL' ||
-        (selectedStatus === 'ACTIVE' && a.is_active) ||
-        (selectedStatus === 'INACTIVE' && !a.is_active)
+        selectedStatuses.length === 0 ||
+        (selectedStatuses.includes('ACTIVE') && a.is_active) ||
+        (selectedStatuses.includes('INACTIVE') && !a.is_active)
 
       return matchSearch && matchRole && matchStatus
     })
@@ -83,7 +83,7 @@ export function AdminUsersPage() {
       }
       return 0
     })
-  }, [admins, searchTerm, selectedRole, selectedStatus, sortKey, sortOrder])
+  }, [admins, searchTerm, selectedRoles, selectedStatuses, sortKey, sortOrder])
 
   const paginatedAdmins = useMemo(() => {
     const start = (currentPage - 1) * pageSize
@@ -116,8 +116,8 @@ export function AdminUsersPage() {
 
   const handleResetFilters = async () => {
     setSearchTerm('')
-    setSelectedRole('ALL')
-    setSelectedStatus('ALL')
+    setSelectedRoles([])
+    setSelectedStatuses([])
     setSortKey(null)
     setSortOrder(null)
     setCurrentPage(1)
@@ -179,10 +179,10 @@ export function AdminUsersPage() {
           <AdminUserFilterBar
             searchTerm={searchTerm}
             onSearchChange={setSearchTerm}
-            selectedRole={selectedRole}
-            onRoleChange={setSelectedRole}
-            selectedStatus={selectedStatus}
-            onStatusChange={setSelectedStatus}
+            selectedRoles={selectedRoles}
+            onRolesChange={setSelectedRoles}
+            selectedStatuses={selectedStatuses}
+            onStatusesChange={setSelectedStatuses}
             availableRoles={availableRoleNames}
           />
         }

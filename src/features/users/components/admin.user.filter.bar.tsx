@@ -1,28 +1,27 @@
-// Thanh bộ lọc tài khoản quản trị theo từ khóa, vai trò động từ RBAC và trạng thái.
+// Thanh bộ lọc tài khoản quản trị đa chọn theo từ khóa, vai trò động từ RBAC và trạng thái.
 
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Search, X } from 'lucide-react'
-import type { FilterRole, FilterStatus } from '@/features/users/helpers/admin.user.helper'
 import { CustomSelect } from '@/components/custom.select'
 
 interface AdminUserFilterBarProps {
   searchTerm: string
   onSearchChange: (val: string) => void
-  selectedRole: FilterRole
-  onRoleChange: (val: FilterRole) => void
-  selectedStatus: FilterStatus
-  onStatusChange: (val: FilterStatus) => void
+  selectedRoles: string[]
+  onRolesChange: (vals: string[]) => void
+  selectedStatuses: string[]
+  onStatusesChange: (vals: string[]) => void
   availableRoles?: string[]
 }
 
 export function AdminUserFilterBar({
   searchTerm,
   onSearchChange,
-  selectedRole,
-  onRoleChange,
-  selectedStatus,
-  onStatusChange,
+  selectedRoles,
+  onRolesChange,
+  selectedStatuses,
+  onStatusesChange,
   availableRoles = ['ADMIN', 'INSTRUCTOR'],
 }: AdminUserFilterBarProps) {
   const { i18n } = useTranslation()
@@ -30,27 +29,23 @@ export function AdminUserFilterBar({
 
   const roleOptions = useMemo(() => {
     const uniqueRoles = Array.from(new Set(['ADMIN', 'INSTRUCTOR', ...availableRoles]))
-    return [
-      { value: 'ALL', label: isVi ? 'Tất cả vai trò' : 'All Roles' },
-      ...uniqueRoles.map((roleName) => ({
-        value: roleName,
-        label:
-          roleName === 'ADMIN'
+    return uniqueRoles.map((roleName) => ({
+      value: roleName,
+      label:
+        roleName === 'ADMIN'
+          ? isVi
+            ? 'Quản trị viên (ADMIN)'
+            : 'Administrator (ADMIN)'
+          : roleName === 'INSTRUCTOR'
             ? isVi
-              ? 'Quản trị viên (ADMIN)'
-              : 'Administrator (ADMIN)'
-            : roleName === 'INSTRUCTOR'
-              ? isVi
-                ? 'Giảng viên (INSTRUCTOR)'
-                : 'Instructor (INSTRUCTOR)'
-              : roleName,
-      })),
-    ]
+              ? 'Giảng viên (INSTRUCTOR)'
+              : 'Instructor (INSTRUCTOR)'
+            : roleName,
+    }))
   }, [isVi, availableRoles])
 
   const statusOptions = useMemo(
     () => [
-      { value: 'ALL', label: isVi ? 'Tất cả trạng thái' : 'All Status' },
       { value: 'ACTIVE', label: isVi ? 'Đang hoạt động' : 'Active' },
       { value: 'INACTIVE', label: isVi ? 'Đã bị khóa' : 'Blocked' },
     ],
@@ -78,16 +73,22 @@ export function AdminUserFilterBar({
         )}
       </div>
 
-      <CustomSelect
-        value={selectedRole}
-        onChange={(val) => onRoleChange(val as FilterRole)}
+      <CustomSelect<string[]>
+        mode="multiple"
+        allowClear
+        value={selectedRoles}
+        onChange={onRolesChange}
+        placeholder={isVi ? 'Vai trò' : 'Roles'}
         options={roleOptions}
         className="w-52"
       />
 
-      <CustomSelect
-        value={selectedStatus}
-        onChange={(val) => onStatusChange(val as FilterStatus)}
+      <CustomSelect<string[]>
+        mode="multiple"
+        allowClear
+        value={selectedStatuses}
+        onChange={onStatusesChange}
+        placeholder={isVi ? 'Trạng thái' : 'Status'}
         options={statusOptions}
         className="w-44"
       />

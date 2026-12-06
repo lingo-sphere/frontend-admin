@@ -1,17 +1,19 @@
-import { GradingClaimBadge } from './grading.claim.badge'
-import type { GradingClaim } from '../helpers/grading.claim'
-import { useEffect, useId, useState } from 'react'
+// Bảng chấm điểm độc lập của giáo viên cho các bài nộp khóa học và kỹ năng.
+import { GradingClaimBadge } from '@/features/submissions/components/grading.claim.badge'
+import type { GradingClaim } from '@/features/submissions/helpers/grading.claim'
+import { useEffect, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Button, Image, Spin } from 'antd'
 import { CheckCircle2, FileText, RotateCcw, ShieldCheck } from 'lucide-react'
 import { api } from '@/services/api.client'
+import { CustomSelect } from '@/components/custom.select'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { resolveMediaUrl } from '@/features/media/utils/media.utils'
-import { TeacherRubricEditor } from './teacher.rubric.editor'
-import { SeekableAudioPlayer } from './seekable.audio.player'
-import { emptyTeacherDraft, type TeacherRubric } from '../helpers/teacher.grading'
-import { useTeacherGrade } from '../hooks/use.teacher.grade'
-import { IndependentGradingStatus } from './independent.grading.status'
+import { TeacherRubricEditor } from '@/features/submissions/components/teacher.rubric.editor'
+import { SeekableAudioPlayer } from '@/features/submissions/components/seekable.audio.player'
+import { emptyTeacherDraft, type TeacherRubric } from '@/features/submissions/helpers/teacher.grading'
+import { useTeacherGrade } from '@/features/submissions/hooks/use.teacher.grade'
+import { IndependentGradingStatus } from '@/features/submissions/components/independent.grading.status'
 
 interface Question { index: number; text: string; passage: string; image_url: string; audio_url: string; options: string[]; selected_option: string }
 interface Evidence {
@@ -126,10 +128,10 @@ function IndependentForm({ endpoint, evidence, aiViewed }: { endpoint: string; e
       <p className="whitespace-pre-wrap text-sm">{evidence.own_assessment.feedback}</p><p className="text-xs text-slate-500">{evidence.delivery_status === 'APPLIED' ? 'Điểm đã được đồng bộ cho học viên.' : 'Phiếu đã lưu. Hệ thống đang đồng bộ điểm cho học viên.'}</p><p className="text-xs text-slate-500">{evidence.own_assessment.provenance === 'ADMIN_ASSIGNED_EXISTING_GRADE' ? 'Phiếu được nhập theo yêu cầu quản trị từ kết quả đã chốt trước đó; nguồn chấm và lịch sử được giữ lại. Đây không phải xác nhận giáo viên tự nộp phiếu chấm mù.' : evidence.own_assessment.provenance === 'AI_EXPOSED' ? 'Đã tiếp xúc kết quả AI trước khi nộp.' : 'Ẩn AI trong phiếu; người chấm tự xác nhận chưa xem trước. Chưa xác minh tính độc lập bên ngoài hệ thống.'}</p></section>
       : !evidence.read_only && evidence.grading_status !== 'FINALIZED' && (evidence.skill !== 'OBJECTIVE' || evidence.questions.length > 0) && <form onSubmit={event => { event.preventDefault(); if (!blockers.length) save.mutate() }} className="space-y-4">
         <fieldset disabled={save.isPending || !evidence.can_submit} className="space-y-4">
-          {evidence.questions.map(q => <section key={q.index} className="space-y-3 rounded-xl border p-4"><h3 className="font-medium">Câu {q.index + 1}</h3>{q.passage && <p className="whitespace-pre-wrap text-sm">{q.passage}</p>}<p className="whitespace-pre-wrap text-sm">{q.text}</p>{q.image_url && <EvidenceMedia value={q.image_url} image onError={() => setMediaError(true)} />}{q.audio_url && <EvidenceMedia value={q.audio_url} onError={() => setMediaError(true)} />}<ol className="space-y-1 text-sm">{q.options.map((o, i) => <li key={i}>{String.fromCharCode(65 + i)}. {o}</li>)}</ol><p className="text-sm font-medium">Học viên chọn: {q.selected_option || 'Chưa trả lời'}</p><label className="block text-sm">Giáo viên đánh giá<select required value={questionGrades[q.index] || ''} onChange={e => setQuestionGrades(v => ({ ...v, [q.index]: e.target.value }))} className="mt-1 min-h-11 w-full rounded-lg border bg-white p-2 dark:bg-slate-900"><option value="">Chọn kết quả</option><option value="yes">Đúng</option><option value="no">Sai / chưa trả lời</option></select></label></section>)}
+          {evidence.questions.map(q => <section key={q.index} className="space-y-3 rounded-xl border p-4"><h3 className="font-medium">Câu {q.index + 1}</h3>{q.passage && <p className="whitespace-pre-wrap text-sm">{q.passage}</p>}<p className="whitespace-pre-wrap text-sm">{q.text}</p>{q.image_url && <EvidenceMedia value={q.image_url} image onError={() => setMediaError(true)} />}{q.audio_url && <EvidenceMedia value={q.audio_url} onError={() => setMediaError(true)} />}<ol className="space-y-1 text-sm">{q.options.map((o, i) => <li key={i}>{String.fromCharCode(65 + i)}. {o}</li>)}</ol><p className="text-sm font-medium">Học viên chọn: {q.selected_option || 'Chưa trả lời'}</p><div className="space-y-1 text-sm"><span className="block font-medium">Giáo viên đánh giá</span><CustomSelect<string> disabled={save.isPending || !evidence.can_submit} value={questionGrades[q.index] || ''} onChange={val => setQuestionGrades(v => ({ ...v, [q.index]: val }))} placeholder="Chọn kết quả" options={[{ value: 'yes', label: 'Đúng' }, { value: 'no', label: 'Sai / chưa trả lời' }]} /></div></section>)}
           {evidence.rubric && <TeacherRubricEditor rubric={evidence.rubric} value={draft} onChange={setDraft} calculated={preview.grade} pending={preview.pending} error={hasRubricInput ? preview.error : null} />}
           <label className="block space-y-1 text-sm font-medium"><span>Nhận xét riêng của giáo viên</span><textarea required maxLength={5000} rows={4} value={feedback} onChange={e => setFeedback(e.target.value)} className="w-full rounded-lg border bg-transparent p-3 font-normal" /></label>
-          <label className="block space-y-1 text-sm font-medium"><span>Trước khi chấm, bạn đã xem điểm hoặc nhận xét AI của bài này ở nơi khác chưa?</span><select required value={priorExposure} onChange={e => setPriorExposure(e.target.value)} className="min-h-11 w-full rounded-lg border bg-white p-2 font-normal dark:bg-slate-900"><option value="">Chọn xác nhận</option><option value="no">Chưa xem</option><option value="yes">Đã xem</option></select></label>
+          <div className="space-y-1 text-sm font-medium"><span className="block">Trước khi chấm, bạn đã xem điểm hoặc nhận xét AI của bài này ở nơi khác chưa?</span><CustomSelect<string> disabled={save.isPending || !evidence.can_submit} value={priorExposure} onChange={setPriorExposure} placeholder="Chọn xác nhận" options={[{ value: 'no', label: 'Chưa xem' }, { value: 'yes', label: 'Đã xem' }]} /></div>
           <label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={confirmed} onChange={e => setConfirmed(e.target.checked)} className="mt-1 size-4 shrink-0" /><span>Tôi đã kiểm tra đề và bài làm gốc, tự đánh giá và tự nhập phiếu chấm này.</span></label>
         </fieldset>
         {save.isError && <p role="alert" className="text-sm text-rose-700">{save.error.message}</p>}

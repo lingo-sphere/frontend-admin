@@ -1,8 +1,9 @@
 // Component giao diện cấu hình tiêu chuẩn đánh giá Nói và Viết cho khóa học TOEIC 4 kỹ năng.
 import { useQuery } from '@tanstack/react-query'
-import { Input, InputNumber, Select, Card, Tag, Tooltip } from 'antd'
-import { Sparkles, Mic, PenTool, Scale, Info, Sliders } from 'lucide-react'
+import { Input, InputNumber, Tag, Tooltip } from 'antd'
+import { Mic, PenTool, Scale, Info, Sliders } from 'lucide-react'
 import { api } from '@/services/api.client'
+import { CustomSelect } from '@/components/custom.select'
 
 const { TextArea } = Input
 
@@ -130,7 +131,7 @@ export function CourseAssessmentConfigFields({
               <Info className="w-3.5 h-3.5 text-slate-400 cursor-pointer" />
             </Tooltip>
           </label>
-          <Select
+          <CustomSelect<string>
             value={value.measurement_profile_id || ''}
             onChange={(selectedId) => {
               const selected = profiles.data?.find((p) => p._id === selectedId)
@@ -141,8 +142,8 @@ export function CourseAssessmentConfigFields({
               })
             }}
             options={measurementProfileOptions}
-            size="middle"
-            className="w-full text-xs"
+            size="md"
+            className="w-full"
           />
           <p className="text-[11px] text-slate-400">Mỗi phiên thi của học viên sẽ giữ nguyên phiên bản hiệu chuẩn đã chọn</p>
         </div>
@@ -162,7 +163,7 @@ export function CourseAssessmentConfigFields({
 
           <div className="space-y-1.5">
             <label className="text-xs font-bold text-slate-700 dark:text-slate-300">Dạng bài Nói (Speaking Task)</label>
-            <Select
+            <CustomSelect<string>
               value={value.speaking?.exercise_type || 'OPINION_RESPONSE'}
               onChange={(exercise_type) =>
                 onChange({
@@ -171,14 +172,14 @@ export function CourseAssessmentConfigFields({
                 })
               }
               options={SPEAKING_TYPES}
-              className="w-full text-xs"
-              size="middle"
+              className="w-full"
+              size="md"
             />
           </div>
 
           <div className="space-y-1.5">
             <label className="text-xs font-bold text-slate-700 dark:text-slate-300">Chuẩn chấm điểm Speaking</label>
-            <Select
+            <CustomSelect<string>
               value={value.speaking?.grading_standard || 'PRACTICAL'}
               onChange={(grading_standard) =>
                 onChange({
@@ -190,14 +191,14 @@ export function CourseAssessmentConfigFields({
                 { value: 'PRACTICAL', label: 'Luyện tập thực tế (Thang điểm 0–100)' },
                 { value: 'TOEIC', label: 'Tham chiếu Rubric TOEIC theo nhiệm vụ bài thi' },
               ]}
-              className="w-full text-xs"
-              size="middle"
+              className="w-full"
+              size="md"
             />
           </div>
 
           <div className="space-y-1.5">
             <label className="text-xs font-bold text-slate-700 dark:text-slate-300">Trình độ mục tiêu</label>
-            <Select
+            <CustomSelect<string>
               value={value.speaking?.cefr_level || 'B1'}
               onChange={(cefr_level) =>
                 onChange({
@@ -206,8 +207,8 @@ export function CourseAssessmentConfigFields({
                 })
               }
               options={CEFR_LEVELS}
-              className="w-full text-xs"
-              size="middle"
+              className="w-full"
+              size="md"
             />
           </div>
         </div>
@@ -225,7 +226,7 @@ export function CourseAssessmentConfigFields({
 
           <div className="space-y-1.5">
             <label className="text-xs font-bold text-slate-700 dark:text-slate-300">Dạng bài Viết (Writing Task)</label>
-            <Select
+            <CustomSelect<string>
               value={value.writing?.exercise_type || 'EXPRESS_OPINION'}
               onChange={(exercise_type) =>
                 onChange({
@@ -238,14 +239,14 @@ export function CourseAssessmentConfigFields({
                 })
               }
               options={WRITING_TYPES}
-              className="w-full text-xs"
-              size="middle"
+              className="w-full"
+              size="md"
             />
           </div>
 
           <div className="space-y-1.5">
             <label className="text-xs font-bold text-slate-700 dark:text-slate-300">Chuẩn chấm điểm Writing</label>
-            <Select
+            <CustomSelect<string>
               value={value.writing?.grading_standard || 'PRACTICAL'}
               onChange={(grading_standard) =>
                 onChange({
@@ -261,14 +262,14 @@ export function CourseAssessmentConfigFields({
                   disabled: isWritingSentence,
                 },
               ]}
-              className="w-full text-xs"
-              size="middle"
+              className="w-full"
+              size="md"
             />
           </div>
 
           <div className="space-y-1.5">
             <label className="text-xs font-bold text-slate-700 dark:text-slate-300">Trình độ mục tiêu</label>
-            <Select
+            <CustomSelect<string>
               value={value.writing?.writing_level || 'B1'}
               onChange={(writing_level) =>
                 onChange({
@@ -277,8 +278,8 @@ export function CourseAssessmentConfigFields({
                 })
               }
               options={CEFR_LEVELS}
-              className="w-full text-xs"
-              size="middle"
+              className="w-full"
+              size="md"
             />
           </div>
 

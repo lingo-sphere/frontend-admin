@@ -67,7 +67,7 @@ export function VocabularyPage() {
   const debouncedSearch = useDebounce(searchWord, 300)
   const [contributionsSearch, setContributionsSearch] = useState<string>('')
   const debouncedContributionsSearch = useDebounce(contributionsSearch, 300)
-  const [filterLevel, setFilterLevel] = useState<string>('ALL')
+  const [filterLevels, setFilterLevels] = useState<string[]>([])
   const [currentPage, setCurrentPage] = useState<number>(1)
   const [pageSize, setPageSize] = useState<number>(10)
 
@@ -79,7 +79,7 @@ export function VocabularyPage() {
   const [isDeckModalOpen, setIsDeckModalOpen] = useState(false)
   const [editingDeck, setEditingDeck] = useState<FlashcardDeck | null>(null)
   const [initialDeckTopicId, setInitialDeckTopicId] = useState<string | undefined>(undefined)
-  const [selectedTopicIdForDecks, setSelectedTopicIdForDecks] = useState<string>('ALL')
+  const [selectedTopicIdsForDecks, setSelectedTopicIdsForDecks] = useState<string[]>([])
 
   const [isCardsManagerOpen, setIsCardsManagerOpen] = useState(false)
   const [selectedDeckForCards, setSelectedDeckForCards] = useState<FlashcardDeck | null>(null)
@@ -90,10 +90,10 @@ export function VocabularyPage() {
     page: currentPage,
     limit: pageSize,
     q: debouncedSearch.trim() || undefined,
-    cefr_level: filterLevel !== 'ALL' ? filterLevel : undefined,
+    cefr_level: filterLevels.length > 0 ? filterLevels.join(',') : undefined,
     sort_by: sortKey || undefined,
     sort_order: sortOrder || undefined,
-  }), [currentPage, pageSize, debouncedSearch, filterLevel, sortKey, sortOrder])
+  }), [currentPage, pageSize, debouncedSearch, filterLevels, sortKey, sortOrder])
 
   const { data: wordsResponse, isLoading: isWordsLoading, refetch: refetchWords } = useVocabularyWordsQuery(queryParams)
 
@@ -187,7 +187,7 @@ export function VocabularyPage() {
   }
 
   const handleViewDecksOfTopic = (topicId: string) => {
-    setSelectedTopicIdForDecks(topicId)
+    setSelectedTopicIdsForDecks(topicId && topicId !== 'ALL' ? [topicId] : [])
     setActiveTab('decks')
   }
 
@@ -219,7 +219,7 @@ export function VocabularyPage() {
 
   const handleResetFilters = async () => {
     setSearchWord('')
-    setFilterLevel('ALL')
+    setFilterLevels([])
     setSortKey('word')
     setSortOrder('asc')
     setCurrentPage(1)
@@ -386,9 +386,9 @@ export function VocabularyPage() {
                 setSearchWord(val)
                 setCurrentPage(1)
               }}
-              filterLevel={filterLevel}
-              onLevelChange={(val) => {
-                setFilterLevel(val)
+              filterLevels={filterLevels}
+              onLevelsChange={(vals) => {
+                setFilterLevels(vals)
                 setCurrentPage(1)
               }}
             />
@@ -420,8 +420,8 @@ export function VocabularyPage() {
         <VocabularyDecksTab
           decks={systemDecks}
           topics={topics}
-          selectedTopicId={selectedTopicIdForDecks}
-          onSelectTopicId={setSelectedTopicIdForDecks}
+          selectedTopicIds={selectedTopicIdsForDecks}
+          onSelectTopicIds={setSelectedTopicIdsForDecks}
           onCreateDeck={canCreateDeck ? handleCreateDeck : undefined}
           onEditDeck={canEditDeck ? handleEditDeck : undefined}
           onDeleteDeck={canDeleteDeck ? handleDeleteDeck : undefined}
@@ -433,8 +433,8 @@ export function VocabularyPage() {
         <VocabularyDecksTab
           decks={userPublicDecks}
           topics={topics}
-          selectedTopicId={selectedTopicIdForDecks}
-          onSelectTopicId={setSelectedTopicIdForDecks}
+          selectedTopicIds={selectedTopicIdsForDecks}
+          onSelectTopicIds={setSelectedTopicIdsForDecks}
           onCreateDeck={canCreateDeck ? handleCreateDeck : undefined}
           onEditDeck={canEditDeck ? handleEditDeck : undefined}
           onDeleteDeck={canDeleteDeck ? handleDeleteDeck : undefined}

@@ -1,11 +1,9 @@
-/**
- * @file context.selector.tsx
- * @description Component chọn Practice Context - dropdown đơn giản, hiển thị hierarchical
- */
+// Component chọn Practice Context phân cấp đồng bộ thiết kế ô select chuẩn toàn hệ thống.
 
-import { useState, useMemo, useRef, useEffect } from "react";
-import { ChevronDown, X, Search, Check } from "lucide-react";
-import { usePracticeContexts } from "@/features/practice/hooks/use.practice.contexts";
+import { useState, useMemo, useRef, useEffect, useCallback } from 'react'
+import { ChevronDown, X, Search, Check } from 'lucide-react'
+import { matchesSelectSearch } from '@/components/custom.select.helpers'
+import { usePracticeContexts } from '@/features/practice/hooks/use.practice.contexts'
 
 interface ContextSelectorProps {
   value?: string | null;
@@ -29,7 +27,6 @@ export function ContextSelector({
   const [expandedL1, setExpandedL1] = useState<string | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
 
-  // Group contexts
   const level0Contexts = useMemo(
     () => contexts.filter((c) => c.level === 0),
     [contexts]
@@ -43,13 +40,11 @@ export function ContextSelector({
     [contexts]
   );
 
-  // Find selected context
   const selectedContext = useMemo(() => {
     if (!value) return null;
     return contexts.find((c) => c._id === value);
   }, [value, contexts]);
 
-  // Build breadcrumb for selected
   const breadcrumb = useMemo(() => {
     if (!selectedContext) return [];
     const parts: string[] = [];
@@ -76,38 +71,37 @@ export function ContextSelector({
     return parts;
   }, [selectedContext, level0Contexts, level1Contexts]);
 
-  // Get children
-  const getLevel1Children = (parentId: string) =>
-    level1Contexts.filter((c) => c.parent_id === parentId);
-  const getLevel2Children = (parentId: string) =>
-    level2Contexts.filter((c) => c.parent_id === parentId);
+  const getLevel1Children = useCallback(
+    (parentId: string) => level1Contexts.filter((c) => c.parent_id === parentId),
+    [level1Contexts]
+  );
+  const getLevel2Children = useCallback(
+    (parentId: string) => level2Contexts.filter((c) => c.parent_id === parentId),
+    [level2Contexts]
+  );
 
-  // Filter
   const filteredLevel0 = useMemo(() => {
-    if (!searchTerm) return level0Contexts;
-    const term = searchTerm.toLowerCase();
+    if (!searchTerm.trim()) return level0Contexts;
     return level0Contexts.filter(
       (l0) =>
-        l0.name.toLowerCase().includes(term) ||
-        l0.name_vi?.toLowerCase().includes(term) ||
+        matchesSelectSearch(l0.name, searchTerm) ||
+        (l0.name_vi ? matchesSelectSearch(l0.name_vi, searchTerm) : false) ||
         getLevel1Children(l0._id).some(
           (l1) =>
-            l1.name.toLowerCase().includes(term) ||
-            l1.name_vi?.toLowerCase().includes(term) ||
+            matchesSelectSearch(l1.name, searchTerm) ||
+            (l1.name_vi ? matchesSelectSearch(l1.name_vi, searchTerm) : false) ||
             getLevel2Children(l1._id).some(
               (l2) =>
-                l2.name.toLowerCase().includes(term) ||
-                l2.name_vi?.toLowerCase().includes(term)
+                matchesSelectSearch(l2.name, searchTerm) ||
+                (l2.name_vi ? matchesSelectSearch(l2.name_vi, searchTerm) : false)
             )
         )
     );
-  }, [searchTerm, level0Contexts, level1Contexts, level2Contexts]);
+  }, [searchTerm, level0Contexts, getLevel1Children, getLevel2Children]);
 
-  // Auto-expand based on selection
   useEffect(() => {
     if (selectedContext && !isOpen) {
       if (selectedContext.level === 2) {
-        // Khi chọn Level 2, expand cả L0, L1, L2
         const l1 = level1Contexts.find(
           (c) => c._id === selectedContext.parent_id
         );
@@ -119,19 +113,17 @@ export function ContextSelector({
           }
         }
       } else if (selectedContext.level === 1) {
-        // Khi chọn Level 1, chỉ expand L0 và L1, KHÔNG expand L2
         const l0 = level0Contexts.find(
           (c) => c._id === selectedContext.parent_id
         );
         if (l0) {
           setExpandedL0(l0._id);
-          setExpandedL1(null); // Không expand L2 khi chỉ chọn L1
+          setExpandedL1(null);
         }
       }
     }
   }, [selectedContext, isOpen, level0Contexts, level1Contexts]);
 
-  // Close on outside click
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
       if (
@@ -173,86 +165,99 @@ export function ContextSelector({
         type="button"
         onClick={() => !disabled && setIsOpen(!isOpen)}
         disabled={disabled}
-        className={`w-full h-8 px-3 flex items-center justify-between rounded-lg border text-xs font-medium transition-all ${
+        className={`flex min-h-[38px] w-full items-center justify-between gap-2 rounded-full border px-4 py-1.5 text-[13px] font-semibold transition-all duration-200 ${
           disabled
-            ? "bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700 opacity-50 cursor-not-allowed"
-            : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 hover:border-indigo-300 dark:hover:border-indigo-600 cursor-pointer"
-        } ${isOpen ? "border-indigo-500 ring-2 ring-indigo-500/20" : ""}`}
+            ? 'cursor-not-allowed border-slate-200 bg-slate-100 opacity-50 dark:border-slate-700 dark:bg-slate-800'
+            : isOpen
+              ? 'cursor-pointer border-blue-500 bg-white ring-2 ring-blue-500/20 dark:border-indigo-400 dark:bg-slate-900 dark:ring-indigo-400/20'
+              : 'cursor-pointer border-slate-200/95 bg-white hover:border-blue-300 dark:border-slate-700/90 dark:bg-slate-900 dark:hover:border-indigo-500/70'
+        }`}
       >
         <span
           className={`truncate ${
             selectedContext
-              ? "text-slate-800 dark:text-slate-200"
-              : "text-slate-400"
+              ? 'text-slate-800 dark:text-slate-100'
+              : 'font-medium text-slate-400 dark:text-slate-500'
           }`}
         >
           {displayText}
         </span>
-        <div className="flex items-center gap-1 shrink-0 ml-2">
+        <div className="ml-2 flex shrink-0 items-center gap-1.5">
           {value && !disabled && (
-            <X
-              className="w-3.5 h-3.5 text-slate-400 hover:text-rose-500"
+            <span
+              role="button"
+              tabIndex={0}
+              aria-label="Xóa ngữ cảnh"
               onClick={handleClear}
-            />
+              className="rounded-full p-0.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800"
+            >
+              <X className="h-3.5 w-3.5" />
+            </span>
           )}
           <ChevronDown
-            className={`w-3.5 h-3.5 text-slate-400 transition-transform ${
-              isOpen ? "rotate-180" : ""
+            className={`h-4 w-4 text-slate-400 transition-transform duration-200 ${
+              isOpen ? 'rotate-180 text-blue-600 dark:text-indigo-400' : ''
             }`}
           />
         </div>
       </button>
 
       {isOpen && (
-        <div className="absolute z-50 top-full left-0 right-0 mt-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-xl overflow-hidden">
-          {/* Search */}
-          <div className="p-2 border-b border-slate-100 dark:border-slate-800">
-            <div className="relative">
-              <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400" />
-              <input
-                type="text"
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                placeholder="Tìm kiếm ngữ cảnh..."
-                className="w-full h-8 pl-8 pr-3 text-xs rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 placeholder:text-slate-400 focus:outline-none focus:border-indigo-500"
-                autoFocus
-              />
-            </div>
+        <div className="absolute left-0 right-0 top-full z-50 mt-2 overflow-hidden rounded-[20px] border border-slate-200/90 bg-white p-2.5 shadow-[0_16px_42px_-10px_rgba(15,23,42,0.18)] ring-1 ring-slate-900/5 dark:border-slate-700/80 dark:bg-slate-900 dark:ring-white/10">
+          <div className="relative mb-2">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-blue-600 dark:text-indigo-400" />
+            <input
+              type="text"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              placeholder="Tìm kiếm ngữ cảnh..."
+              className="h-9 w-full rounded-[12px] border border-slate-200 bg-slate-50/75 pl-9 pr-8 text-[13px] text-slate-800 placeholder:text-slate-400 focus:border-blue-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800/75 dark:text-slate-100 dark:focus:border-indigo-400"
+              autoFocus
+            />
           </div>
 
-          {/* Options - Tree View */}
-          <div className="max-h-64 overflow-y-auto p-1">
+          <div className="mb-2 flex items-center justify-between border-b border-slate-100 px-1 pb-2 text-xs dark:border-slate-800">
+            <span className="font-medium text-slate-500 dark:text-slate-400 tabular-nums">
+              Đã chọn: <strong className="font-bold text-slate-700 dark:text-slate-200">{selectedContext ? 1 : 0}</strong>
+            </span>
+            {selectedContext && (
+              <button
+                type="button"
+                onClick={handleClear}
+                className="font-semibold text-rose-500 hover:text-rose-600 hover:underline dark:text-rose-400 cursor-pointer"
+              >
+                Bỏ chọn
+              </button>
+            )}
+          </div>
+
+          <div className="max-h-64 space-y-1 overflow-y-auto p-1 custom-scrollbar">
             {filteredLevel0.map((l0) => {
               const l1Children = getLevel1Children(l0._id);
               const isExpandedL0 = expandedL0 === l0._id;
 
               return (
-                <div key={l0._id}>
-                  {/* Level 0 */}
+                <div key={l0._id} className="space-y-1">
                   <button
                     type="button"
                     onClick={() => {
                       setExpandedL0(isExpandedL0 ? null : l0._id);
                       setExpandedL1(null);
                     }}
-                    className={`w-full px-2 py-1.5 text-left text-xs rounded-lg flex items-center gap-2 transition-colors ${
+                    className={`flex w-full items-center gap-2.5 rounded-[12px] border-[1.5px] px-3 py-2 text-left text-[13px] transition-all cursor-pointer ${
                       selectedContext?._id === l0._id
-                        ? "bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400 font-semibold"
-                        : "text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
+                        ? 'border-blue-200/80 bg-blue-50/90 font-semibold text-blue-700 hover:border-slate-300 dark:border-indigo-500/40 dark:bg-indigo-950/60 dark:text-indigo-300'
+                        : 'border-transparent font-medium text-slate-700 hover:border-slate-300 hover:bg-slate-100/80 dark:text-slate-200 dark:hover:border-slate-500 dark:hover:bg-slate-800/75'
                     }`}
                   >
                     <ChevronDown
-                      className={`w-3 h-3 shrink-0 transition-transform ${
-                        isExpandedL0 ? "rotate-90" : ""
+                      className={`h-3.5 w-3.5 shrink-0 text-slate-400 transition-transform ${
+                        isExpandedL0 ? 'rotate-0 text-blue-600' : '-rotate-90'
                       }`}
                     />
-                    <span className="font-medium">{l0.name}</span>
-                    {selectedContext?._id === l0._id && (
-                      <Check className="w-3 h-3 ml-auto text-indigo-500" />
-                    )}
+                    <span className="truncate">{l0.name}</span>
                   </button>
 
-                  {/* Level 1 */}
                   {isExpandedL0 &&
                     l1Children.map((l1) => {
                       const l2Children = getLevel2Children(l1._id);
@@ -260,27 +265,31 @@ export function ContextSelector({
                       const isSelected = selectedContext?._id === l1._id;
 
                       return (
-                        <div key={l1._id} className="ml-4">
-                          {/* Level 1 - Click để chọn, icon chevron để expand */}
-                          <div className="flex items-center">
+                        <div key={l1._id} className="ml-4 space-y-1">
+                          <div className="flex items-center gap-1">
                             <button
                               type="button"
                               onClick={() => {
                                 onChange(l1._id);
                                 setIsOpen(false);
                               }}
-                              className={`flex-1 px-2 py-1 text-left text-[11px] rounded-lg flex items-center gap-2 transition-colors ${
+                              className={`group flex flex-1 items-center gap-2.5 rounded-[12px] border-[1.5px] px-2.5 py-2 text-left text-xs transition-all cursor-pointer ${
                                 isSelected
-                                  ? "bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400 font-semibold"
-                                  : "text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800"
+                                  ? 'border-blue-200/80 bg-blue-50/90 font-semibold text-blue-700 hover:border-slate-300 dark:border-indigo-500/40 dark:bg-indigo-950/60 dark:text-indigo-300'
+                                  : 'border-transparent font-medium text-slate-600 hover:border-slate-300 hover:bg-slate-100/80 dark:text-slate-300 dark:hover:border-slate-500 dark:hover:bg-slate-800/75'
                               }`}
                             >
-                              <span>{l1.name}</span>
-                              {isSelected && (
-                                <Check className="w-2.5 h-2.5 ml-auto text-indigo-500" />
-                              )}
+                              <span
+                                className={`flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded-full transition-all ${
+                                  isSelected
+                                    ? 'bg-blue-600 text-white dark:bg-indigo-500'
+                                    : 'border-[1.5px] border-slate-300 bg-white group-hover:border-blue-400 dark:border-slate-600 dark:bg-slate-900'
+                                }`}
+                              >
+                                {isSelected && <Check className="h-2.5 w-2.5 stroke-[3]" />}
+                              </span>
+                              <span className="truncate">{l1.name}</span>
                             </button>
-                            {/* Chevron để expand Level 2 */}
                             {l2Children.length > 0 && (
                               <button
                                 type="button"
@@ -288,40 +297,47 @@ export function ContextSelector({
                                   e.stopPropagation();
                                   setExpandedL1(isExpandedL1 ? null : l1._id);
                                 }}
-                                className="p-1 hover:bg-slate-100 dark:hover:bg-slate-800 rounded"
+                                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
                               >
                                 <ChevronDown
-                                  className={`w-2.5 h-2.5 text-slate-400 transition-transform ${
-                                    isExpandedL1 ? "rotate-90" : ""
+                                  className={`h-3.5 w-3.5 transition-transform ${
+                                    isExpandedL1 ? 'rotate-0 text-blue-600' : '-rotate-90'
                                   }`}
                                 />
                               </button>
                             )}
                           </div>
 
-                          {/* Level 2 */}
                           {isExpandedL1 &&
-                            l2Children.map((l2) => (
-                              <button
-                                key={l2._id}
-                                type="button"
-                                onClick={() => {
-                                  onChange(l2._id);
-                                  setIsOpen(false);
-                                }}
-                                className={`w-full ml-4 px-2 py-0.5 text-left text-[10px] rounded-lg flex items-center gap-2 transition-colors ${
-                                  value === l2._id
-                                    ? "bg-indigo-100 dark:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300 font-semibold"
-                                    : "text-slate-500 dark:text-slate-500 hover:bg-slate-50 dark:hover:bg-slate-800"
-                                }`}
-                              >
-                                <span className="w-1 h-1 rounded-full bg-slate-300 dark:bg-slate-600 shrink-0" />
-                                <span>{l2.name}</span>
-                                {value === l2._id && (
-                                  <Check className="w-2.5 h-2.5 ml-auto text-indigo-500" />
-                                )}
-                              </button>
-                            ))}
+                            l2Children.map((l2) => {
+                              const isL2Selected = value === l2._id;
+                              return (
+                                <button
+                                  key={l2._id}
+                                  type="button"
+                                  onClick={() => {
+                                    onChange(l2._id);
+                                    setIsOpen(false);
+                                  }}
+                                  className={`group ml-4 flex w-[calc(100%-1rem)] items-center gap-2.5 rounded-[12px] border-[1.5px] px-2.5 py-1.5 text-left text-xs transition-all cursor-pointer ${
+                                    isL2Selected
+                                      ? 'border-blue-200/80 bg-blue-50/90 font-semibold text-blue-700 hover:border-slate-300 dark:border-indigo-500/40 dark:bg-indigo-950/60 dark:text-indigo-300'
+                                      : 'border-transparent font-medium text-slate-500 hover:border-slate-300 hover:bg-slate-100/80 dark:text-slate-400 dark:hover:border-slate-500 dark:hover:bg-slate-800/75'
+                                  }`}
+                                >
+                                  <span
+                                    className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full transition-all ${
+                                      isL2Selected
+                                        ? 'bg-blue-600 text-white dark:bg-indigo-500'
+                                        : 'border-[1.5px] border-slate-300 bg-white group-hover:border-blue-400 dark:border-slate-600 dark:bg-slate-900'
+                                    }`}
+                                  >
+                                    {isL2Selected && <Check className="h-2.5 w-2.5 stroke-[3]" />}
+                                  </span>
+                                  <span className="truncate">{l2.name}</span>
+                                </button>
+                              );
+                            })}
                         </div>
                       );
                     })}
@@ -330,7 +346,7 @@ export function ContextSelector({
             })}
 
             {filteredLevel0.length === 0 && (
-              <div className="py-4 text-center text-xs text-slate-400">
+              <div className="py-5 text-center text-xs font-medium text-slate-400">
                 Không tìm thấy ngữ cảnh phù hợp
               </div>
             )}

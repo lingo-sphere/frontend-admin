@@ -19,8 +19,8 @@ import { TableRowActions } from '@/components/table.row.actions'
 interface VocabularyDecksTabProps {
   decks: FlashcardDeck[]
   topics: Topic[]
-  selectedTopicId?: string
-  onSelectTopicId: (topicId: string) => void
+  selectedTopicIds?: string[]
+  onSelectTopicIds: (topicIds: string[]) => void
   onEditDeck?: (deck: FlashcardDeck) => void
   onCreateDeck?: (initialTopicId?: string) => void
   onDeleteDeck?: (deckId: string) => void
@@ -30,8 +30,8 @@ interface VocabularyDecksTabProps {
 export function VocabularyDecksTab({
   decks,
   topics,
-  selectedTopicId = 'ALL',
-  onSelectTopicId,
+  selectedTopicIds = [],
+  onSelectTopicIds,
   onEditDeck,
   onCreateDeck,
   onDeleteDeck,
@@ -42,21 +42,21 @@ export function VocabularyDecksTab({
   const [pageSize, setPageSize] = useState(10)
   const [searchTerm, setSearchTerm] = useState('')
 
-  const topicOptions = useMemo(() => [
-    { value: 'ALL', label: `Tất cả chủ đề (${topics.length})` },
-    ...topics.map((t) => ({
+  const topicOptions = useMemo(() =>
+    topics.map((t) => ({
       value: t.id || t._id || '',
       label: t.name_vi || t.name_en || 'Chủ đề',
-    })),
-  ], [topics])
+    })), [topics])
 
   const filteredDecks = useMemo(() => {
     return decks.filter((deck) => {
-      if (selectedTopicId !== 'ALL') {
-        const matchesTopic =
-          deck.topic_id === selectedTopicId ||
-          topics.find((t) => t.id === selectedTopicId || t._id === selectedTopicId)?.name_en?.toLowerCase() ===
-            deck.topic_name?.toLowerCase()
+      if (selectedTopicIds.length > 0) {
+        const matchesTopic = selectedTopicIds.some(
+          (tid) =>
+            deck.topic_id === tid ||
+            topics.find((t) => t.id === tid || t._id === tid)?.name_en?.toLowerCase() ===
+              deck.topic_name?.toLowerCase(),
+        )
         if (!matchesTopic) return false
       }
 
@@ -69,14 +69,17 @@ export function VocabularyDecksTab({
 
       return true
     })
-  }, [decks, selectedTopicId, searchTerm, topics])
+  }, [decks, selectedTopicIds, searchTerm, topics])
 
   const paginatedDecks = useMemo(() => {
     const start = (currentPage - 1) * pageSize
     return filteredDecks.slice(start, start + pageSize)
   }, [filteredDecks, currentPage, pageSize])
 
-  const selectedTopic = topics.find((t) => t.id === selectedTopicId || t._id === selectedTopicId)
+  const selectedTopic =
+    selectedTopicIds.length === 1
+      ? topics.find((t) => t.id === selectedTopicIds[0] || t._id === selectedTopicIds[0])
+      : undefined
 
   const handleDelete = useCallback(
     (e: React.MouseEvent, deck: FlashcardDeck) => {
@@ -246,14 +249,14 @@ export function VocabularyDecksTab({
       viewMode={viewMode}
       onViewModeChange={setViewMode}
       onResetFilters={() => {
-        onSelectTopicId('ALL')
+        onSelectTopicIds([])
         setSearchTerm('')
         setCurrentPage(1)
       }}
       extraActions={
         onCreateDeck ? (
           <button
-            onClick={() => onCreateDeck(selectedTopicId !== 'ALL' ? selectedTopicId : undefined)}
+            onClick={() => onCreateDeck(selectedTopicIds.length === 1 ? selectedTopicIds[0] : undefined)}
             className="flex items-center gap-1.5 h-9 px-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-bold text-white shadow-xs transition-all cursor-pointer shrink-0"
           >
             <Plus className="w-4 h-4" />
@@ -263,13 +266,16 @@ export function VocabularyDecksTab({
       }
       filterSlot={
         <div className="flex flex-wrap items-center gap-2">
-          <CustomSelect
+          <CustomSelect<string[]>
+            mode="multiple"
+            allowClear
             size="sm"
-            value={selectedTopicId || 'ALL'}
-            onChange={(val) => {
-              onSelectTopicId(val)
+            value={selectedTopicIds}
+            onChange={(vals) => {
+              onSelectTopicIds(vals)
               setCurrentPage(1)
             }}
+            placeholder={`Chủ đề (${topics.length})`}
             options={topicOptions}
             className="w-56"
           />

@@ -36,7 +36,6 @@ import type {
 import { usePermission } from '@/features/rbac/hooks/use.permission'
 
 const CATEGORY_OPTIONS = [
-  { value: 'ALL', label: 'Tất cả nhóm' },
   { value: 'TENSES', label: '12 Thì tiếng Anh' },
   { value: 'PARTS_OF_SPEECH', label: 'Từ loại (Danh/Tính/Trạng)' },
   { value: 'COMPARISONS', label: 'Các dạng câu so sánh' },
@@ -60,7 +59,6 @@ const CATEGORY_OPTIONS = [
 ]
 
 const CEFR_OPTIONS = [
-  { value: 'ALL', label: 'Tất cả Level' },
   { value: 'A1', label: 'A1' },
   { value: 'A2', label: 'A2' },
   { value: 'B1', label: 'B1' },
@@ -111,12 +109,20 @@ export function GrammarHandbookTab() {
     setQuery((prev) => ({ ...prev, search: val, page: 1 }))
   }
 
-  const handleCategoryChange = (val: string) => {
-    setQuery((prev) => ({ ...prev, category: val, page: 1 }))
+  const handleCategoryChange = (vals: string[]) => {
+    setQuery((prev) => ({
+      ...prev,
+      category: vals.length > 0 ? vals.join(',') : 'ALL',
+      page: 1,
+    }))
   }
 
-  const handleCefrChange = (val: string) => {
-    setQuery((prev) => ({ ...prev, cefr_level: val, page: 1 }))
+  const handleCefrChange = (vals: string[]) => {
+    setQuery((prev) => ({
+      ...prev,
+      cefr_level: vals.length > 0 ? vals.join(',') : 'ALL',
+      page: 1,
+    }))
   }
 
   const handleResetFilters = () => {
@@ -419,20 +425,32 @@ export function GrammarHandbookTab() {
         searchPlaceholder="Tìm theo tên, slug, công thức..."
         extraFilters={
           <>
-            <CustomSelect
-              value={query.category}
+            <CustomSelect<string[]>
+              mode="multiple"
+              allowClear
+              value={
+                query.category && query.category !== 'ALL'
+                  ? query.category.split(',').filter(Boolean)
+                  : []
+              }
               onChange={handleCategoryChange}
               options={CATEGORY_OPTIONS}
-              style={{ width: 200 }}
-              placeholder="Chọn nhóm"
+              style={{ width: 210 }}
+              placeholder="Nhóm ngữ pháp"
             />
 
-            <CustomSelect
-              value={query.cefr_level}
+            <CustomSelect<string[]>
+              mode="multiple"
+              allowClear
+              value={
+                query.cefr_level && query.cefr_level !== 'ALL'
+                  ? query.cefr_level.split(',').filter(Boolean)
+                  : []
+              }
               onChange={handleCefrChange}
               options={CEFR_OPTIONS}
-              style={{ width: 130 }}
-              placeholder="Chọn level"
+              style={{ width: 150 }}
+              placeholder="Level CEFR"
             />
           </>
         }
