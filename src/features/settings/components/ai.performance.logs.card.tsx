@@ -1,17 +1,20 @@
+// Thẻ hiển thị nhật ký hiệu suất và đối chứng kiểm thử AI trong trang cài đặt quản trị.
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Alert, Button, Checkbox, DatePicker, Input, InputNumber, Modal, Select, Table, Tag, message } from 'antd'
+import { Alert, Button, Checkbox, DatePicker, Input, InputNumber, Modal, Table, Tag, message } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import dayjs from 'dayjs'
 import { Download, RefreshCw } from 'lucide-react'
 import { api } from '@/services/api.client'
-import { performanceCsv, performanceTime, type PerformanceResponse, type PerformanceRow } from '../helpers/ai.performance.logs'
+import { CustomSelect } from '@/components/custom.select'
+import { performanceCsv, performanceTime, type PerformanceResponse, type PerformanceRow } from '@/features/settings/helpers/ai.performance.logs'
 
 const today = () => dayjs(new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Bangkok'}).format(new Date()))
 const value = (n?: number | null, digits=2) => n == null ? 'Chưa có dữ liệu' : n.toLocaleString('vi-VN',{maximumFractionDigits:digits})
 const seconds = (n?: number | null) => n == null ? '—' : `${value(n/1000)} s`
 const names: Record<string,string> = { AI_REQUEST:'Lượt xử lý tại AI service', WORKFLOW:'Luồng xử lý bài', GRADING:'Chấm bài', EXPLANATION:'Giải thích lỗi', RULE_GRADING:'Chấm theo đáp án', TEACHER_REVIEW:'Giáo viên đối chứng', SUCCESS:'Thành công', FAILED:'Lỗi', PARTIAL:'Chưa hoàn tất', DENIED:'Bị từ chối', CANCELLED:'Đã hủy', RUNNING:'Đang xử lý / chưa có mốc kết thúc' }
-const options = (keys:string[]) => [{value:'',label:'Tất cả'},...keys.map(k=>({value:k,label:names[k]||k}))]
+const options = (keys:string[]) => keys.map(k=>({value:k,label:names[k]||k}))
+const splitCsv = (raw: string) => raw ? raw.split(',').filter(Boolean) : []
 type Filters = { from:string; to:string; scope:string; source_service:string; skill:string; status:string; operation:string; q:string }
 export function AiPerformanceLogsCard() {
   const initial: Filters = {from:today().subtract(6,'day').format('YYYY-MM-DD'),to:today().format('YYYY-MM-DD'),scope:'AI_REQUEST',source_service:'',skill:'',status:'',operation:'',q:''}
@@ -51,11 +54,11 @@ export function AiPerformanceLogsCard() {
     <div className="mb-5 flex flex-wrap items-start justify-between gap-3"><div><h2 id="ai-performance-title" className="text-lg font-bold">Hiệu suất & kiểm chứng AI</h2><p className="mt-1 max-w-3xl text-sm text-slate-500">Mỗi lượt thực thi có mã riêng. Lọc cùng kỹ năng, phiên bản và phạm vi đo để so sánh; định danh được thay bằng mã giả danh khi xuất.</p></div><div className="flex flex-wrap gap-2"><Button icon={<RefreshCw size={16}/>} loading={isFetching} onClick={()=>void refetch()}>Làm mới</Button><Button icon={<Download size={16}/>} disabled={!data?.total||!!error} loading={exporting} onClick={()=>void download('csv')}>Xuất CSV</Button><Button disabled={!data?.total||!!error} loading={exporting} onClick={()=>void download('json')}>Bộ minh chứng JSON</Button></div></div>
     <form className="mb-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4" onSubmit={e=>{e.preventDefault();setFilters({...draft,q:draft.q.trim()});setPage(1)}}>
       <label className="flex min-w-0 flex-col gap-1 text-sm">Khoảng ngày<DatePicker.RangePicker allowClear={false} value={[dayjs(draft.from),dayjs(draft.to)]} format="DD/MM/YYYY" onChange={v=>{if(v?.[0]&&v[1])setDraft(d=>({...d,from:v[0]!.format('YYYY-MM-DD'),to:v[1]!.format('YYYY-MM-DD')}))}}/></label>
-      <label className="flex flex-col gap-1 text-sm">Phạm vi đo<Select value={draft.scope} onChange={v=>patch('scope',v)} options={options(['AI_REQUEST','WORKFLOW']).slice(1)}/></label>
-      <label className="flex flex-col gap-1 text-sm">Nguồn<Select value={draft.source_service} onChange={v=>patch('source_service',v)} options={options(['PRACTICE','COURSE','EXAM','DIRECT'])}/></label>
-      <label className="flex flex-col gap-1 text-sm">Kỹ năng<Select value={draft.skill} onChange={v=>patch('skill',v)} options={options(['GRAMMAR','WRITING','READING','SPEAKING','LISTENING','MIXED','UNKNOWN'])}/></label>
-      <label className="flex flex-col gap-1 text-sm">Hoạt động<Select value={draft.operation} onChange={v=>patch('operation',v)} options={options(['GRADING','EXPLANATION','RULE_GRADING','TEACHER_REVIEW'])}/></label>
-      <label className="flex flex-col gap-1 text-sm">Trạng thái<Select value={draft.status} onChange={v=>patch('status',v)} options={options(['RUNNING','SUCCESS','FAILED','PARTIAL','DENIED','CANCELLED'])}/></label>
+      <div className="flex flex-col gap-1 text-sm"><span>Phạm vi đo</span><CustomSelect<string> size="sm" value={draft.scope} onChange={v=>patch('scope',v)} options={options(['AI_REQUEST','WORKFLOW'])}/></div>
+      <div className="flex flex-col gap-1 text-sm"><span>Nguồn</span><CustomSelect<string[]> mode="multiple" allowClear size="sm" placeholder="Tất cả nguồn" value={splitCsv(draft.source_service)} onChange={v=>patch('source_service',v.join(','))} options={options(['PRACTICE','COURSE','EXAM','DIRECT'])}/></div>
+      <div className="flex flex-col gap-1 text-sm"><span>Kỹ năng</span><CustomSelect<string[]> mode="multiple" allowClear size="sm" placeholder="Tất cả kỹ năng" value={splitCsv(draft.skill)} onChange={v=>patch('skill',v.join(','))} options={options(['GRAMMAR','WRITING','READING','SPEAKING','LISTENING','MIXED','UNKNOWN'])}/></div>
+      <div className="flex flex-col gap-1 text-sm"><span>Hoạt động</span><CustomSelect<string[]> mode="multiple" allowClear size="sm" placeholder="Tất cả hoạt động" value={splitCsv(draft.operation)} onChange={v=>patch('operation',v.join(','))} options={options(['GRADING','EXPLANATION','RULE_GRADING','TEACHER_REVIEW'])}/></div>
+      <div className="flex flex-col gap-1 text-sm"><span>Trạng thái</span><CustomSelect<string[]> mode="multiple" allowClear size="sm" placeholder="Tất cả trạng thái" value={splitCsv(draft.status)} onChange={v=>patch('status',v.join(','))} options={options(['RUNNING','SUCCESS','FAILED','PARTIAL','DENIED','CANCELLED'])}/></div>
       <label className="flex min-w-0 flex-col gap-1 text-sm">Mã lượt / bài / phiên bản<Input value={draft.q} maxLength={200} onChange={e=>patch('q',e.target.value)} placeholder="Tìm mã liên kết hoặc phiên bản prompt"/></label><Button type="primary" htmlType="submit" className="self-end" loading={isFetching}>Áp dụng bộ lọc</Button>
     </form>
     <p className="mb-4 text-xs leading-5 text-slate-500">{filters.scope==='AI_REQUEST'?'Đo từ khi AI service nhận yêu cầu đến khi có kết quả/kiểm chứng; chưa gồm hàng đợi bài và xử lý tại service nguồn.':'Đo lượt xử lý tại service nguồn, gồm các bước được chờ hoàn tất; hàng đợi trước khi worker nhận việc và tác vụ chạy nền không nằm trong số đo này.'} Thời gian các bước có thể lồng nhau hoặc chạy song song, không cộng để thay tổng thời gian.</p>

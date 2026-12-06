@@ -1,5 +1,6 @@
-import { selectQuickOutcome } from '@/features/submissions/helpers/teacher.quick.feedback'
 // Component biểu mẫu cho giáo viên nhập điểm và đánh giá theo rubric bài tập.
+import { CustomSelect } from '@/components/custom.select'
+import { selectQuickOutcome } from '@/features/submissions/helpers/teacher.quick.feedback'
 import { type TeacherRubric, type TeacherDraft, type ScorePolicy } from '@/features/submissions/helpers/teacher.grading'
 export function TeacherRubricEditor({ rubric, value, onChange, calculated, pending, error, disabled = false }: { rubric: TeacherRubric; value: TeacherDraft; onChange: (value: TeacherDraft) => void; calculated?: { raw: number; overall: number; score_policy?: ScorePolicy } | null; pending?: boolean; error?: string | null; disabled?: boolean }) {
   const speaking = rubric.skill === 'SPEAKING' || rubric.task_policy?.version === 'speaking-task-gate-v1'
@@ -18,16 +19,34 @@ export function TeacherRubricEditor({ rubric, value, onChange, calculated, pendi
       </div>
     </fieldset>}
     {rubric.task_policy && <div className="space-y-3 rounded-lg border border-slate-200 p-3 dark:border-slate-700">
-      <label className="block text-sm">Mức đáp ứng đề
-        <select className="mt-1 min-h-11 w-full rounded border bg-white p-2 dark:bg-slate-900" value={value.outcome} onChange={event => {
-          onChange(selectQuickOutcome(rubric, value, event.target.value as TeacherDraft['outcome']))
-        }}><option value="">Chọn kết luận</option><option value="ON_TASK">Đáp ứng đầy đủ nhiệm vụ</option><option value="PARTIAL">Đáp ứng một phần</option><option value="OFF_TOPIC">Hoàn toàn lệch đề — điểm bài 0</option><option value="UNGRADABLE">Không có nội dung có thể chấm</option></select>
-      </label>
-      {speaking && rubric.task_policy.version === 'independent-task-v2' && value.outcome === 'UNGRADABLE' && <label className="block text-sm">Lý do không thể chấm
-        <select value={value.ungradableReason || ''} onChange={e => onChange({ ...value, ungradableReason: e.target.value })} className="mt-1 min-h-11 w-full rounded border bg-white p-2 dark:bg-slate-900">
-          <option value="">Chọn lý do</option><option value="EMPTY_OR_MEANINGLESS">Bài trống / không có nội dung có nghĩa</option><option value="TECHNICAL_AUDIO">Audio lỗi / quá nhỏ không nghe được — cần khôi phục</option>
-        </select>
-      </label>}
+      <div className="space-y-1 text-sm"><span className="block">Mức đáp ứng đề</span>
+        <CustomSelect<TeacherDraft['outcome']>
+          disabled={disabled}
+          value={value.outcome}
+          placeholder="Chọn kết luận"
+          onChange={nextOutcome => {
+            onChange(selectQuickOutcome(rubric, value, nextOutcome))
+          }}
+          options={[
+            { value: 'ON_TASK', label: 'Đáp ứng đầy đủ nhiệm vụ' },
+            { value: 'PARTIAL', label: 'Đáp ứng một phần' },
+            { value: 'OFF_TOPIC', label: 'Hoàn toàn lệch đề — điểm bài 0' },
+            { value: 'UNGRADABLE', label: 'Không có nội dung có thể chấm' },
+          ]}
+        />
+      </div>
+      {speaking && rubric.task_policy.version === 'independent-task-v2' && value.outcome === 'UNGRADABLE' && <div className="space-y-1 text-sm"><span className="block">Lý do không thể chấm</span>
+        <CustomSelect<string>
+          disabled={disabled}
+          value={value.ungradableReason || ''}
+          placeholder="Chọn lý do"
+          onChange={val => onChange({ ...value, ungradableReason: val })}
+          options={[
+            { value: 'EMPTY_OR_MEANINGLESS', label: 'Bài trống / không có nội dung có nghĩa' },
+            { value: 'TECHNICAL_AUDIO', label: 'Audio lỗi / quá nhỏ không nghe được — cần khôi phục' },
+          ]}
+        />
+      </div>}
       {rubric.task_policy.coverage_mode === 'REFERENCE_COVERAGE' && <label className="block text-sm">Độ bao phủ văn bản mẫu (0–100%)
         <input type="number" min={0} max={100} step={1} value={value.referenceCoverage || ''} onChange={e => onChange({ ...value, referenceCoverage: e.target.value })} className="mt-1 min-h-11 w-full rounded border bg-transparent p-2" />
         <span className="mt-1 block text-xs text-slate-500">Đối chiếu lời nghe được với văn bản gốc. Đây là mức hoàn thành nội dung, không phải điểm phát âm.</span>
@@ -38,9 +57,19 @@ export function TeacherRubricEditor({ rubric, value, onChange, calculated, pendi
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {rubric.task_policy.requirements.map(r => { const item = value.requirements[r.id] || { status: '', evidence: '' }; return <div key={r.id} className="space-y-2 rounded-lg border border-slate-200/80 dark:border-slate-800 p-3">
           <p className="text-sm font-medium">{r.id === 'R0' ? 'Nhiệm vụ chính' : r.id}: {r.text}</p>
-          <label className="block text-sm">Mức thực hiện
-            <select value={item.status} onChange={event => onChange({ ...value, requirements: { ...value.requirements, [r.id]: { ...item, status: event.target.value } } })} className="mt-1 min-h-11 w-full rounded border bg-white p-2 dark:bg-slate-900"><option value="">Chọn mức</option><option value="MET">Đã đáp ứng</option><option value="PARTIAL">Chưa đầy đủ</option><option value="MISSING">Chưa thực hiện</option></select>
-          </label>
+          <div className="space-y-1 text-sm"><span className="block">Mức thực hiện</span>
+            <CustomSelect<string>
+              disabled={disabled}
+              value={item.status}
+              placeholder="Chọn mức"
+              onChange={val => onChange({ ...value, requirements: { ...value.requirements, [r.id]: { ...item, status: val } } })}
+              options={[
+                { value: 'MET', label: 'Đã đáp ứng' },
+                { value: 'PARTIAL', label: 'Chưa đầy đủ' },
+                { value: 'MISSING', label: 'Chưa thực hiện' },
+              ]}
+            />
+          </div>
           <label className="block text-sm">{speaking ? 'Ghi lời thực sự nghe được từ audio gốc' : 'Trích nguyên văn từ bài làm'} {item.status === 'MISSING' ? '(có thể để trống)' : '(bắt buộc)'}
             <textarea maxLength={1200} value={item.evidence} onChange={event => onChange({ ...value, requirements: { ...value.requirements, [r.id]: { ...item, evidence: event.target.value } } })} className="mt-1 min-h-16 w-full rounded border bg-transparent p-2" />
           </label>

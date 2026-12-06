@@ -17,8 +17,8 @@ interface CourseSimple {
 interface CourseProgressTableTabProps {
   isVi: boolean
   courses: CourseSimple[]
-  selectedCourseId: string
-  onSelectCourseId: (id: string) => void
+  selectedCourseIds: string[]
+  onSelectCourseIds: (ids: string[]) => void
   progressSearch: string
   onProgressSearchChange: (v: string) => void
   progressStatusFilter: 'ALL' | 'COMPLETED' | 'IN_PROGRESS' | 'STARTED'
@@ -41,8 +41,8 @@ interface CourseProgressTableTabProps {
 export function CourseProgressTableTab({
   isVi,
   courses,
-  selectedCourseId,
-  onSelectCourseId,
+  selectedCourseIds,
+  onSelectCourseIds,
   progressSearch,
   onProgressSearchChange,
   progressStatusFilter,
@@ -60,18 +60,12 @@ export function CourseProgressTableTab({
   progressSortOrder,
   onSort,
 }: CourseProgressTableTabProps) {
-  const courseOptions: SelectOption[] = useMemo(() => [
-    {
-      value: 'ALL',
-      label: isVi ? 'Tất cả khóa học' : 'All Courses',
-      badge: courses.length > 0 ? String(courses.length) : undefined,
-    },
-    ...courses.map((c) => ({
+  const courseOptions: SelectOption[] = useMemo(() =>
+    courses.map((c) => ({
       value: c.id,
       label: c.title,
       badge: typeof c.students_count === 'number' && c.students_count > 0 ? `${c.students_count} HV` : undefined,
-    })),
-  ], [courses, isVi])
+    })), [courses])
 
   return (
     <DataTable<StudentProgressItem>
@@ -110,13 +104,14 @@ export function CourseProgressTableTab({
             )}
           </div>
 
-          <CustomSelect
-            value={selectedCourseId}
-            onChange={onSelectCourseId}
+          <CustomSelect<string[]>
+            mode="multiple"
+            allowClear
+            value={selectedCourseIds}
+            onChange={onSelectCourseIds}
             options={courseOptions}
             className="w-56"
-            placeholder={isVi ? 'Chọn khóa học...' : 'Select course...'}
-            showSearch={courses.length > 5}
+            placeholder={isVi ? 'Khóa học' : 'Courses'}
           />
 
           <div className="flex items-center gap-1 bg-slate-100 dark:bg-slate-800/80 p-1 rounded-xl border border-slate-200/60 dark:border-slate-700/60">

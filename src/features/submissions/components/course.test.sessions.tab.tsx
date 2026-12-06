@@ -118,16 +118,24 @@ export function CourseTestSessionsTab({
   const canGradeSession =
     can('POST', '/progress/teacher/independent/courses/:courseId/sessions/:id/:action') ||
     can('POST', '/progress/teacher/courses/:courseId/test-sessions/:sessionId/review')
-  const [type, setType] = useState('ALL')
-  const [status, setStatus] = useState('ALL')
+  const [types, setTypes] = useState<string[]>([])
+  const [statusFilters, setStatusFilters] = useState<string[]>([])
   const [search, setSearch] = useState('')
   const [dateRange, setDateRange] = useState<[Dayjs | null, Dayjs | null] | null>(null)
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(10)
 
+  const selectedCourseIds = useMemo(
+    () =>
+      selectedCourseId && selectedCourseId !== 'ALL'
+        ? selectedCourseId.split(',').map((id) => id.trim()).filter(Boolean)
+        : [],
+    [selectedCourseId]
+  )
+
   const targetCourses = useMemo(
-    () => courses.filter((c) => selectedCourseId === 'ALL' || c.id === selectedCourseId),
-    [courses, selectedCourseId]
+    () => courses.filter((c) => selectedCourseIds.length === 0 || selectedCourseIds.includes(c.id)),
+    [courses, selectedCourseIds]
   )
 
   const { data: rows = [], isLoading, isFetching, error, refetch } = useQuery({
@@ -174,8 +182,8 @@ export function CourseTestSessionsTab({
 
   const filtered = useMemo(() => {
     return rows.filter((row) => {
-      const matchesType = type === 'ALL' || row.test_type === type
-      const matchesStatus = status === 'ALL' || row.status === status
+      const matchesType = types.length === 0 || types.includes(row.test_type)
+      const matchesStatus = statusFilters.length === 0 || statusFilters.includes(row.status)
       const q = search.trim().toLowerCase()
       const matchesSearch =
         !q || `${row.user_id} ${row.user_full_name || ''} ${row.user_email} ${row.course_title}`.toLowerCase().includes(q)
@@ -195,7 +203,7 @@ export function CourseTestSessionsTab({
 
       return matchesType && matchesStatus && matchesSearch && matchesDate
     })
-  }, [rows, type, status, search, dateRange])
+  }, [rows, types, statusFilters, search, dateRange])
 
   const columns: DataTableColumn<SessionRow>[] = [
     {
@@ -455,42 +463,42 @@ export function CourseTestSessionsTab({
         filterSlot={
           <div className="flex flex-wrap items-center gap-2.5">
             <div className="w-56">
-              <CustomSelect
-                value={selectedCourseId}
-                onChange={(val) => {
-                  onSelectCourseId(val)
+              <CustomSelect<string[]>
+                mode="multiple"
+                allowClear
+                value={selectedCourseIds}
+                onChange={(vals) => {
+                  onSelectCourseId(vals.length > 0 ? vals.join(',') : 'ALL')
                   setPage(1)
                 }}
-                options={[
-                  { value: 'ALL', label: 'Tất cả khóa học' },
-                  ...courses.map((c) => ({ value: c.id, label: c.title })),
-                ]}
+                placeholder="Khóa học"
+                options={courses.map((c) => ({ value: c.id, label: c.title }))}
               />
             </div>
             <div className="w-44">
-              <CustomSelect
-                value={type}
-                onChange={(value) => {
-                  setType(value)
+              <CustomSelect<string[]>
+                mode="multiple"
+                allowClear
+                value={types}
+                onChange={(values) => {
+                  setTypes(values)
                   setPage(1)
                 }}
-                options={[
-                  { value: 'ALL', label: 'Tất cả loại bài' },
-                  ...Object.entries(testTypes).map(([val, lbl]) => ({ value: val, label: lbl })),
-                ]}
+                placeholder="Loại bài"
+                options={Object.entries(testTypes).map(([val, lbl]) => ({ value: val, label: lbl }))}
               />
             </div>
             <div className="w-44">
-              <CustomSelect
-                value={status}
-                onChange={(value) => {
-                  setStatus(value)
+              <CustomSelect<string[]>
+                mode="multiple"
+                allowClear
+                value={statusFilters}
+                onChange={(values) => {
+                  setStatusFilters(values)
                   setPage(1)
                 }}
-                options={[
-                  { value: 'ALL', label: 'Tất cả trạng thái' },
-                  ...Object.entries(statuses).map(([val, lbl]) => ({ value: val, label: lbl })),
-                ]}
+                placeholder="Trạng thái"
+                options={Object.entries(statuses).map(([val, lbl]) => ({ value: val, label: lbl }))}
               />
             </div>
             <div className="w-60 sm:w-64">
@@ -509,8 +517,9 @@ export function CourseTestSessionsTab({
           </div>
         }
         onResetFilters={() => {
-          setType('ALL')
-          setStatus('ALL')
+          onSelectCourseId('ALL')
+          setTypes([])
+          setStatusFilters([])
           setSearch('')
           setDateRange(null)
           setPage(1)

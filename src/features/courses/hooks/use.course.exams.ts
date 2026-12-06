@@ -21,10 +21,10 @@ export function useCourseExams() {
   const isTeacher = currentRole !== 'ADMIN'
   const currentUserId = user?.user_id || profile?.user_id || ''
 
-  const [selectedCourseId, setSelectedCourseId] = useState<string>('ALL')
+  const [selectedCourseIds, setSelectedCourseIds] = useState<string[]>([])
   const [searchQuery, setSearchQuery] = useState<string>('')
-  const [typeFilter, setTypeFilter] = useState<string>('ALL')
-  const [statusFilter, setStatusFilter] = useState<string>('ALL')
+  const [typeFilters, setTypeFilters] = useState<string[]>([])
+  const [statusFilters, setStatusFilters] = useState<string[]>([])
   const [publishingExamId, setPublishingExamId] = useState<string | null>(null)
   const [viewMode, setViewModeState] = useState<'table' | 'grid'>(() => {
     const saved = storage.get<'table' | 'grid'>(STORAGE_KEYS.COURSE_EXAMS_VIEW_MODE)
@@ -134,17 +134,18 @@ export function useCourseExams() {
   const filteredExams = useMemo(() => {
     const list = exams.filter((e) => {
       const matchCourse =
-        selectedCourseId === 'ALL' || e.course_id === selectedCourseId
+        selectedCourseIds.length === 0 ||
+        (Boolean(e.course_id) && selectedCourseIds.includes(e.course_id!))
 
       const isChallengeType = e.type === 'CHALLENGE_TEST' || e.type === 'POST_MINI_TEST' || e.type === 'PRE_TEST'
       const matchType =
-        typeFilter === 'ALL' ||
-        (typeFilter === 'CHALLENGE_TEST' ? isChallengeType : e.type === typeFilter)
+        typeFilters.length === 0 ||
+        typeFilters.some((tf) => (tf === 'CHALLENGE_TEST' ? isChallengeType : e.type === tf))
 
       const matchStatus =
-        statusFilter === 'ALL' ||
-        (statusFilter === 'PUBLISHED' && e.is_published) ||
-        (statusFilter === 'DRAFT' && !e.is_published)
+        statusFilters.length === 0 ||
+        (statusFilters.includes('PUBLISHED') && e.is_published) ||
+        (statusFilters.includes('DRAFT') && !e.is_published)
 
       const q = searchQuery.toLowerCase().trim()
       const matchSearch =
@@ -193,7 +194,7 @@ export function useCourseExams() {
       }
       return 0
     })
-  }, [exams, selectedCourseId, typeFilter, statusFilter, searchQuery, sortKey, sortOrder])
+  }, [exams, selectedCourseIds, typeFilters, statusFilters, searchQuery, sortKey, sortOrder])
 
   const paginatedExams = useMemo(() => {
     const start = (currentPage - 1) * pageSize
@@ -218,9 +219,9 @@ export function useCourseExams() {
 
   const handleResetFilters = useCallback(async () => {
     setSearchQuery('')
-    setSelectedCourseId('ALL')
-    setTypeFilter('ALL')
-    setStatusFilter('ALL')
+    setSelectedCourseIds([])
+    setTypeFilters([])
+    setStatusFilters([])
     setSortKey(null)
     setSortOrder(null)
     setCurrentPage(1)
@@ -279,18 +280,18 @@ export function useCourseExams() {
     isTeacher,
     currentUserId,
     courses,
-    selectedCourseId,
-    setSelectedCourseId,
+    selectedCourseIds,
+    setSelectedCourseIds,
     exams,
     filteredExams,
     paginatedExams,
     isLoading,
     searchQuery,
     setSearchQuery,
-    typeFilter,
-    setTypeFilter,
-    statusFilter,
-    setStatusFilter,
+    typeFilters,
+    setTypeFilters,
+    statusFilters,
+    setStatusFilters,
     viewMode,
     setViewMode,
     currentPage,

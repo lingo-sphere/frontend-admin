@@ -40,8 +40,8 @@ export function PracticeSubmissionsTable({ skill, onOpenReview }: {
   onOpenReview?: (id: string) => void
 }) {
   const navigate = useNavigate()
-  const [status, setStatus] = useState('ALL')
-  const [standard, setStandard] = useState('ALL')
+  const [statuses, setStatuses] = useState<string[]>([])
+  const [standards, setStandards] = useState<string[]>([])
   const [search, setSearch] = useState('')
   const [dateRange, setDateRange] = useState<[Dayjs | null, Dayjs | null] | null>(null)
   const [page, setPage] = useState(1)
@@ -60,15 +60,19 @@ export function PracticeSubmissionsTable({ skill, onOpenReview }: {
   const fromDate = dateRange?.[0] ? dateRange[0].startOf('day').toISOString() : undefined
   const toDate = dateRange?.[1] ? dateRange[1].endOf('day').toISOString() : undefined
 
+  const statusQuery = statuses.length > 0 ? statuses.join(',') : 'ALL'
+  const standardQuery = standards.length > 0 ? standards.join(',') : ''
+  const isOnlyFailed = statuses.length === 1 && statuses[0] === 'FAILED'
+
   const query = useQuery({
-    queryKey: ['practice-submissions', user?.user_id, skill, status, standard, search, fromDate, toDate, page, pageSize],
+    queryKey: ['practice-submissions', user?.user_id, skill, statusQuery, standardQuery, search, fromDate, toDate, page, pageSize],
     placeholderData: keepPreviousData,
     queryFn: () => practiceReviewService.list(skill, {
-      status,
+      status: statusQuery,
       search,
       page,
       limit: pageSize,
-      ...(standard === 'ALL' ? {} : { standard }),
+      ...(standardQuery ? { standard: standardQuery } : {}),
       ...(fromDate ? { from_date: fromDate } : {}),
       ...(toDate ? { to_date: toDate } : {}),
     }),
@@ -311,8 +315,8 @@ export function PracticeSubmissionsTable({ skill, onOpenReview }: {
   ]
 
   const reset = () => {
-    setStatus('ALL')
-    setStandard('ALL')
+    setStatuses([])
+    setStandards([])
     setSearch('')
     setDateRange(null)
     setPage(1)
@@ -383,14 +387,16 @@ export function PracticeSubmissionsTable({ skill, onOpenReview }: {
         filterSlot={
           <div className="flex flex-wrap items-center gap-2.5">
             <div className="w-52">
-              <CustomSelect
-                value={status}
-                onChange={(value) => {
-                  setStatus(value)
+              <CustomSelect<string[]>
+                mode="multiple"
+                allowClear
+                value={statuses}
+                onChange={(values) => {
+                  setStatuses(values)
                   setPage(1)
                 }}
+                placeholder="Trạng thái bài nộp"
                 options={[
-                  { value: 'ALL', label: 'Tất cả bài có điểm' },
                   { value: 'REQUESTED', label: 'Yêu cầu phúc khảo' },
                   { value: 'RESOLVED', label: 'Đã kiểm tra' },
                   { value: 'NONE', label: 'Chưa kiểm tra' },
@@ -399,15 +405,17 @@ export function PracticeSubmissionsTable({ skill, onOpenReview }: {
               />
             </div>
             <div className="w-44">
-              <CustomSelect
-                value={standard}
-                disabled={status === 'FAILED'}
-                onChange={(value) => {
-                  setStandard(value)
+              <CustomSelect<string[]>
+                mode="multiple"
+                allowClear
+                value={standards}
+                disabled={isOnlyFailed}
+                onChange={(values) => {
+                  setStandards(values)
                   setPage(1)
                 }}
+                placeholder="Thang điểm"
                 options={[
-                  { value: 'ALL', label: 'Tất cả thang điểm' },
                   { value: 'PRACTICAL', label: 'Thực hành /100' },
                   { value: 'TOEIC', label: 'TOEIC' },
                 ]}

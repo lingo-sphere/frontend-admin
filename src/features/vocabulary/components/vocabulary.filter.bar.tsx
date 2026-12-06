@@ -1,7 +1,4 @@
-/**
- * @file vocabulary.filter.bar.tsx
- * @description Component giao diện VocabularyFilterBar phục vụ khu vực Quản trị Admin
- */
+// Component thanh bộ lọc từ vựng đa chọn theo trình độ CEFR cho Quản trị Admin.
 
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -11,21 +8,20 @@ import { CustomSelect } from '@/components/custom.select'
 interface VocabularyFilterBarProps {
   searchWord: string
   onSearchChange: (val: string) => void
-  filterLevel: string
-  onLevelChange: (val: string) => void
+  filterLevels: string[]
+  onLevelsChange: (vals: string[]) => void
 }
 
 export function VocabularyFilterBar({
   searchWord,
   onSearchChange,
-  filterLevel,
-  onLevelChange,
+  filterLevels,
+  onLevelsChange,
 }: VocabularyFilterBarProps) {
   const { i18n } = useTranslation()
   const isVi = i18n.language === 'vi'
 
   const levelOptions = useMemo(() => [
-    { value: 'ALL', label: isVi ? 'Tất cả trình độ CEFR' : 'All CEFR Levels' },
     { value: 'A1', label: isVi ? 'A1 - Sơ cấp cơ bản' : 'A1 - Beginner' },
     { value: 'A2', label: isVi ? 'A2 - Sơ cấp nâng cao' : 'A2 - Elementary' },
     { value: 'B1', label: isVi ? 'B1 - Trung cấp' : 'B1 - Intermediate' },
@@ -55,9 +51,12 @@ export function VocabularyFilterBar({
         )}
       </div>
 
-      <CustomSelect
-        value={filterLevel}
-        onChange={onLevelChange}
+      <CustomSelect<string[]>
+        mode="multiple"
+        allowClear
+        value={filterLevels}
+        onChange={onLevelsChange}
+        placeholder={isVi ? 'Trình độ CEFR' : 'CEFR levels'}
         options={levelOptions}
         className="w-56"
       />

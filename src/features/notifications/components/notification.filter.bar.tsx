@@ -1,51 +1,40 @@
-/**
- * @file notification.filter.bar.tsx
- * @description Component giao diện NotificationFilterBar phục vụ khu vực Quản trị Admin
- */
+// Component thanh bộ lọc thông báo đa chọn cho khu vực Quản trị Admin.
 
 import { useMemo } from 'react'
 import { Search, X } from 'lucide-react'
-import type {
-  FilterCategory,
-  FilterPriority,
-  FilterStatus,
-} from '@/features/notifications/helpers/notification.helper'
 import { categoryLabels } from '@/features/notifications/data/notifications.data'
 import { CustomSelect } from '@/components/custom.select'
 
 interface NotificationFilterBarProps {
   searchTerm: string
-  selectedCategory: FilterCategory
-  selectedPriority: FilterPriority
-  selectedStatus: FilterStatus
+  selectedCategories: string[]
+  selectedPriorities: string[]
+  selectedStatuses: string[]
   isVietnamese: boolean
   onSearchChange: (val: string) => void
-  onCategoryChange: (val: FilterCategory) => void
-  onPriorityChange: (val: FilterPriority) => void
-  onStatusChange: (val: FilterStatus) => void
+  onCategoriesChange: (vals: string[]) => void
+  onPrioritiesChange: (vals: string[]) => void
+  onStatusesChange: (vals: string[]) => void
 }
 
 export function NotificationFilterBar({
   searchTerm,
-  selectedCategory,
-  selectedPriority,
-  selectedStatus,
+  selectedCategories,
+  selectedPriorities,
+  selectedStatuses,
   isVietnamese,
   onSearchChange,
-  onCategoryChange,
-  onPriorityChange,
-  onStatusChange,
+  onCategoriesChange,
+  onPrioritiesChange,
+  onStatusesChange,
 }: NotificationFilterBarProps) {
-  const categoryOptions = useMemo(() => [
-    { value: 'ALL', label: isVietnamese ? 'Tất cả danh mục' : 'All Categories' },
-    ...Object.entries(categoryLabels).map(([key, label]) => ({
+  const categoryOptions = useMemo(() =>
+    Object.entries(categoryLabels).map(([key, label]) => ({
       value: key,
       label: isVietnamese ? label.vi : label.en,
-    })),
-  ], [isVietnamese])
+    })), [isVietnamese])
 
   const priorityOptions = useMemo(() => [
-    { value: 'ALL', label: isVietnamese ? 'Tất cả mức độ' : 'All Priorities' },
     { value: 'LOW', label: isVietnamese ? 'Thấp' : 'Low' },
     { value: 'NORMAL', label: isVietnamese ? 'Bình thường' : 'Normal' },
     { value: 'HIGH', label: isVietnamese ? 'Quan trọng' : 'High' },
@@ -54,7 +43,6 @@ export function NotificationFilterBar({
   ], [isVietnamese])
 
   const statusOptions = useMemo(() => [
-    { value: 'ALL', label: isVietnamese ? 'Tất cả trạng thái' : 'All Status' },
     { value: 'UNREAD', label: isVietnamese ? 'Chưa đọc' : 'Unread' },
     { value: 'READ', label: isVietnamese ? 'Đã đọc' : 'Read' },
     { value: 'PINNED', label: isVietnamese ? 'Đã ghim' : 'Pinned' },
@@ -86,25 +74,34 @@ export function NotificationFilterBar({
       </div>
 
       <div className="flex flex-wrap items-center gap-2 w-full md:w-auto">
-        <CustomSelect
-          value={selectedCategory}
-          onChange={(val) => onCategoryChange(val as FilterCategory)}
+        <CustomSelect<string[]>
+          mode="multiple"
+          allowClear
+          value={selectedCategories}
+          onChange={onCategoriesChange}
+          placeholder={isVietnamese ? 'Danh mục' : 'Categories'}
           options={categoryOptions}
           className="w-48"
         />
 
-        <CustomSelect
-          value={selectedPriority}
-          onChange={(val) => onPriorityChange(val as FilterPriority)}
+        <CustomSelect<string[]>
+          mode="multiple"
+          allowClear
+          value={selectedPriorities}
+          onChange={onPrioritiesChange}
+          placeholder={isVietnamese ? 'Mức độ' : 'Priority'}
           options={priorityOptions}
           className="w-44"
         />
 
-        <CustomSelect
-          value={selectedStatus}
-          onChange={(val) => onStatusChange(val as FilterStatus)}
+        <CustomSelect<string[]>
+          mode="multiple"
+          allowClear
+          value={selectedStatuses}
+          onChange={onStatusesChange}
+          placeholder={isVietnamese ? 'Trạng thái' : 'Status'}
           options={statusOptions}
-          className="w-40"
+          className="w-44"
         />
       </div>
     </div>

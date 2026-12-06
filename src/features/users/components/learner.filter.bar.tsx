@@ -1,46 +1,40 @@
-/**
- * @file learner.filter.bar.tsx
- * @description Component giao diện LearnerFilterBar phục vụ khu vực Quản trị Admin
- */
+// Component thanh bộ lọc học viên đa chọn theo trạng thái và gói học cho Quản trị Admin.
 
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Search, X } from 'lucide-react'
-import type { FilterStatus, FilterPlan } from '@/features/users/helpers/learner.helper'
 import { CustomSelect } from '@/components/custom.select'
 
 interface LearnerFilterBarProps {
   searchTerm?: string
   searchQuery?: string
   onSearchChange: (val: string) => void
-  selectedStatus: FilterStatus
-  onStatusChange: (val: FilterStatus) => void
-  selectedPlan: FilterPlan
-  onPlanChange: (val: FilterPlan) => void
+  selectedStatuses: string[]
+  onStatusesChange: (vals: string[]) => void
+  selectedPlans: string[]
+  onPlansChange: (vals: string[]) => void
 }
 
 export function LearnerFilterBar({
   searchTerm,
   searchQuery,
   onSearchChange,
-  selectedStatus,
-  onStatusChange,
-  selectedPlan,
-  onPlanChange,
+  selectedStatuses,
+  onStatusesChange,
+  selectedPlans,
+  onPlansChange,
 }: LearnerFilterBarProps) {
   const { i18n } = useTranslation()
   const isVi = i18n.language === 'vi'
   const currentSearch = searchTerm !== undefined ? searchTerm : (searchQuery || '')
 
   const statusOptions = useMemo(() => [
-    { value: 'ALL', label: isVi ? 'Tất cả trạng thái' : 'All Status' },
     { value: 'ACTIVE', label: isVi ? 'Đang hoạt động' : 'Active' },
     { value: 'INACTIVE', label: isVi ? 'Chưa kích hoạt' : 'Inactive' },
     { value: 'BANNED', label: isVi ? 'Đã bị khóa' : 'Banned' },
   ], [isVi])
 
   const planOptions = useMemo(() => [
-    { value: 'ALL', label: isVi ? 'Tất cả gói học' : 'All Plans' },
     { value: 'free', label: isVi ? 'Gói Miễn Phí' : 'Free Plan' },
     { value: 'premium', label: isVi ? 'Gói Trả Phí (VIP)' : 'Premium Plan (VIP)' },
   ], [isVi])
@@ -66,16 +60,22 @@ export function LearnerFilterBar({
         )}
       </div>
 
-      <CustomSelect
-        value={selectedStatus}
-        onChange={(val) => onStatusChange(val as FilterStatus)}
+      <CustomSelect<string[]>
+        mode="multiple"
+        allowClear
+        value={selectedStatuses}
+        onChange={onStatusesChange}
+        placeholder={isVi ? 'Trạng thái' : 'Status'}
         options={statusOptions}
         className="w-44"
       />
 
-      <CustomSelect
-        value={selectedPlan}
-        onChange={(val) => onPlanChange(val as FilterPlan)}
+      <CustomSelect<string[]>
+        mode="multiple"
+        allowClear
+        value={selectedPlans}
+        onChange={onPlansChange}
+        placeholder={isVi ? 'Gói học' : 'Plans'}
         options={planOptions}
         className="w-44"
       />

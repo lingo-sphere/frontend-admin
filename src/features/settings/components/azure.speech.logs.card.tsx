@@ -1,11 +1,13 @@
+// Thẻ hiển thị nhật ký sử dụng dịch vụ chấm phát âm Azure Speech.
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { Alert, Button, DatePicker, Input, Select, Table, Tag } from 'antd'
+import { Alert, Button, DatePicker, Input, Table, Tag } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import dayjs from 'dayjs'
 import { Download, RefreshCw } from 'lucide-react'
 import { api } from '@/services/api.client'
+import { CustomSelect } from '@/components/custom.select'
 import { azureLogsCsv, azureLogTime, type AzureSpeechLog, type AzureSpeechLogsResponse } from '@/features/settings/helpers/azure.speech.logs'
 
 const today = () => dayjs(new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date()))
@@ -14,7 +16,7 @@ const id = (value?: string) => <span className="break-all font-mono text-xs">{va
 export function AzureSpeechLogsCard() {
   const { i18n } = useTranslation(), vi = (i18n.resolvedLanguage || i18n.language).startsWith('vi'), locale = vi ? 'vi-VN' : 'en-US'
   const [dates, setDates] = useState<[string, string]>([today().subtract(6, 'day').format('YYYY-MM-DD'), today().format('YYYY-MM-DD')])
-  const [search, setSearch] = useState(''), [mode, setMode] = useState(''), [status, setStatus] = useState('')
+  const [search, setSearch] = useState(''), [modes, setModes] = useState<string[]>([]), [selectedStatuses, setSelectedStatuses] = useState<string[]>([])
   const [filters, setFilters] = useState({ dates, q: '', mode: '', status: '' })
   const [page, setPage] = useState(1), [pageSize, setPageSize] = useState(20)
   const { data, isFetching, error, refetch } = useQuery({
@@ -54,11 +56,11 @@ export function AzureSpeechLogsCard() {
     {data?.integration_status === 'ADAPTER_IMPLEMENTED' && <div className="mb-4"><Alert type={data.azure_enabled && data.credentials_configured ? 'success' : 'info'} showIcon title={vi ? 'Đã tích hợp bộ chấm Azure Speech' : 'Azure Speech assessment adapter implemented'} description={vi ? 'Mỗi audio thực gửi Azure được ghi riêng theo bài và lượt thoại. Cache không phát sinh audio gửi mới; chi phí hiển thị là ước tính.' : 'Each audio dispatched to Azure is logged by exercise and turn. Cache reuse sends no new audio; displayed costs are estimates.'} /></div>}
     {data?.integration_status === 'AUDIT_READY_ADAPTER_PENDING' && <div className="mb-4"><Alert type="info" showIcon title={vi ? 'Nhật ký đã sẵn sàng; bộ kết nối chấm Azure chưa triển khai' : 'Audit ready; Azure assessment adapter is pending'} description={vi ? 'Chưa có dữ liệu thật cho đến khi bộ kết nối Azure được triển khai và thực sự gửi audio. Không tạo log hoặc số liệu mẫu trong hệ thống.' : 'Real records appear after the Azure adapter is implemented and sends audio. No sample logs or synthetic usage are created.'} /></div>}
     {data && <p className="mb-4 text-xs text-slate-500">{vi ? 'Cấu hình backend:' : 'Backend configuration:'} {data.credentials_configured ? (vi ? 'đã có key và region' : 'key and region present') : (vi ? 'chưa đủ key/region' : 'key/region missing')} · {data.azure_enabled ? (vi ? 'cờ Azure đang bật' : 'Azure flag enabled') : (vi ? 'cờ Azure đang tắt' : 'Azure flag disabled')}</p>}
-    <form className="mb-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-5" onSubmit={event => { event.preventDefault(); setPage(1); setFilters({ dates, q: search.trim(), mode, status }) }}>
+    <form className="mb-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-5" onSubmit={event => { event.preventDefault(); setPage(1); setFilters({ dates, q: search.trim(), mode: modes.join(','), status: selectedStatuses.join(',') }) }}>
       <label className="flex min-w-0 flex-col gap-1 text-sm">{vi ? 'Khoảng ngày (UTC+7)' : 'Date range (UTC+7)'}<DatePicker.RangePicker value={[dayjs(dates[0]), dayjs(dates[1])]} format="DD/MM/YYYY" allowClear={false} onChange={value => { if (value?.[0] && value[1]) setDates([value[0].format('YYYY-MM-DD'), value[1].format('YYYY-MM-DD')]) }} /></label>
       <label className="flex min-w-0 flex-col gap-1 text-sm">{vi ? 'Người học / bài / mã lượt nộp' : 'Learner / exercise / request'}<Input value={search} maxLength={200} onChange={event => setSearch(event.target.value)} placeholder={vi ? 'Nhập tên hoặc mã' : 'Enter name or ID'} /></label>
-      <label className="flex flex-col gap-1 text-sm">{vi ? 'Chế độ' : 'Mode'}<Select value={mode} onChange={setMode} options={[{ value: '', label: vi ? 'Tất cả' : 'All' }, { value: 'SCRIPTED', label: vi ? 'Theo mẫu' : 'Scripted' }, { value: 'UNSCRIPTED', label: vi ? 'Nói tự do' : 'Unscripted' }]} /></label>
-      <label className="flex flex-col gap-1 text-sm">{vi ? 'Trạng thái' : 'Status'}<Select value={status} onChange={setStatus} options={[{ value: '', label: vi ? 'Tất cả' : 'All' }, ...Object.entries(statuses).map(([value, label]) => ({ value, label }))]} /></label>
+      <div className="flex flex-col gap-1 text-sm"><span>{vi ? 'Chế độ' : 'Mode'}</span><CustomSelect<string[]> mode="multiple" allowClear size="sm" placeholder={vi ? 'Tất cả chế độ' : 'All modes'} value={modes} onChange={setModes} options={[{ value: 'SCRIPTED', label: vi ? 'Theo mẫu' : 'Scripted' }, { value: 'UNSCRIPTED', label: vi ? 'Nói tự do' : 'Unscripted' }]} /></div>
+      <div className="flex flex-col gap-1 text-sm"><span>{vi ? 'Trạng thái' : 'Status'}</span><CustomSelect<string[]> mode="multiple" allowClear size="sm" placeholder={vi ? 'Tất cả trạng thái' : 'All statuses'} value={selectedStatuses} onChange={setSelectedStatuses} options={Object.entries(statuses).map(([value, label]) => ({ value, label }))} /></div>
       <Button className="self-end" type="primary" htmlType="submit" loading={isFetching}>{vi ? 'Áp dụng bộ lọc' : 'Apply filters'}</Button>
     </form>
     {error ? <Alert type="error" showIcon title={vi ? 'Không tải được nhật ký Azure' : 'Unable to load Azure logs'} description={error instanceof Error ? error.message : undefined} /> : <>

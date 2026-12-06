@@ -1,10 +1,12 @@
+// Thẻ hiển thị nhật ký sử dụng AI và quota theo từng lượt truy cập.
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Alert, Button, DatePicker, Input, Select, Table, Tag } from 'antd'
+import { Alert, Button, DatePicker, Input, Table, Tag } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import dayjs from 'dayjs'
 import { Download, RefreshCw } from 'lucide-react'
 import { api } from '@/services/api.client'
+import { CustomSelect } from '@/components/custom.select'
 
 type Execution = {
   model?: string | null; status?: string; input_tokens?: number | null; output_tokens?: number | null
@@ -38,8 +40,8 @@ const vietnamToday = () => dayjs(new Intl.DateTimeFormat('sv-SE', { timeZone: 'A
 export function AiUsageLogsCard() {
   const [dates, setDates] = useState<[string, string]>([vietnamToday().subtract(6, 'day').format('YYYY-MM-DD'), vietnamToday().format('YYYY-MM-DD')])
   const [search, setSearch] = useState('')
-  const [feature, setFeature] = useState('')
-  const [state, setState] = useState('')
+  const [features, setFeatures] = useState<string[]>([])
+  const [states, setStates] = useState<string[]>([])
   const [filters, setFilters] = useState({ dates, q: '', feature: '', status: '' })
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(20)
@@ -82,11 +84,11 @@ export function AiUsageLogsCard() {
       <div><h2 id="ai-usage-title" className="text-lg font-bold">Nhật ký sử dụng AI</h2><p className="mt-1 text-sm text-slate-500">Đối chiếu quota theo từng lượt truy cập, bài tập và thời gian. Mới nhất trước · Giờ Việt Nam (UTC+7).</p></div>
       <div className="flex gap-2"><Button icon={<RefreshCw size={16} />} loading={isFetching} onClick={() => { void refetch() }}>Làm mới</Button><Button icon={<Download size={16} />} disabled={!data?.items.length || isFetching || Boolean(error)} onClick={exportPage}>Xuất trang CSV</Button></div>
     </div>
-    <form className="mb-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-5" onSubmit={event => { event.preventDefault(); setPage(1); setFilters({ dates, q: search.trim(), feature, status: state }) }}>
+    <form className="mb-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-5" onSubmit={event => { event.preventDefault(); setPage(1); setFilters({ dates, q: search.trim(), feature: features.join(','), status: states.join(',') }) }}>
       <label className="flex min-w-0 flex-col gap-1 text-sm">Khoảng ngày (UTC+7)<DatePicker.RangePicker value={[dayjs(dates[0]), dayjs(dates[1])]} format="DD/MM/YYYY" allowClear={false} onChange={value => { if (value?.[0] && value[1]) setDates([value[0].format('YYYY-MM-DD'), value[1].format('YYYY-MM-DD')]) }} /></label>
       <label className="flex min-w-0 flex-col gap-1 text-sm">Người dùng / bài / model<Input value={search} maxLength={200} onChange={event => setSearch(event.target.value)} placeholder="Nhập mã hoặc tên bài tập" /></label>
-      <label className="flex flex-col gap-1 text-sm">Chức năng<Select value={feature} onChange={setFeature} options={[{ value: '', label: 'Tất cả chức năng' }, ...Object.entries(featureNames).map(([value, label]) => ({ value, label }))]} /></label>
-      <label className="flex flex-col gap-1 text-sm">Trạng thái<Select value={state} onChange={setState} options={[{ value: '', label: 'Tất cả trạng thái' }, ...Object.entries(statusNames).map(([value, label]) => ({ value, label }))]} /></label>
+      <div className="flex flex-col gap-1 text-sm"><span>Chức năng</span><CustomSelect<string[]> mode="multiple" allowClear size="sm" placeholder="Tất cả chức năng" value={features} onChange={setFeatures} options={Object.entries(featureNames).map(([value, label]) => ({ value, label }))} /></div>
+      <div className="flex flex-col gap-1 text-sm"><span>Trạng thái</span><CustomSelect<string[]> mode="multiple" allowClear size="sm" placeholder="Tất cả trạng thái" value={states} onChange={setStates} options={Object.entries(statusNames).map(([value, label]) => ({ value, label }))} /></div>
       <Button className="self-end" type="primary" htmlType="submit" loading={isFetching}>Áp dụng bộ lọc</Button>
     </form>
     {error ? <Alert type="error" showIcon title="Không tải được nhật ký AI" description={error instanceof Error ? error.message : 'Vui lòng thử lại.'} /> : <>

@@ -31,8 +31,8 @@ export function ToeicAttemptsTable({ onViewLearnerProfile }: ToeicAttemptsTableP
   const isVi = i18n.language === 'vi'
   const [searchTerm, setSearchTerm] = useState<string>('')
   const debouncedSearch = useDebounce(searchTerm, 300)
-  const [skillsFilter, setSkillsFilter] = useState<string>('ALL')
-  const [scoreBracket, setScoreBracket] = useState<string>('ALL')
+  const [skillsFilters, setSkillsFilters] = useState<string[]>([])
+  const [scoreBrackets, setScoreBrackets] = useState<string[]>([])
   const [currentPage, setCurrentPage] = useState<number>(1)
   const [pageSize, setPageSize] = useState<number>(10)
   const [sortKey, setSortKey] = useState<string | null>('submitted_at')
@@ -40,44 +40,24 @@ export function ToeicAttemptsTable({ onViewLearnerProfile }: ToeicAttemptsTableP
   const [selectedAttemptId, setSelectedAttemptId] = useState<string | null>(null)
 
   const skillsOptions = useMemo(() => [
-    { value: 'ALL', label: isVi ? 'Mọi hệ kỹ năng' : 'All Skills' },
     { value: '2SKILLS', label: isVi ? 'TOEIC 2 Kỹ Năng (LR)' : 'TOEIC 2 Skills (LR)' },
     { value: '4SKILLS', label: isVi ? 'TOEIC 4 Kỹ Năng (LRSW)' : 'TOEIC 4 Skills (LRSW)' },
   ], [isVi])
 
   const scoreOptions = useMemo(() => [
-    { value: 'ALL', label: isVi ? 'Mọi mức điểm TOEIC' : 'All Score Brackets' },
     { value: '755-990', label: '755 - 990 (B2+ / C1)' },
     { value: '505-750', label: '505 - 750 (B1 Trung cấp)' },
     { value: '255-500', label: '255 - 500 (A2 Sơ cấp)' },
     { value: '0-250', label: '0 - 250 (A1 Bắt đầu)' },
-  ], [isVi])
+  ], [])
 
   const queryParams = useMemo(() => {
-    let minScore: number | undefined
-    let maxScore: number | undefined
-
-    if (scoreBracket === '0-250') {
-      minScore = 0
-      maxScore = 250
-    } else if (scoreBracket === '255-500') {
-      minScore = 255
-      maxScore = 500
-    } else if (scoreBracket === '505-750') {
-      minScore = 505
-      maxScore = 750
-    } else if (scoreBracket === '755-990') {
-      minScore = 755
-      maxScore = 990
-    }
-
     return {
       page: currentPage,
       limit: pageSize,
       search: debouncedSearch.trim() || undefined,
-      skills: skillsFilter !== 'ALL' ? skillsFilter : undefined,
-      minScore,
-      maxScore,
+      skills: skillsFilters.length > 0 ? skillsFilters.join(',') : undefined,
+      scoreBrackets: scoreBrackets.length > 0 ? scoreBrackets.join(',') : undefined,
       sortBy:
         sortKey === 'learner'
           ? 'user_id'
@@ -90,7 +70,7 @@ export function ToeicAttemptsTable({ onViewLearnerProfile }: ToeicAttemptsTableP
           : sortKey || undefined,
       sortOrder: sortOrder || undefined,
     }
-  }, [currentPage, pageSize, debouncedSearch, skillsFilter, scoreBracket, sortKey, sortOrder])
+  }, [currentPage, pageSize, debouncedSearch, skillsFilters, scoreBrackets, sortKey, sortOrder])
 
   const { data, isLoading, refetch } = useAdminToeicAttemptsQuery(queryParams)
 
@@ -381,8 +361,8 @@ export function ToeicAttemptsTable({ onViewLearnerProfile }: ToeicAttemptsTableP
         }}
         onResetFilters={async () => {
           setSearchTerm('')
-          setSkillsFilter('ALL')
-          setScoreBracket('ALL')
+          setSkillsFilters([])
+          setScoreBrackets([])
           setSortKey('submitted_at')
           setSortOrder('desc')
           setCurrentPage(1)
@@ -418,22 +398,28 @@ export function ToeicAttemptsTable({ onViewLearnerProfile }: ToeicAttemptsTableP
               />
             </div>
 
-            <CustomSelect
-              value={skillsFilter}
-              onChange={(val) => {
-                setSkillsFilter(val)
+            <CustomSelect<string[]>
+              mode="multiple"
+              allowClear
+              value={skillsFilters}
+              onChange={(vals) => {
+                setSkillsFilters(vals)
                 setCurrentPage(1)
               }}
+              placeholder={isVi ? 'Hệ kỹ năng' : 'Skills'}
               options={skillsOptions}
               className="w-full sm:w-52"
             />
 
-            <CustomSelect
-              value={scoreBracket}
-              onChange={(val) => {
-                setScoreBracket(val)
+            <CustomSelect<string[]>
+              mode="multiple"
+              allowClear
+              value={scoreBrackets}
+              onChange={(vals) => {
+                setScoreBrackets(vals)
                 setCurrentPage(1)
               }}
+              placeholder={isVi ? 'Mức điểm TOEIC' : 'Score brackets'}
               options={scoreOptions}
               className="w-full sm:w-56"
             />

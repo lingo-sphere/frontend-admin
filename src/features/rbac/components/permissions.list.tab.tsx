@@ -32,7 +32,7 @@ export function PermissionsListTab({
 
   const [filterName, setFilterName] = useState('')
   const [filterApi, setFilterApi] = useState('')
-  const [filterModule, setFilterModule] = useState('ALL')
+  const [filterModules, setFilterModules] = useState<string[]>([])
   const debouncedName = useDebounce(filterName, 300)
   const debouncedApi = useDebounce(filterApi, 300)
 
@@ -47,18 +47,16 @@ export function PermissionsListTab({
       pageSize,
       name: debouncedName.trim() || undefined,
       api_path: debouncedApi.trim() || undefined,
-      module: filterModule !== 'ALL' ? filterModule : undefined,
+      module: filterModules.length > 0 ? filterModules.join(',') : undefined,
     }
-  }, [currentPage, pageSize, debouncedName, debouncedApi, filterModule])
+  }, [currentPage, pageSize, debouncedName, debouncedApi, filterModules])
 
   const { data, isLoading: isQueryLoading, refetch } = usePermissionsQuery(queryParams)
-
-
 
   const handleResetFilters = async () => {
     setFilterName('')
     setFilterApi('')
-    setFilterModule('ALL')
+    setFilterModules([])
     setSortKey(null)
     setSortOrder(null)
     setCurrentPage(1)
@@ -257,20 +255,20 @@ export function PermissionsListTab({
             />
           </div>
 
-          <CustomSelect
-            value={filterModule}
-            onChange={(val) => {
-              setFilterModule(val)
+          <CustomSelect<string[]>
+            mode="multiple"
+            allowClear
+            value={filterModules}
+            onChange={(vals) => {
+              setFilterModules(vals)
               setCurrentPage(1)
             }}
-            options={[
-              { value: 'ALL', label: isVi ? 'Tất cả phân hệ' : 'All Modules' },
-              ...modulesList.map((mod) => ({
-                value: mod,
-                label: isVi ? (RBAC_MODULE_LABELS[mod] || `Phân hệ ${mod}`) : `Module ${mod}`,
-              })),
-            ]}
-            className="w-48"
+            placeholder={isVi ? 'Phân hệ' : 'Modules'}
+            options={modulesList.map((mod) => ({
+              value: mod,
+              label: isVi ? (RBAC_MODULE_LABELS[mod] || `Phân hệ ${mod}`) : `Module ${mod}`,
+            }))}
+            className="w-52"
           />
         </>
       }

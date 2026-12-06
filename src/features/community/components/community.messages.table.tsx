@@ -47,8 +47,8 @@ export function CommunityMessagesTable({
   const isVi = i18n.language === 'vi'
 
   const [filterText, setFilterText] = useState('')
-  const [statusFilter, setStatusFilter] = useState('ALL')
-  const [searchQuery, setSearchQuery] = useState({ text: '', status: 'ALL' })
+  const [statusFilters, setStatusFilters] = useState<string[]>([])
+  const [searchQuery, setSearchQuery] = useState<{ text: string; statuses: string[] }>({ text: '', statuses: [] })
   const [currentPage, setCurrentPage] = useState(1)
   const [pageSize, setPageSize] = useState(10)
   const [sortKey, setSortKey] = useState<string | null>(null)
@@ -69,15 +69,15 @@ export function CommunityMessagesTable({
     if (e) e.preventDefault()
     setSearchQuery({
       text: filterText.trim().toLowerCase(),
-      status: statusFilter,
+      statuses: statusFilters,
     })
     setCurrentPage(1)
   }
 
   const handleResetFilters = async () => {
     setFilterText('')
-    setStatusFilter('ALL')
-    setSearchQuery({ text: '', status: 'ALL' })
+    setStatusFilters([])
+    setSearchQuery({ text: '', statuses: [] })
     setSortKey(null)
     setSortOrder(null)
     setCurrentPage(1)
@@ -93,14 +93,14 @@ export function CommunityMessagesTable({
         m.sender_name.toLowerCase().includes(searchQuery.text) ||
         m.sender_id.toLowerCase().includes(searchQuery.text)
 
-      let matchStatus = true
-      if (searchQuery.status === 'PINNED') {
-        matchStatus = Boolean(m.is_pinned && !m.is_deleted)
-      } else if (searchQuery.status === 'DELETED') {
-        matchStatus = Boolean(m.is_deleted)
-      } else if (searchQuery.status === 'ACTIVE') {
-        matchStatus = !m.is_deleted
-      }
+      const matchStatus =
+        searchQuery.statuses.length === 0 ||
+        searchQuery.statuses.some((status) => {
+          if (status === 'PINNED') return Boolean(m.is_pinned && !m.is_deleted)
+          if (status === 'DELETED') return Boolean(m.is_deleted)
+          if (status === 'ACTIVE') return !m.is_deleted
+          return true
+        })
 
       return matchText && matchStatus
     })
@@ -401,16 +401,18 @@ export function CommunityMessagesTable({
         />
       </div>
 
-      <CustomSelect
+      <CustomSelect<string[]>
+        mode="multiple"
+        allowClear
         size="sm"
-        value={statusFilter}
-        onChange={(val) => {
-          setStatusFilter(val)
-          setSearchQuery((prev) => ({ ...prev, status: val }))
+        value={statusFilters}
+        onChange={(vals) => {
+          setStatusFilters(vals)
+          setSearchQuery((prev) => ({ ...prev, statuses: vals }))
           setCurrentPage(1)
         }}
+        placeholder={t('community.statusAll')}
         options={[
-          { value: 'ALL', label: t('community.statusAll') },
           { value: 'PINNED', label: t('community.statusPinned') },
           { value: 'ACTIVE', label: t('community.statusActive') },
           { value: 'DELETED', label: t('community.statusDeleted') },

@@ -120,10 +120,14 @@ export function useCourseLearnersData({
         return { students: [], usersMap: new Map() }
       }
 
+      const selectedIds =
+        selectedCourseId && selectedCourseId !== 'ALL'
+          ? selectedCourseId.split(',').map((id) => id.trim()).filter(Boolean)
+          : []
       const targetCourses =
-        selectedCourseId === 'ALL'
+        selectedIds.length === 0
           ? courses
-          : courses.filter((c) => c.id === selectedCourseId)
+          : courses.filter((c) => selectedIds.includes(c.id))
 
       const [progressResults, usersRes] = await Promise.all([
         Promise.all(
@@ -205,10 +209,14 @@ export function useCourseLearnersData({
     queryFn: async () => {
       if (courses.length === 0) return []
 
+      const selectedIds =
+        selectedCourseId && selectedCourseId !== 'ALL'
+          ? selectedCourseId.split(',').map((id) => id.trim()).filter(Boolean)
+          : []
       const targetCourses =
-        selectedCourseId === 'ALL'
+        selectedIds.length === 0
           ? courses
-          : courses.filter((c) => c.id === selectedCourseId)
+          : courses.filter((c) => selectedIds.includes(c.id))
 
       const submissionResults = await Promise.all(
         targetCourses.map(async (course) => {

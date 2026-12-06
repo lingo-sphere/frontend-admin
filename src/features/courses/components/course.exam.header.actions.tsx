@@ -18,9 +18,9 @@ interface CourseExamHeaderActionsProps {
   isLoading: boolean
   courses: CourseSelectItem[]
   exams: ToeicExamItem[]
-  selectedCourseId: string
+  selectedCourseIds: string[]
   canAccessPlacementTests?: boolean
-  onSelectCourseId: (courseId: string) => void
+  onSelectCourseIds: (courseIds: string[]) => void
   onRefresh: () => void
 }
 
@@ -29,45 +29,37 @@ export function CourseExamHeaderActions({
   isLoading,
   courses,
   exams,
-  selectedCourseId,
+  selectedCourseIds,
   canAccessPlacementTests = true,
-  onSelectCourseId,
+  onSelectCourseIds,
   onRefresh,
 }: CourseExamHeaderActionsProps) {
   const courseOptions: SelectOption[] = useMemo(() => {
-    const list: SelectOption[] = [
-      {
-        value: 'ALL',
-        label: isVi
-          ? `Tất cả khóa học (${exams.length} bài)`
-          : `All Courses (${exams.length})`,
-        badge: String(exams.length),
-        badgeClass: 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300',
-      },
-    ]
-
-    courses.forEach((c) => {
+    return courses.map((c) => {
       const count = exams.filter((e) => e.course_id === c.id).length
-      list.push({
+      return {
         value: c.id,
         label: c.title,
         badge: isVi ? `${count} bài` : `${count}`,
-      })
+      }
     })
-
-    return list
   }, [courses, exams, isVi])
 
   return (
     <>
       <div className="w-64 sm:w-72">
-        <CustomSelect
-          value={selectedCourseId}
-          onChange={onSelectCourseId}
+        <CustomSelect<string[]>
+          mode="multiple"
+          allowClear
+          value={selectedCourseIds}
+          onChange={onSelectCourseIds}
           options={courseOptions}
           size="md"
-          showSearch={courses.length > 5}
-          placeholder={isVi ? 'Chọn khóa học...' : 'Select course...'}
+          placeholder={
+            isVi
+              ? `Khóa học (${exams.length} bài)`
+              : `Courses (${exams.length})`
+          }
         />
       </div>
 

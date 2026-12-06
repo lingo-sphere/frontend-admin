@@ -32,7 +32,7 @@ export function PlacementAttemptsTable({ onViewLearnerProfile }: PlacementAttemp
   const isVi = i18n.language === 'vi'
   const [searchTerm, setSearchTerm] = useState<string>('')
   const debouncedSearch = useDebounce(searchTerm, 300)
-  const [scoreBracket, setScoreBracket] = useState<string>('ALL')
+  const [scoreBrackets, setScoreBrackets] = useState<string[]>([])
   const [currentPage, setCurrentPage] = useState<number>(1)
   const [pageSize, setPageSize] = useState<number>(10)
   const [sortKey, setSortKey] = useState<string | null>('submitted_at')
@@ -40,37 +40,18 @@ export function PlacementAttemptsTable({ onViewLearnerProfile }: PlacementAttemp
   const [selectedAttemptId, setSelectedAttemptId] = useState<string | null>(null)
 
   const scoreOptions = useMemo(() => [
-    { value: 'ALL', label: isVi ? 'Mọi mức điểm TOEIC' : 'All Score Brackets' },
     { value: '0-250', label: '0 - 250 (A1 - Mới bắt đầu)' },
     { value: '255-500', label: '255 - 500 (A2 - Sơ cấp)' },
     { value: '505-750', label: '505 - 750 (B1 - Trung cấp)' },
     { value: '755-990', label: '755 - 990 (B2+/C1 - Nâng cao)' },
-  ], [isVi])
+  ], [])
 
   const queryParams = useMemo(() => {
-    let minScore: number | undefined
-    let maxScore: number | undefined
-
-    if (scoreBracket === '0-250') {
-      minScore = 0
-      maxScore = 250
-    } else if (scoreBracket === '255-500') {
-      minScore = 255
-      maxScore = 500
-    } else if (scoreBracket === '505-750') {
-      minScore = 505
-      maxScore = 750
-    } else if (scoreBracket === '755-990') {
-      minScore = 755
-      maxScore = 990
-    }
-
     return {
       page: currentPage,
       limit: pageSize,
       search: debouncedSearch.trim() || undefined,
-      minScore,
-      maxScore,
+      scoreBrackets: scoreBrackets.length > 0 ? scoreBrackets.join(',') : undefined,
       sortBy:
         sortKey === 'learner'
           ? 'user_id'
@@ -83,7 +64,7 @@ export function PlacementAttemptsTable({ onViewLearnerProfile }: PlacementAttemp
           : sortKey || undefined,
       sortOrder: sortOrder || undefined,
     }
-  }, [currentPage, pageSize, debouncedSearch, scoreBracket, sortKey, sortOrder])
+  }, [currentPage, pageSize, debouncedSearch, scoreBrackets, sortKey, sortOrder])
 
   const { data, isLoading, refetch } = useAdminPlacementAttemptsQuery(queryParams)
 
@@ -339,7 +320,7 @@ export function PlacementAttemptsTable({ onViewLearnerProfile }: PlacementAttemp
         }}
         onResetFilters={async () => {
           setSearchTerm('')
-          setScoreBracket('ALL')
+          setScoreBrackets([])
           setSortKey('submitted_at')
           setSortOrder('desc')
           setCurrentPage(1)
@@ -371,12 +352,15 @@ export function PlacementAttemptsTable({ onViewLearnerProfile }: PlacementAttemp
               />
             </div>
 
-            <CustomSelect
-              value={scoreBracket}
-              onChange={(val) => {
-                setScoreBracket(val)
+            <CustomSelect<string[]>
+              mode="multiple"
+              allowClear
+              value={scoreBrackets}
+              onChange={(vals) => {
+                setScoreBrackets(vals)
                 setCurrentPage(1)
               }}
+              placeholder={isVi ? 'Mức điểm TOEIC' : 'Score brackets'}
               options={scoreOptions}
               className="w-full sm:w-60"
             />

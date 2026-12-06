@@ -17,7 +17,6 @@ import {
   type LearnerPlanSlug,
 } from '@/features/users/hooks/use.learners.query'
 
-import type { FilterStatus, FilterPlan } from '@/features/users/helpers/learner.helper'
 import { LearnerStatsOverview } from '@/features/users/components/learner.stats.overview'
 import { LearnerFilterBar } from '@/features/users/components/learner.filter.bar'
 import { getLearnerColumns, LEARNER_PLAN_OPTIONS } from '@/features/users/components/learner.table.columns'
@@ -38,21 +37,22 @@ export function LearnersPage() {
 
   const [searchTerm, setSearchTerm] = useState<string>('')
   const debouncedSearch = useDebounce(searchTerm, 300)
-  const [selectedStatus, setSelectedStatus] = useState<FilterStatus>('ALL')
-  const [selectedPlan, setSelectedPlan] = useState<FilterPlan>('ALL')
+  const [selectedStatuses, setSelectedStatuses] = useState<string[]>([])
+  const [selectedPlans, setSelectedPlans] = useState<string[]>([])
   const [currentPage, setCurrentPage] = useState<number>(1)
   const [pageSize, setPageSize] = useState<number>(10)
   const [sortKey, setSortKey] = useState<string | null>(null)
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc' | null>(null)
 
   const queryParams = useMemo(() => {
+    const mappedStatuses = selectedStatuses.map((s) => (s === 'BANNED' ? 'BLOCKED' : s))
     return {
       role: 'STUDENT',
       page: currentPage,
       limit: pageSize,
       search: debouncedSearch.trim() || undefined,
-      status: selectedStatus !== 'ALL' ? (selectedStatus === 'BANNED' ? 'BLOCKED' : selectedStatus) : undefined,
-      plan: selectedPlan !== 'ALL' ? selectedPlan : undefined,
+      status: mappedStatuses.length > 0 ? mappedStatuses.join(',') : undefined,
+      plan: selectedPlans.length > 0 ? selectedPlans.join(',') : undefined,
       sortBy:
         sortKey === 'user'
           ? 'full_name'
@@ -63,7 +63,7 @@ export function LearnersPage() {
           : sortKey || undefined,
       sortOrder: sortOrder || undefined,
     }
-  }, [currentPage, pageSize, debouncedSearch, selectedStatus, selectedPlan, sortKey, sortOrder])
+  }, [currentPage, pageSize, debouncedSearch, selectedStatuses, selectedPlans, sortKey, sortOrder])
 
   const { data, isLoading, refetch } = useLearnersQuery(queryParams)
   const { isReloading: isRefreshing, trigger: handleRefresh } = useReloadAnimation(refetch)
@@ -96,8 +96,8 @@ export function LearnersPage() {
 
   const handleResetFilters = async () => {
     setSearchTerm('')
-    setSelectedStatus('ALL')
-    setSelectedPlan('ALL')
+    setSelectedStatuses([])
+    setSelectedPlans([])
     setSortKey(null)
     setSortOrder(null)
     setCurrentPage(1)
@@ -230,14 +230,14 @@ export function LearnersPage() {
               setSearchTerm(term)
               setCurrentPage(1)
             }}
-            selectedStatus={selectedStatus}
-            onStatusChange={(status) => {
-              setSelectedStatus(status)
+            selectedStatuses={selectedStatuses}
+            onStatusesChange={(statuses) => {
+              setSelectedStatuses(statuses)
               setCurrentPage(1)
             }}
-            selectedPlan={selectedPlan}
-            onPlanChange={(plan) => {
-              setSelectedPlan(plan)
+            selectedPlans={selectedPlans}
+            onPlansChange={(plans) => {
+              setSelectedPlans(plans)
               setCurrentPage(1)
             }}
           />

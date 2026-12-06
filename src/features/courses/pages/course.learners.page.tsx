@@ -147,24 +147,40 @@ export function CourseLearnersPage() {
     setProgressSortOrder(order);
   };
 
+  const selectedCourseIds = useMemo(
+    () =>
+      selectedCourseId && selectedCourseId !== "ALL"
+        ? selectedCourseId.split(",").map((id) => id.trim()).filter(Boolean)
+        : [],
+    [selectedCourseId]
+  );
+
+  const handleSelectCourseIds = useCallback(
+    (ids: string[]) => {
+      setSelectedCourseId(ids.length > 0 ? ids.join(",") : "ALL");
+      setProgressCurrentPage(1);
+    },
+    [setSelectedCourseId]
+  );
+
   const handleSelectStudentDetail = useCallback(
     (st: StudentProgressItem) => {
       const targetCourseId =
-        st.course_id || (selectedCourseId !== "ALL" ? selectedCourseId : "all");
+        st.course_id || (selectedCourseIds.length === 1 ? selectedCourseIds[0] : "all");
       storage.session.set(STORAGE_KEYS.ACTIVE_STUDENT_PROGRESS, st);
       navigate(`/course-learners/${targetCourseId}/students/${st.user_id}`);
     },
-    [selectedCourseId, navigate]
+    [selectedCourseIds, navigate]
   );
 
   const handleSelectReminderHistory = useCallback(
     (st: StudentProgressItem) => {
       const targetCourseId =
-        st.course_id || (selectedCourseId !== "ALL" ? selectedCourseId : "all");
+        st.course_id || (selectedCourseIds.length === 1 ? selectedCourseIds[0] : "all");
       storage.session.set(STORAGE_KEYS.ACTIVE_STUDENT_PROGRESS, st);
       navigate(`/course-learners/${targetCourseId}/reminders/${st.user_id}`);
     },
-    [selectedCourseId, navigate]
+    [selectedCourseIds, navigate]
   );
 
   const progressColumns = useMemo(
@@ -190,8 +206,8 @@ export function CourseLearnersPage() {
       <CourseProgressTableTab
         isVi={isVi}
         courses={courses}
-        selectedCourseId={selectedCourseId}
-        onSelectCourseId={setSelectedCourseId}
+        selectedCourseIds={selectedCourseIds}
+        onSelectCourseIds={handleSelectCourseIds}
         progressSearch={progressSearch}
         onProgressSearchChange={setProgressSearch}
         progressStatusFilter={progressStatusFilter}

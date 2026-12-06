@@ -1,7 +1,4 @@
-/**
- * @file course.exam.filter.bar.tsx
- * @description Thanh công cụ tìm kiếm và lọc bài thi theo loại (Challenge, Final Test, Đầu vào hệ thống) và trạng thái
- */
+// Thanh công cụ tìm kiếm và lọc đa chọn bài thi theo loại và trạng thái.
 
 import { useMemo } from 'react'
 import { Search, X } from 'lucide-react'
@@ -11,24 +8,23 @@ interface CourseExamFilterBarProps {
   isVi: boolean
   searchQuery: string
   onSearchChange: (q: string) => void
-  typeFilter: string
-  onTypeFilterChange: (type: string) => void
-  statusFilter: string
-  onStatusFilterChange: (status: string) => void
+  typeFilters: string[]
+  onTypeFiltersChange: (types: string[]) => void
+  statusFilters: string[]
+  onStatusFiltersChange: (statuses: string[]) => void
 }
 
 export function CourseExamFilterBar({
   isVi,
   searchQuery,
   onSearchChange,
-  typeFilter,
-  onTypeFilterChange,
-  statusFilter,
-  onStatusFilterChange,
+  typeFilters,
+  onTypeFiltersChange,
+  statusFilters,
+  onStatusFiltersChange,
 }: CourseExamFilterBarProps) {
   const typeOptions: SelectOption[] = useMemo(
     () => [
-      { value: 'ALL', label: isVi ? 'Tất cả loại bài thi' : 'All Exam Types' },
       { value: 'DIAGNOSTIC_TEST', label: isVi ? 'Đầu vào Hệ thống' : 'System Placement' },
       { value: 'CHALLENGE_TEST', label: isVi ? 'Thử thách (Challenge)' : 'Challenge Test' },
       { value: 'FULL_TEST', label: isVi ? 'Tốt nghiệp (Final Test)' : 'Final Course Exam' },
@@ -38,7 +34,6 @@ export function CourseExamFilterBar({
 
   const statusOptions: SelectOption[] = useMemo(
     () => [
-      { value: 'ALL', label: isVi ? 'Tất cả trạng thái' : 'All Status' },
       { value: 'PUBLISHED', label: isVi ? 'Đã xuất bản (Public)' : 'Published' },
       { value: 'DRAFT', label: isVi ? 'Bản nháp (Private)' : 'Draft' },
     ],
@@ -67,16 +62,22 @@ export function CourseExamFilterBar({
         )}
       </div>
 
-      <CustomSelect
-        value={typeFilter}
-        onChange={onTypeFilterChange}
+      <CustomSelect<string[]>
+        mode="multiple"
+        allowClear
+        value={typeFilters}
+        onChange={onTypeFiltersChange}
+        placeholder={isVi ? 'Loại bài thi' : 'Exam types'}
         options={typeOptions}
         className="w-52"
       />
 
-      <CustomSelect
-        value={statusFilter}
-        onChange={onStatusFilterChange}
+      <CustomSelect<string[]>
+        mode="multiple"
+        allowClear
+        value={statusFilters}
+        onChange={onStatusFiltersChange}
+        placeholder={isVi ? 'Trạng thái' : 'Status'}
         options={statusOptions}
         className="w-44"
       />

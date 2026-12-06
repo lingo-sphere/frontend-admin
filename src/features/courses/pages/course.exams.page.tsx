@@ -26,18 +26,18 @@ export function CourseExamsPage() {
     isVi,
     isTeacher,
     courses,
-    selectedCourseId,
-    setSelectedCourseId,
+    selectedCourseIds,
+    setSelectedCourseIds,
     exams,
     filteredExams,
     paginatedExams,
     isLoading,
     searchQuery,
     setSearchQuery,
-    typeFilter,
-    setTypeFilter,
-    statusFilter,
-    setStatusFilter,
+    typeFilters,
+    setTypeFilters,
+    statusFilters,
+    setStatusFilters,
     viewMode,
     setViewMode,
     currentPage,
@@ -80,7 +80,7 @@ export function CourseExamsPage() {
     <div className="space-y-6 animate-in fade-in duration-200">
       <CourseExamStatsOverview stats={stats} isVi={isVi} isLoading={isLoading} />
 
-      {typeFilter === 'DIAGNOSTIC_TEST' && (
+      {typeFilters.includes('DIAGNOSTIC_TEST') && (
         <div className="p-4 rounded-2xl bg-indigo-50/70 dark:bg-indigo-950/40 border border-indigo-200/80 dark:border-indigo-800/80 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="text-xs text-indigo-900 dark:text-indigo-200">
             <span className="font-bold block mb-0.5">
@@ -128,7 +128,7 @@ export function CourseExamsPage() {
         }
         isLoading={isLoading}
         emptyText={
-          typeFilter === 'DIAGNOSTIC_TEST'
+          typeFilters.includes('DIAGNOSTIC_TEST')
             ? (isVi
                 ? 'Đề thi đầu vào hệ thống được quản lý tại mục "Đề thi đầu vào". Bấm nút "Đề thi đầu vào" ở góc phải để tạo và quản lý.'
                 : 'System placement tests are managed in the dedicated "Placement Tests" section. Click the "Placement Tests" button at top right.')
@@ -164,10 +164,10 @@ export function CourseExamsPage() {
             isLoading={isLoading}
             courses={courses}
             exams={exams}
-            selectedCourseId={selectedCourseId}
+            selectedCourseIds={selectedCourseIds}
             canAccessPlacementTests={canAccessPlacementTests}
-            onSelectCourseId={(id) => {
-              setSelectedCourseId(id)
+            onSelectCourseIds={(ids) => {
+              setSelectedCourseIds(ids)
               setCurrentPage(1)
             }}
             onRefresh={loadData}
@@ -181,14 +181,14 @@ export function CourseExamsPage() {
               setSearchQuery(q)
               setCurrentPage(1)
             }}
-            typeFilter={typeFilter}
-            onTypeFilterChange={(t) => {
-              setTypeFilter(t)
+            typeFilters={typeFilters}
+            onTypeFiltersChange={(t) => {
+              setTypeFilters(t)
               setCurrentPage(1)
             }}
-            statusFilter={statusFilter}
-            onStatusFilterChange={(s) => {
-              setStatusFilter(s)
+            statusFilters={statusFilters}
+            onStatusFiltersChange={(s) => {
+              setStatusFilters(s)
               setCurrentPage(1)
             }}
           />
