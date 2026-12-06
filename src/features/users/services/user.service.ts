@@ -52,6 +52,16 @@ export const userService = {
     )
   },
 
+  async updateUserSubscription(
+    userId: string,
+    planSlug: 'free' | 'vip-1-month' | 'vip-3-month' | 'vip-1-year' | 'vip-lifetime',
+  ): Promise<{ user_id: string; is_premium: boolean; plan_slug: string; expires_at?: string | null }> {
+    return api.patch<{ user_id: string; is_premium: boolean; plan_slug: string; expires_at?: string | null }>(
+      API_CONFIG.ENDPOINTS.USERS.UPDATE_SUBSCRIPTION(userId),
+      { plan_slug: planSlug },
+    )
+  },
+
   async resetLearnerData(userId: string): Promise<{ success: boolean; message: string }> {
     return api.post<{ success: boolean; message: string }>(
       API_CONFIG.ENDPOINTS.USERS.RESET_DATA(userId),

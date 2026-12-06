@@ -50,7 +50,6 @@ export function IndependentGradingPanel({ endpoint, aiViewed = false, readOnly =
 }
 
 function IndependentForm({ endpoint, evidence, aiViewed }: { endpoint: string; evidence: Evidence; aiViewed: boolean }) {
-  const issuesId = useId()
   const client = useQueryClient()
   const [draft, setDraft] = useState(emptyTeacherDraft)
   const [feedback, setFeedback] = useState('')
@@ -133,11 +132,12 @@ function IndependentForm({ endpoint, evidence, aiViewed }: { endpoint: string; e
           <label className="block space-y-1 text-sm font-medium"><span>Trước khi chấm, bạn đã xem điểm hoặc nhận xét AI của bài này ở nơi khác chưa?</span><select required value={priorExposure} onChange={e => setPriorExposure(e.target.value)} className="min-h-11 w-full rounded-lg border bg-white p-2 font-normal dark:bg-slate-900"><option value="">Chọn xác nhận</option><option value="no">Chưa xem</option><option value="yes">Đã xem</option></select></label>
           <label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={confirmed} onChange={e => setConfirmed(e.target.checked)} className="mt-1 size-4 shrink-0" /><span>Tôi đã kiểm tra đề và bài làm gốc, tự đánh giá và tự nhập phiếu chấm này.</span></label>
         </fieldset>
-        {!!blockers.length && <ul id={issuesId} className="list-disc space-y-1 pl-5 text-sm text-slate-600 dark:text-slate-300">{blockers.map(b => <li key={b}>{b}</li>)}</ul>}
         {save.isError && <p role="alert" className="text-sm text-rose-700">{save.error.message}</p>}
-        {priorExposure === 'yes' && <Button loading={decline.isPending} onClick={() => decline.mutate()}>Trả suất chấm — tôi đã xem kết quả AI</Button>}
         {decline.isError && <p role="alert" className="text-sm text-rose-700">{decline.error.message}</p>}
-        <Button htmlType="submit" type="primary" loading={save.isPending} disabled={Boolean(blockers.length)} aria-describedby={blockers.length ? issuesId : undefined}>Lưu và chốt điểm giáo viên</Button>
+        <div className="flex flex-wrap items-center gap-3 pt-1">
+          {priorExposure === 'yes' && <Button loading={decline.isPending} onClick={() => decline.mutate()}>Trả suất chấm — tôi đã xem kết quả AI</Button>}
+          <Button htmlType="submit" type="primary" loading={save.isPending} disabled={Boolean(blockers.length)}>Lưu và chốt điểm giáo viên</Button>
+        </div>
       </form>}
     {evidence.skill === 'OBJECTIVE' && !evidence.questions.length && !evidence.submissions?.length && <p role="status" className="text-sm">Phiên này chưa có đề và bài làm gốc để chấm độc lập.</p>}
   </div>

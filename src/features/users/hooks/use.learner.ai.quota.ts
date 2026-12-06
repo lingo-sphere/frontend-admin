@@ -17,7 +17,9 @@ export function useLearnerAiQuota({ user, isOpen, onSuccess }: UseLearnerAiQuota
   const [isResetting, setIsResetting] = useState<boolean>(false)
   const [isSavingCustom, setIsSavingCustom] = useState<boolean>(false)
 
-  const [customChatLimit, setCustomChatLimit] = useState<number>(5)
+  const [customChatLimit, setCustomChatLimit] = useState<number>(30)
+  const [customEvalLimit, setCustomEvalLimit] = useState<number>(15)
+  const [customTransLimit, setCustomTransLimit] = useState<number>(5)
   const [customContextTokens, setCustomContextTokens] = useState<number>(1000)
 
   const loadUserQuota = useCallback(async () => {
@@ -27,7 +29,9 @@ export function useLearnerAiQuota({ user, isOpen, onSuccess }: UseLearnerAiQuota
       const res = await aiAdminService.getUserAiQuota(user.user_id)
       if (res?.status) {
         setQuotaStatus(res.status)
-        setCustomChatLimit(res.status.chat.limit || 5)
+        setCustomChatLimit(res.status.chat.limit || 30)
+        setCustomEvalLimit(res.status.evaluation?.limit || 15)
+        setCustomTransLimit(res.status.translation.limit || 5)
         setCustomContextTokens(res.status.context_token_limit || 1000)
       }
     } catch {
@@ -68,6 +72,8 @@ export function useLearnerAiQuota({ user, isOpen, onSuccess }: UseLearnerAiQuota
     try {
       const res = await aiAdminService.updateUserAiQuota(user.user_id, {
         chat_messages_limit: Number(customChatLimit),
+        evaluation_quota_monthly: Number(customEvalLimit),
+        translation_quota_monthly: Number(customTransLimit),
         context_token_limit: Number(customContextTokens),
       })
       if (res?.status) {
@@ -87,6 +93,11 @@ export function useLearnerAiQuota({ user, isOpen, onSuccess }: UseLearnerAiQuota
   const chatUsed = quotaStatus?.chat?.used || 0
   const chatLimit = quotaStatus?.chat?.limit || customChatLimit
   const chatPercent = isUnlimited ? 0 : Math.min(100, Math.round((chatUsed / (chatLimit || 1)) * 100))
+  const evalUsed = quotaStatus?.evaluation?.used || 0
+  const evalLimit = quotaStatus?.evaluation?.limit || customEvalLimit
+  const transUsed = quotaStatus?.translation?.used || 0
+  const transLimit = quotaStatus?.translation?.limit || customTransLimit
+  const hasAnyUsage = chatUsed > 0 || evalUsed > 0 || transUsed > 0
 
   return {
     quotaStatus,
@@ -95,12 +106,21 @@ export function useLearnerAiQuota({ user, isOpen, onSuccess }: UseLearnerAiQuota
     isSavingCustom,
     customChatLimit,
     setCustomChatLimit,
+    customEvalLimit,
+    setCustomEvalLimit,
+    customTransLimit,
+    setCustomTransLimit,
     customContextTokens,
     setCustomContextTokens,
     isUnlimited,
     chatUsed,
     chatLimit,
     chatPercent,
+    evalUsed,
+    evalLimit,
+    transUsed,
+    transLimit,
+    hasAnyUsage,
     loadUserQuota,
     handleResetQuota,
     handleSaveCustomLimits,

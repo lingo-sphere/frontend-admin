@@ -130,3 +130,22 @@ export function useResetLearnerDataMutation() {
   })
 }
 
+export type LearnerPlanSlug = 'free' | 'vip-1-month' | 'vip-3-month' | 'vip-1-year' | 'vip-lifetime'
+
+export function useUpdateLearnerSubscriptionMutation() {
+  const queryClient = useQueryClient()
+
+  return useMutation<
+    { user_id: string; is_premium: boolean; plan_slug: string; expires_at?: string | null },
+    Error,
+    { userId: string; planSlug: LearnerPlanSlug }
+  >({
+    mutationFn: async ({ userId, planSlug }) => {
+      return userService.updateUserSubscription(userId, planSlug)
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: userKeys.all })
+    },
+  })
+}
+
