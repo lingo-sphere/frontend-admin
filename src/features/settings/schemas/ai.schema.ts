@@ -23,6 +23,8 @@ export const FreeTierAiLimitsSchema = z.object({
   context_token_limit: z.number(),
   translation_quota_monthly: z.number(),
   evaluation_quota_monthly: z.number(),
+  free_owned_decks_limit: z.number().default(2),
+  free_saved_decks_limit: z.number().default(3),
 }).passthrough()
 
 export const UserAiQuotaStatusSchema = z.object({
