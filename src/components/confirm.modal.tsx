@@ -1,15 +1,16 @@
 // Modal xác nhận thao tác quản trị hệ thống với giao diện SaaS hiện đại hỗ trợ cả Light và Dark theme.
 import { useEffect } from 'react'
-import { AlertTriangle, Ban, Trash2, X } from 'lucide-react'
+import { createPortal } from 'react-dom'
+import { AlertTriangle, Ban, Crown, Trash2, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 interface ConfirmModalProps {
   isOpen: boolean
   onClose: () => void
   onConfirm: () => void
-  type?: 'danger' | 'warning' | 'success'
-  variant?: 'danger' | 'warning' | 'success'
-  icon?: 'ban' | 'delete' | 'warning'
+  type?: 'danger' | 'warning' | 'success' | 'info'
+  variant?: 'danger' | 'warning' | 'success' | 'info'
+  icon?: 'ban' | 'delete' | 'warning' | 'vip'
   title: string
   message?: string
   description?: string
@@ -67,6 +68,8 @@ export function ConfirmModal({
         return <Ban className="w-6 h-6" />
       case 'delete':
         return <Trash2 className="w-6 h-6" />
+      case 'vip':
+        return <Crown className="w-6 h-6" />
       default:
         return <AlertTriangle className="w-6 h-6" />
     }
@@ -80,6 +83,8 @@ export function ConfirmModal({
         return 'bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 border border-amber-200 dark:border-amber-800'
       case 'success':
         return 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800'
+      case 'info':
+        return 'bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 border border-amber-200 dark:border-amber-800'
       default:
         return 'bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-800'
     }
@@ -93,16 +98,20 @@ export function ConfirmModal({
         return 'bg-amber-600 hover:bg-amber-700 text-white shadow-sm shadow-amber-600/30'
       case 'success':
         return 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm shadow-emerald-600/30'
+      case 'info':
+        return 'bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm shadow-indigo-600/30'
       default:
         return 'bg-rose-600 hover:bg-rose-700 text-white shadow-sm shadow-rose-600/30'
     }
   }
 
-  return (
+  return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 dark:bg-black/60 backdrop-blur-xs animate-in fade-in duration-150"
+      onClick={() => !isLoading && onClose()}
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/30 dark:bg-black/50 backdrop-blur-[2px] animate-in fade-in duration-150"
     >
       <div
+        onClick={(e) => e.stopPropagation()}
         className="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-2xl relative z-10 flex flex-col items-center text-center gap-4 animate-in zoom-in-95 duration-150"
       >
         <button
@@ -143,6 +152,7 @@ export function ConfirmModal({
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   )
 }

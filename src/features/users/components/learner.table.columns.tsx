@@ -1,10 +1,28 @@
 // Định nghĩa các cột hiển thị bảng danh sách học viên trong trang quản trị
 import { Target, Sparkles, Flame, Crown, Ban, CheckCircle, RotateCcw, Trophy, Bell } from 'lucide-react'
-import { Button, Tooltip } from 'antd'
+import { Button, Select, Tooltip } from 'antd'
 import type { User } from '@/features/users/types/learner.types'
+import type { LearnerPlanSlug } from '@/features/users/hooks/use.learners.query'
 import type { DataTableColumn } from '@/components/data.table'
 import { TableRowActions, ActionPopconfirmButton } from '@/components/table.row.actions'
 import { resolveMediaUrl } from '@/lib/media.utils'
+
+export const LEARNER_PLAN_OPTIONS: Array<{ value: LearnerPlanSlug; labelVi: string; labelEn: string }> = [
+  { value: 'free', labelVi: 'Miễn phí', labelEn: 'Free' },
+  { value: 'vip-1-month', labelVi: 'VIP 1 tháng', labelEn: 'VIP 1 Month' },
+  { value: 'vip-3-month', labelVi: 'VIP 3 tháng', labelEn: 'VIP 3 Months' },
+  { value: 'vip-1-year', labelVi: 'VIP 1 năm', labelEn: 'VIP 1 Year' },
+  { value: 'vip-lifetime', labelVi: 'VIP Trọn đời', labelEn: 'VIP Lifetime' },
+]
+
+function normalizeUserPlanSlug(u: User): LearnerPlanSlug {
+  if (!u.is_premium) return 'free'
+  const slug = (u.current_plan_slug || '').toLowerCase()
+  if (slug === 'vip-1-month' || slug === 'vip-3-month' || slug === 'vip-1-year' || slug === 'vip-lifetime') {
+    return slug
+  }
+  return 'vip-1-month'
+}
 
 interface GetLearnerColumnsOptions {
   isVi?: boolean
@@ -14,6 +32,7 @@ interface GetLearnerColumnsOptions {
   onOpenAiQuotaModal?: (user: User) => void
   onResetData?: (user: User) => Promise<void> | void
   onRemindLearner?: (user: User) => void
+  onSelectPlan?: (user: User, planSlug: LearnerPlanSlug) => void
 }
 
 export function getLearnerColumns({
@@ -24,6 +43,7 @@ export function getLearnerColumns({
   onOpenAiQuotaModal,
   onResetData,
   onRemindLearner,
+  onSelectPlan,
 }: GetLearnerColumnsOptions): DataTableColumn<User>[] {
   const handleView = onViewProfile || onViewDetails || (() => {})
   return [
@@ -103,20 +123,53 @@ export function getLearnerColumns({
       key: 'plan',
       sortable: true,
       title: isVi ? 'Gói học' : 'Plan',
-      width: 130,
+      width: 155,
       align: 'center',
       render: (u) => {
+        const currentSlug = normalizeUserPlanSlug(u)
+        if (!onSelectPlan) {
+          const matched = LEARNER_PLAN_OPTIONS.find((opt) => opt.value === currentSlug)
+          return (
+            <span
+              className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${
+                u.is_premium
+                  ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20'
+                  : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400 border-slate-200 dark:border-slate-700'
+              }`}
+            >
+              {u.is_premium && <Crown className="w-3 h-3 text-amber-500" />}
+              <span>{matched ? (isVi ? matched.labelVi : matched.labelEn) : (u.is_premium ? 'VIP Premium' : (isVi ? 'Miễn phí' : 'Free'))}</span>
+            </span>
+          )
+        }
+
         return (
-          <span
-            className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${
-              u.is_premium
-                ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20'
-                : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400 border-slate-200 dark:border-slate-700'
-            }`}
-          >
-            {u.is_premium && <Crown className="w-3 h-3 text-amber-500" />}
-            <span>{u.is_premium ? 'VIP Premium' : (isVi ? 'Miễn phí' : 'Free')}</span>
-          </span>
+          <div onClick={(e) => e.stopPropagation()} className="flex justify-center">
+            <Select<LearnerPlanSlug>
+              size="small"
+              value={currentSlug}
+              onChange={(nextSlug) => {
+                if (nextSlug !== currentSlug) {
+                  onSelectPlan(u, nextSlug)
+                }
+              }}
+              popupMatchSelectWidth={false}
+              className={`min-w-[132px] text-left [&_.ant-select-selector]:!rounded-full [&_.ant-select-selector]:!text-[11px] [&_.ant-select-selector]:!font-bold ${
+                u.is_premium
+                  ? '[&_.ant-select-selector]:!bg-amber-500/10 [&_.ant-select-selector]:!border-amber-500/30 [&_.ant-select-selection-item]:!text-amber-700 dark:[&_.ant-select-selection-item]:!text-amber-300'
+                  : '[&_.ant-select-selector]:!bg-slate-100 dark:[&_.ant-select-selector]:!bg-slate-800 [&_.ant-select-selector]:!border-slate-200 dark:[&_.ant-select-selector]:!border-slate-700 [&_.ant-select-selection-item]:!text-slate-600 dark:[&_.ant-select-selection-item]:!text-slate-300'
+              }`}
+              options={LEARNER_PLAN_OPTIONS.map((opt) => ({
+                value: opt.value,
+                label: (
+                  <span className="inline-flex items-center gap-1.5">
+                    {opt.value !== 'free' && <Crown className="w-3 h-3 text-amber-500 shrink-0" />}
+                    <span>{isVi ? opt.labelVi : opt.labelEn}</span>
+                  </span>
+                ),
+              }))}
+            />
+          </div>
         )
       },
     },

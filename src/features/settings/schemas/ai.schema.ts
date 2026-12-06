@@ -29,6 +29,7 @@ export const UserAiQuotaStatusSchema = z.object({
   user_id: z.string(),
   is_premium: z.boolean(),
   plan_type: z.string(),
+  period: z.string().optional(),
   chat: z.object({
     used: z.number(),
     limit: z.number().nullable().optional(),
@@ -41,6 +42,12 @@ export const UserAiQuotaStatusSchema = z.object({
     remaining: z.number(),
     is_unlimited: z.boolean(),
   }),
+  evaluation: z.object({
+    used: z.number(),
+    limit: z.number().nullable().optional(),
+    remaining: z.number(),
+    is_unlimited: z.boolean(),
+  }).optional(),
   context_token_limit: z.number(),
 }).passthrough()
 
