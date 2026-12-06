@@ -229,9 +229,10 @@ function ColumnFilter({
           placeholder={isVi ? 'Chọn giá trị' : 'Select values'}
           value={selectedKeys}
           options={options}
-          onChange={(value) =>
-            setSelectedKeys(value === undefined ? [] : Array.isArray(value) ? value : [value])
-          }
+          onChange={(value) => {
+            const list = Array.isArray(value) ? value : value === undefined || value === null ? [] : [value]
+            setSelectedKeys(list.filter((item) => item !== undefined && item !== null && String(item).trim() !== ''))
+          }}
         />
       ) : kind === 'text' ? (
         <Input
@@ -260,10 +261,10 @@ function ColumnFilter({
         <CustomSelect
           aria-label={isVi ? 'Giá trị lọc cột' : 'Column filter value'}
           style={{ width: '100%' }}
-          mode={kind === 'media' ? undefined : 'multiple'}
+          mode="multiple"
           allowClear
-          placeholder={isVi ? 'Chọn giá trị' : 'Select value'}
-          value={kind === 'media' ? selectedKeys[0] : selectedKeys}
+          placeholder={isVi ? 'Chọn giá trị' : 'Select values'}
+          value={selectedKeys}
           options={
             kind === 'media'
               ? [
@@ -272,9 +273,10 @@ function ColumnFilter({
                 ]
               : options
           }
-          onChange={(value) =>
-            setSelectedKeys(value === undefined ? [] : Array.isArray(value) ? value : [value])
-          }
+          onChange={(value) => {
+            const list = Array.isArray(value) ? value : value === undefined || value === null ? [] : [value]
+            setSelectedKeys(list.filter((item) => item !== undefined && item !== null && String(item).trim() !== ''))
+          }}
         />
       )}
       <Space style={{ marginTop: 12 }}>

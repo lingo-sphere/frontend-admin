@@ -62,7 +62,6 @@ export function PracticeSubmissionsTable({ skill, onOpenReview }: {
 
   const statusQuery = statuses.length > 0 ? statuses.join(',') : 'ALL'
   const standardQuery = standards.length > 0 ? standards.join(',') : ''
-  const isOnlyFailed = statuses.length === 1 && statuses[0] === 'FAILED'
 
   const query = useQuery({
     queryKey: ['practice-submissions', user?.user_id, skill, statusQuery, standardQuery, search, fromDate, toDate, page, pageSize],
@@ -409,7 +408,6 @@ export function PracticeSubmissionsTable({ skill, onOpenReview }: {
                 mode="multiple"
                 allowClear
                 value={standards}
-                disabled={isOnlyFailed}
                 onChange={(values) => {
                   setStandards(values)
                   setPage(1)
