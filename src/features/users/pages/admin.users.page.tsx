@@ -48,7 +48,7 @@ export function AdminUsersPage() {
       const matchSearch =
         a.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
         a.email.toLowerCase().includes(searchTerm.toLowerCase())
-      const matchRole = selectedRoles.length === 0 || selectedRoles.includes(a.role)
+      const matchRole = selectedRoles.length === 0 || selectedRoles.includes(a.role.toUpperCase())
       const matchStatus =
         selectedStatuses.length === 0 ||
         (selectedStatuses.includes('ACTIVE') && a.is_active) ||
