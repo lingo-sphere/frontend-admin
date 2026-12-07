@@ -28,7 +28,6 @@ export async function fetchLearners(queryParams: UserQueryParams): Promise<Pagin
     placement_reading_score: u.placement_reading_score ?? undefined,
     placement_tested_at: u.placement_tested_at || undefined,
     placement_skills_type: u.placement_skills_type || undefined,
-    total_xp: u.total_xp ?? 0,
     current_streak: u.current_streak ?? 0,
     is_premium: Boolean(u.is_premium),
     status: (u.status === 'BLOCKED' ? 'BANNED' : 'ACTIVE') as User['status'],

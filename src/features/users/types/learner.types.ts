@@ -20,7 +20,6 @@ export interface User {
   current_plan_slug?: string
   created_at: string
 
-  total_xp: number
   level: number
   current_streak: number
   longest_streak: number

@@ -103,7 +103,6 @@ export function DashboardPage() {
   const activeTodayCount = analytics?.overview.active_users_today ?? 0
   const vipUsersCount = analytics?.overview.total_vip_users ?? usersData.filter((u) => u.is_premium).length
   const standardUsersCount = Math.max(0, totalUsersCount - vipUsersCount)
-  const totalSystemXp = analytics?.overview.total_system_xp ?? 0
   const maxUserStreak = analytics?.overview.max_user_streak ?? 0
 
   const studentsCount = usersData.filter((u) => !u.role || u.role.toUpperCase() === 'STUDENT').length
@@ -252,7 +251,6 @@ export function DashboardPage() {
       <div className="grid grid-cols-12 gap-6">
         <div className="col-span-12 lg:col-span-6">
           <VuexyEarningReportsCard
-            totalXp={totalSystemXp}
             maxStreak={maxUserStreak}
             coursesCount={totalCoursesCount}
             examsCount={examsCount}

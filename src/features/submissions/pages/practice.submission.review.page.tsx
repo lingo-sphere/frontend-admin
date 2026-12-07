@@ -135,8 +135,9 @@ export function PracticeSubmissionReviewPage({
     return <PracticeAiReviewPage skill={skill} id={id} comparisonOnly={viewOnly || !canReview} />
   }
   return <GradingWorkspace key={`${skill}:${id}:${viewOnly}`} viewOnly={viewOnly} endpoint={`/practice/admin/submissions/${skill}/${id}/independent`}
+    icon={skill === 'SPEAKING' ? Mic : PenTool}
     title={`Chấm bài luyện tập ${skill === 'SPEAKING' ? 'Speaking' : 'Writing'}`}
-    back={<button type="button" className="min-h-10 text-sm text-slate-600" onClick={() => navigate(`/submissions/practice/${skill.toLowerCase()}`)}>← Quay lại danh sách</button>}>
+    back={<button type="button" className="inline-flex min-h-10 items-center gap-1.5 rounded-lg pr-3 text-sm font-medium text-slate-500 transition-colors hover:text-indigo-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 dark:text-slate-400 dark:hover:text-indigo-400" onClick={() => navigate(`/submissions/practice/${skill.toLowerCase()}`)}><ChevronLeft aria-hidden="true" className="size-4" />Quay lại danh sách</button>}>
     <PracticeAiReviewPage skill={skill} id={id} comparisonOnly />
   </GradingWorkspace>
 }
