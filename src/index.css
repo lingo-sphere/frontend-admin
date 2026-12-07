@@ -1,8 +1,32 @@
+/* Đồng bộ giao diện Admin và bo tròn các trường nhập liệu dùng chung. */
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
 @import "tailwindcss";
 
 @custom-variant dark (&:where(.dark, .dark *));
 @custom-variant light (&:where(.light, .light *));
+
+@layer base {
+  :root {
+    --admin-input-radius: 9999px;
+    --admin-textarea-radius: 16px;
+  }
+  input:not([type]),
+  input:is([type="text"], [type="search"], [type="email"], [type="password"], [type="tel"], [type="url"], [type="number"], [type="date"], [type="datetime-local"], [type="time"], [type="month"], [type="week"]),
+  .ant-input-affix-wrapper,
+  .ant-input-number,
+  .ant-input-number-affix-wrapper,
+  .ant-picker {
+    border-radius: var(--admin-input-radius) !important;
+  }
+
+  :is(div, label, span)[class~="border"]:has(> input:is([type="text"], [type="search"], input:not([type])):is([class~="border-0"], [class~="border-none"])) {
+    border-radius: var(--admin-input-radius) !important;
+  }
+
+  textarea {
+    border-radius: var(--admin-textarea-radius) !important;
+  }
+}
 
 @layer base {
   html {
