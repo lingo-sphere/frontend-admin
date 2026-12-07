@@ -2,12 +2,18 @@
 import {
   Target,
   BookOpenCheck,
+  BookOpen,
   Mic,
+  PenTool,
+  Headphones,
+  Crown,
+  ShoppingBag,
   Activity,
   GraduationCap,
   ChevronRight,
 } from 'lucide-react'
 import type { UserActivityLog } from '@/types/api.types'
+import { resolveMediaUrl } from '@/lib/media.utils'
 
 interface DashboardRecentActivityProps {
   activities?: UserActivityLog[]
@@ -28,12 +34,25 @@ export function DashboardRecentActivity({
         return Target
       case 'VOCAB_STUDY':
         return BookOpenCheck
+      case 'SPEAKING_PRACTICE':
       case 'AI_CHAT':
         return Mic
+      case 'WRITING_PRACTICE':
+        return PenTool
+      case 'LISTENING_PRACTICE':
+        return Headphones
+      case 'READING_PRACTICE':
+      case 'GRAMMAR_PRACTICE':
+        return BookOpen
       case 'PREMIUM_UPGRADE':
-        return Activity
-      default:
+        return Crown
+      case 'COURSE_PURCHASE':
+        return ShoppingBag
+      case 'LESSON_COMPLETE':
+      case 'COURSE_COMPLETE':
         return GraduationCap
+      default:
+        return Activity
     }
   }
 
@@ -80,7 +99,7 @@ export function DashboardRecentActivity({
               <tr className="border-b border-slate-200/80 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/20 text-slate-700 dark:text-slate-200 font-bold text-[13px] tracking-wide">
                 <th className="py-3 px-3.5 text-center whitespace-nowrap">{isVietnamese ? 'Học viên' : 'Learner'}</th>
                 <th className="py-3 px-3.5 text-center whitespace-nowrap">{isVietnamese ? 'Hành động' : 'Action'}</th>
-                <th className="py-3 px-3.5 text-center whitespace-nowrap">{isVietnamese ? 'Điểm số' : 'Score'}</th>
+                <th className="py-3 px-3.5 text-center whitespace-nowrap">{isVietnamese ? 'Kết quả' : 'Result'}</th>
                 <th className="py-3 px-3.5 text-center whitespace-nowrap">{isVietnamese ? 'Thời gian' : 'Time'}</th>
                 <th className="py-3 px-3.5 text-center whitespace-nowrap">{isVietnamese ? 'Chi tiết' : 'Details'}</th>
               </tr>
@@ -95,6 +114,7 @@ export function DashboardRecentActivity({
               ) : (
                 activities.slice(0, 6).map((log) => {
                   const EventIcon = getEventIcon(log.actionType)
+                  const avatarSrc = resolveMediaUrl(log.userAvatar)
 
                   return (
                     <tr
@@ -106,8 +126,18 @@ export function DashboardRecentActivity({
                           className="flex items-center gap-2.5 cursor-pointer"
                           onClick={() => onSelectUser(log.userId ? log.userId : log.id)}
                         >
-                          <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-teal-500 to-indigo-600 text-white flex items-center justify-center font-bold text-xs ring-1 ring-black/5 dark:ring-white/10 shrink-0">
-                            {log.userName.slice(0, 2).toUpperCase()}
+                          <div className="relative w-8 h-8 rounded-full bg-gradient-to-tr from-teal-500 to-indigo-600 text-white flex items-center justify-center font-bold text-xs ring-1 ring-black/5 dark:ring-white/10 shrink-0 overflow-hidden">
+                            <span>{(log.userName.trim() || '?').slice(0, 2).toUpperCase()}</span>
+                            {avatarSrc ? (
+                              <img
+                                src={avatarSrc}
+                                alt={log.userName}
+                                className="absolute inset-0 w-full h-full rounded-full object-cover"
+                                onError={(e) => {
+                                  e.currentTarget.style.display = 'none'
+                                }}
+                              />
+                            ) : null}
                           </div>
                           <div className="min-w-0">
                             <p className="font-semibold text-slate-900 dark:text-slate-200 hover:text-teal-600 dark:hover:text-teal-400 transition-colors truncate">
@@ -130,7 +160,7 @@ export function DashboardRecentActivity({
                         </div>
                       </td>
                       <td className="py-3 px-3.5 text-center font-bold text-teal-600 dark:text-teal-400 font-mono">
-                        {log.scoreOrXP ? log.scoreOrXP : '-'}
+                        {log.resultValue ? log.resultValue : '-'}
                       </td>
                       <td className="py-3 px-3.5 text-center text-slate-400 dark:text-slate-500 text-[11px] whitespace-nowrap">
                         {formatActivityTime(log.timestamp)}

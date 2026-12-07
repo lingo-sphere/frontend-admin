@@ -86,9 +86,9 @@ export function LearnersPage() {
     if (!sortKey || !sortOrder) return list
     if (sortKey === 'gamification') {
       return [...list].sort((a, b) => {
-        const xpA = a.total_xp ?? 0
-        const xpB = b.total_xp ?? 0
-        return sortOrder === 'asc' ? xpA - xpB : xpB - xpA
+        const streakA = a.current_streak ?? 0
+        const streakB = b.current_streak ?? 0
+        return sortOrder === 'asc' ? streakA - streakB : streakB - streakA
       })
     }
     return list

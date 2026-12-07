@@ -57,7 +57,6 @@ export function UserProfilePage() {
           last_active: u.updated_at
             ? new Date(u.updated_at).toLocaleDateString(isVi ? 'vi-VN' : 'en-US')
             : undefined,
-          total_xp: u.total_xp ?? 0,
           level: u.level ?? 1,
           current_streak: u.current_streak ?? 0,
           toeic_score: u.target_toeic_score ?? 0,
@@ -87,7 +86,6 @@ export function UserProfilePage() {
       placement_reading_score: rawProfile?.placement_reading_score ?? undefined,
       placement_tested_at: rawProfile?.placement_tested_at ?? undefined,
       placement_skills_type: rawProfile?.placement_skills_type ?? undefined,
-      total_xp: profileData.total_xp ?? 0,
       current_streak: profileData.current_streak ?? 0,
       avatar_url: profileData.avatar_url,
       gender: 'OTHER',

@@ -1,0 +1,208 @@
+// Nhập mức hoàn thành nhiệm vụ và dẫn chứng từ bài làm gốc theo rubric.
+import { useId } from 'react'
+import { Info, Quote, Target } from 'lucide-react'
+import {
+  GradingFormSection,
+  GradingNumberInput,
+  GradingSelect,
+  GradingTextArea,
+} from '@/features/submissions/components/grading.form.controls'
+import { selectQuickOutcome } from '@/features/submissions/helpers/teacher.quick.feedback'
+import type { TeacherDraft, TeacherRubric } from '@/features/submissions/helpers/teacher.grading'
+
+export function TeacherRubricTaskFields({
+  rubric,
+  value,
+  onChange,
+  disabled,
+  speaking,
+}: {
+  rubric: TeacherRubric
+  value: TeacherDraft
+  onChange: (value: TeacherDraft) => void
+  disabled: boolean
+  speaking: boolean
+}) {
+  const id = useId()
+  if (!rubric.task_policy) return null
+  return (
+    <GradingFormSection
+      icon={Target}
+      title="Mức độ hoàn thành nhiệm vụ"
+      description="Xác định mức đáp ứng đề và ghi dẫn chứng trước khi cho điểm từng tiêu chí."
+    >
+      <div className="grid min-w-0 items-start gap-5 lg:grid-cols-2">
+        <div className="min-w-0 space-y-5">
+          <div className="space-y-2">
+            <label
+              htmlFor={`${id}-outcome`}
+              className="text-sm font-medium text-slate-700 dark:text-slate-200"
+            >
+              Mức đáp ứng đề
+            </label>
+            <GradingSelect<TeacherDraft['outcome']>
+              id={`${id}-outcome`}
+              disabled={disabled}
+              value={value.outcome}
+              showSearch={false}
+              placeholder="Chọn kết luận"
+              onChange={(next) => onChange(selectQuickOutcome(rubric, value, next))}
+              options={[
+                { value: 'ON_TASK', label: 'Đáp ứng đầy đủ nhiệm vụ' },
+                { value: 'PARTIAL', label: 'Đáp ứng một phần' },
+                { value: 'OFF_TOPIC', label: 'Hoàn toàn lệch đề — điểm bài 0' },
+                { value: 'UNGRADABLE', label: 'Không có nội dung có thể chấm' },
+              ]}
+            />
+          </div>
+          {speaking &&
+            rubric.task_policy.version === 'independent-task-v2' &&
+            value.outcome === 'UNGRADABLE' && (
+              <div className="space-y-2">
+                <label
+                  htmlFor={`${id}-reason`}
+                  className="text-sm font-medium text-slate-700 dark:text-slate-200"
+                >
+                  Lý do không thể chấm
+                </label>
+                <GradingSelect<string>
+                  id={`${id}-reason`}
+                  disabled={disabled}
+                  value={value.ungradableReason || ''}
+                  showSearch={false}
+                  placeholder="Chọn lý do"
+                  onChange={(next) => onChange({ ...value, ungradableReason: next })}
+                  options={[
+                    {
+                      value: 'EMPTY_OR_MEANINGLESS',
+                      label: 'Bài trống / không có nội dung có nghĩa',
+                    },
+                    {
+                      value: 'TECHNICAL_AUDIO',
+                      label: 'Audio lỗi / quá nhỏ không nghe được — cần khôi phục',
+                    },
+                  ]}
+                />
+              </div>
+            )}
+          {rubric.task_policy.coverage_mode === 'REFERENCE_COVERAGE' && (
+            <div className="space-y-2">
+              <label
+                htmlFor={`${id}-coverage`}
+                className="text-sm font-medium text-slate-700 dark:text-slate-200"
+              >
+                Độ bao phủ văn bản mẫu (0–100%)
+              </label>
+              <GradingNumberInput
+                id={`${id}-coverage`}
+                suffix="%"
+                min={0}
+                max={100}
+                step={1}
+                value={value.referenceCoverage || ''}
+                onChange={(e) => onChange({ ...value, referenceCoverage: e.target.value })}
+                aria-describedby={`${id}-coverage-hint`}
+                placeholder="Nhập tỷ lệ"
+              />
+              <p
+                id={`${id}-coverage-hint`}
+                className="text-xs leading-5 text-slate-500 dark:text-slate-400"
+              >
+                Đối chiếu lời nghe được với văn bản gốc. Đây là mức hoàn thành nội dung, không phải
+                điểm phát âm.
+              </p>
+            </div>
+          )}
+          <GradingTextArea
+            label="Căn cứ kết luận"
+            maxLength={3000}
+            rows={4}
+            value={value.reason}
+            onChange={(e) => onChange({ ...value, reason: e.target.value })}
+            placeholder="Giải thích mức đáp ứng đề dựa trên bài làm gốc…"
+            hint="Nêu nội dung đã thực hiện và những yêu cầu còn thiếu."
+          />
+        </div>
+        <div className="min-w-0 space-y-4">
+          {rubric.task_policy.requirements.map((r) => {
+            const item = value.requirements[r.id] || { status: '', evidence: '' }
+            return (
+              <div
+                key={r.id}
+                className="min-w-0 space-y-4 rounded-xl border border-slate-200 bg-slate-50/50 p-4 dark:border-slate-700 dark:bg-slate-950/20"
+              >
+                <div className="flex items-start gap-2.5">
+                  <Quote aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-indigo-500" />
+                  <p className="break-words text-sm leading-6 text-slate-700 dark:text-slate-200">
+                    <span className="font-semibold">
+                      {r.id === 'R0' ? 'Nhiệm vụ chính' : r.id}:{' '}
+                    </span>
+                    {r.text}
+                  </p>
+                </div>
+                <div className="space-y-2">
+                  <label
+                    htmlFor={`${id}-${r.id}`}
+                    className="text-sm font-medium text-slate-700 dark:text-slate-200"
+                  >
+                    Mức thực hiện
+                  </label>
+                  <GradingSelect<string>
+                    id={`${id}-${r.id}`}
+                    disabled={disabled}
+                    value={item.status}
+                    showSearch={false}
+                    placeholder="Chọn mức"
+                    onChange={(next) =>
+                      onChange({
+                        ...value,
+                        requirements: { ...value.requirements, [r.id]: { ...item, status: next } },
+                      })
+                    }
+                    options={[
+                      { value: 'MET', label: 'Đã đáp ứng' },
+                      { value: 'PARTIAL', label: 'Chưa đầy đủ' },
+                      { value: 'MISSING', label: 'Chưa thực hiện' },
+                    ]}
+                  />
+                </div>
+                <GradingTextArea
+                  label={`${
+                    speaking
+                      ? 'Ghi lời thực sự nghe được từ audio gốc'
+                      : 'Trích nguyên văn từ bài làm'
+                  } ${item.status === 'MISSING' ? '(có thể để trống)' : '(bắt buộc)'}`}
+                  maxLength={1200}
+                  rows={3}
+                  value={item.evidence}
+                  onChange={(e) =>
+                    onChange({
+                      ...value,
+                      requirements: {
+                        ...value.requirements,
+                        [r.id]: { ...item, evidence: e.target.value },
+                      },
+                    })
+                  }
+                  placeholder={
+                    speaking
+                      ? 'Ghi chính xác lời học viên nói trong bản thu…'
+                      : 'Trích dẫn chính xác từ bài viết của học viên…'
+                  }
+                />
+              </div>
+            )
+          })}
+        </div>
+      </div>
+      <div className="flex items-start gap-2.5 rounded-xl bg-indigo-50/70 p-3.5 text-xs leading-6 text-indigo-800 dark:bg-indigo-950/30 dark:text-indigo-200">
+        <Info aria-hidden="true" className="mt-1 size-4 shrink-0" />
+        <p>
+          {speaking
+            ? 'Nghe audio gốc để xác nhận từng mục tiêu; trích dẫn của giáo viên là minh chứng nghe thủ công. Bài không thực hiện nhiệm vụ nhận 0; bài tự do đạt một phần tối đa 79 theo band nội bộ. Hội thoại được giới hạn theo mức hoàn thành từng lượt (đầy đủ, một phần hoặc chưa thực hiện); bài đọc/nhại được giới hạn theo mức hoàn thành văn bản ở tiêu chí đáp ứng đề.'
+            : 'Bài hoàn toàn lệch đề nhận 0 điểm bài làm; điểm ngôn ngữ vẫn được giữ để hướng dẫn học. Đáp ứng đầy đủ: tiêu chí đáp ứng đề từ 80; đáp ứng một phần: lớn hơn 0 và dưới 80.'}
+        </p>
+      </div>
+    </GradingFormSection>
+  )
+}

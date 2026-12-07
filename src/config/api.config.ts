@@ -33,7 +33,6 @@ export const API_CONFIG = {
       SETTINGS: '/users/settings',
       GAMIFICATION: '/users/gamification',
       LEADERBOARD: '/users/gamification/leaderboard',
-      XP_LOGS: '/users/gamification/xp-logs',
       ACHIEVEMENTS: '/users/achievements',
       SUBSCRIPTION_PLANS: '/users/subscriptions/plans',
       SUBSCRIPTION_PLAN_BY_ID: (id: string) => `/users/subscriptions/plans/${id}`,

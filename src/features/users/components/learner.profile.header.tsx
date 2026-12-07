@@ -13,7 +13,6 @@ export interface UserProfileData {
   is_premium?: boolean
   created_at?: string
   last_active?: string
-  total_xp?: number
   level?: number
   current_streak?: number
   longest_streak?: number
