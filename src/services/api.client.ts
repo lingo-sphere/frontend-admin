@@ -78,6 +78,7 @@ export const apiClient: AxiosInstance = axios.create({
   withCredentials: true,
   headers: {
     'Content-Type': 'application/json',
+    'x-client-app': 'admin',
   },
 })
 
@@ -204,7 +205,9 @@ apiClient.interceptors.response.use(
             async () => {
               if (revision !== getAuthSessionRevision()) throw new ApiRequestError('Phiên đăng nhập đã thay đổi')
               const storedRefreshToken = storage.cookie.get(STORAGE_KEYS.REFRESH_TOKEN)
-              const refreshHeaders: Record<string, string> = {}
+              const refreshHeaders: Record<string, string> = {
+                'x-client-app': 'admin',
+              }
               if (storedRefreshToken) {
                 refreshHeaders['x-refresh-token'] = storedRefreshToken
               }
