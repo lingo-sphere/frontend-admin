@@ -1,44 +1,129 @@
 // Không gian chấm điểm độc lập và đối chiếu AI cho giáo viên và quản trị viên.
 import { useState, type ReactNode } from 'react'
 import { Tabs } from 'antd'
+import {
+  ClipboardCheck,
+  Eye,
+  LockKeyhole,
+  ShieldCheck,
+  Sparkles,
+  type LucideIcon,
+} from 'lucide-react'
 import { api } from '@/services/api.client'
 import { useIsMutating, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { IndependentGradingPanel } from '@/features/submissions/components/independent.grading.panel'
 import { IndependentGradingComparison } from '@/features/submissions/components/independent.grading.comparison'
 
-export function GradingWorkspace({ endpoint, children, onClose, back, viewOnly = false }: {
-  endpoint: string; children: ReactNode | ((navigation: ReactNode) => ReactNode); title?: string; viewOnly?: boolean; onClose?: () => void; back?: ReactNode
+export function GradingWorkspace({
+  endpoint,
+  children,
+  onClose,
+  back,
+  title,
+  icon: Icon = ClipboardCheck,
+  viewOnly = false,
+}: {
+  endpoint: string
+  children: ReactNode | ((navigation: ReactNode) => ReactNode)
+  title?: string
+  icon?: LucideIcon
+  viewOnly?: boolean
+  onClose?: () => void
+  back?: ReactNode
 }) {
   const [mode, setMode] = useState('independent')
   const [aiViewed, setAiViewed] = useState(false)
   const [switching, setSwitching] = useState(false)
   const [error, setError] = useState('')
-  const reviewer = useAuthStore(s => s.user?.user_id || s.profile?.user_id)
+  const reviewer = useAuthStore((s) => s.user?.user_id || s.profile?.user_id)
   const client = useQueryClient()
   const isSaving = useIsMutating({ mutationKey: ['independent-submit'] }) > 0
-  const access = useQuery<{ can_view_comparison: boolean; read_only?: boolean }>({ queryKey: ['independent-assessment', endpoint, reviewer], enabled: false })
+  const access = useQuery<{ can_view_comparison: boolean; read_only?: boolean }>({
+    queryKey: ['independent-assessment', endpoint, reviewer],
+    enabled: false,
+  })
   const selectMode = async (next: string) => {
     if (next === mode || switching || isSaving) return
     if (next === 'ai') {
-      setSwitching(true); setError('')
-      try { await api.post(`${endpoint}/exposure`, {}); setAiViewed(true) }
-      catch (e) { setError(e instanceof Error ? e.message : 'Không ghi nhận được lần mở kết quả AI.'); return }
-      finally { setSwitching(false) }
+      setSwitching(true)
+      setError('')
+      try {
+        await api.post(`${endpoint}/exposure`, {})
+        setAiViewed(true)
+      } catch (e) {
+        setError(e instanceof Error ? e.message : 'Không ghi nhận được lần mở kết quả AI.')
+        return
+      } finally {
+        setSwitching(false)
+      }
     }
     setMode(next)
   }
-  const navigation = <div aria-busy={switching}>
-    <Tabs activeKey={mode} onChange={next => void selectMode(next)} items={[
-      { key: 'independent', label: 'Giáo viên chấm độc lập', disabled: switching || isSaving, children: <span className="sr-only">Phiếu chấm từ bài gốc</span> },
-      { key: 'ai', label: 'Đối chiếu AI', disabled: switching || isSaving || !access.data?.can_view_comparison, children: <span className="sr-only">Kết quả AI và quyết định điểm chính thức</span> },
-    ]} />
-    {access.data?.read_only && <p role="status" className="mb-3 rounded-lg border border-indigo-200 p-3 text-sm text-indigo-800 dark:text-indigo-200">Chế độ chỉ xem. Bạn được xem bài làm và kết quả AI; không được nhập hoặc lưu đánh giá.</p>}
-    {error && <p role="alert" className="mb-3 text-sm text-rose-700">{error}</p>}
-    {!access.data?.can_view_comparison && <p className="mb-3 text-xs text-slate-500">Chấm và chốt điểm từ bài làm gốc trước khi mở đối chiếu AI. Mỗi bài chỉ cần một giáo viên.</p>}
-  </div>
+  const navigation = (
+    <div
+      aria-busy={switching}
+      className="rounded-2xl border border-slate-200/80 bg-white px-4 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:px-6"
+    >
+      <Tabs
+        className="[&_.ant-tabs-nav]:mb-0 [&_.ant-tabs-nav::before]:border-none [&_.ant-tabs-tab]:py-4"
+        activeKey={mode}
+        onChange={(next) => void selectMode(next)}
+        items={[
+          {
+            key: 'independent',
+            label: (
+              <span className="inline-flex items-center gap-2 font-medium">
+                <ShieldCheck aria-hidden="true" size={16} />
+                Giáo viên chấm độc lập
+              </span>
+            ),
+            disabled: switching || isSaving,
+            children: <span className="sr-only">Phiếu chấm từ bài gốc</span>,
+          },
+          {
+            key: 'ai',
+            label: (
+              <span className="inline-flex items-center gap-2 font-medium">
+                <Sparkles aria-hidden="true" size={16} />
+                Đối chiếu AI
+              </span>
+            ),
+            disabled: switching || isSaving || !access.data?.can_view_comparison,
+            children: <span className="sr-only">Kết quả AI và quyết định điểm chính thức</span>,
+          },
+        ]}
+      />
+      {(viewOnly || access.data?.read_only) && (
+        <p
+          role="status"
+          className="mb-4 flex items-start gap-2 rounded-xl bg-slate-50 px-3 py-2.5 text-xs leading-5 text-slate-600 dark:bg-slate-800/70 dark:text-slate-300"
+        >
+          <Eye aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+          <span>
+            <strong className="font-semibold">Chế độ chỉ xem.</strong> Bạn được xem bài làm và kết
+            quả AI; không được nhập hoặc lưu đánh giá.
+          </span>
+        </p>
+      )}
+      {error && (
+        <p
+          role="alert"
+          className="mb-4 rounded-xl bg-rose-50 p-3 text-sm text-rose-700 dark:bg-rose-950/30 dark:text-rose-300"
+        >
+          {error}
+        </p>
+      )}
+      {!access.data?.can_view_comparison && (
+        <p className="mb-4 flex items-start gap-2 text-xs leading-5 text-slate-500 dark:text-slate-400">
+          <LockKeyhole aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+          Chấm và chốt điểm từ bài làm gốc trước khi mở đối chiếu AI. Mỗi bài chỉ cần một giáo viên.
+        </p>
+      )}
+    </div>
+  )
   return (
-    <div className="space-y-4">
+    <div className="min-w-0 w-full space-y-5 pb-6 text-slate-900 dark:text-slate-100">
       {(back || onClose) && (
         <div className="flex flex-wrap items-center justify-between gap-3">
           {back}
@@ -47,14 +132,45 @@ export function GradingWorkspace({ endpoint, children, onClose, back, viewOnly =
               type="button"
               disabled={isSaving}
               onClick={() => {
-                const data = client.getQueryData<{ lease_token?: string }>(['independent-assessment', endpoint, reviewer])
-                void api.post(`${endpoint}/release`, { lease_token: data?.lease_token }).finally(onClose).catch(() => undefined)
+                const data = client.getQueryData<{ lease_token?: string }>([
+                  'independent-assessment',
+                  endpoint,
+                  reviewer,
+                ])
+                void api
+                  .post(`${endpoint}/release`, { lease_token: data?.lease_token })
+                  .finally(onClose)
+                  .catch(() => undefined)
               }}
               className="min-h-10 rounded-lg border border-slate-200 dark:border-slate-700 px-3 text-sm"
             >
               Đóng
             </button>
           )}
+        </div>
+      )}
+      {title && (
+        <div className="relative overflow-hidden rounded-2xl border border-indigo-100 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-6">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -right-12 -top-20 size-64 rounded-full bg-indigo-50/80 blur-2xl dark:bg-indigo-950/40"
+          />
+          <div className="relative flex items-center gap-4">
+            <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-indigo-600 text-white shadow-lg shadow-indigo-600/20">
+              <Icon aria-hidden="true" className="size-6" />
+            </span>
+            <div className="min-w-0">
+              <p className="mb-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-indigo-600 dark:text-indigo-400">
+                Chấm điểm & Phúc khảo
+              </p>
+              <h1 className="text-lg font-bold leading-snug text-slate-900 dark:text-white sm:text-2xl">
+                {title}
+              </h1>
+              <p className="mt-2 text-sm leading-6 text-slate-500 dark:text-slate-400">
+                Xem bài làm gốc, đánh giá theo tiêu chí và theo dõi kết quả chấm.
+              </p>
+            </div>
+          </div>
         </div>
       )}
       {navigation}
