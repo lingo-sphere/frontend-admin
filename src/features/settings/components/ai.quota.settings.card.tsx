@@ -1,6 +1,6 @@
-// Component quản lý cấu hình hạn mức AI gói miễn phí và reset hạn mức toàn hệ thống.
+// Component quản lý cấu hình hạn mức gói miễn phí (AI & Bộ thẻ từ vựng) và reset hạn mức AI toàn hệ thống.
 import { useState, useEffect } from 'react'
-import { Sliders, Save, RotateCcw, AlertTriangle, MessageSquare, BookOpen, Layers, CheckCircle2 } from 'lucide-react'
+import { Sliders, Save, RotateCcw, AlertTriangle, MessageSquare, BookOpen, Layers, CheckCircle2, FolderPlus, Bookmark } from 'lucide-react'
 import { aiAdminService, type FreeTierAiLimits } from '@/features/settings/services/ai.service'
 import { ConfirmModal } from '@/components/confirm.modal'
 import { toast } from '@/store/toast.store'
@@ -11,6 +11,8 @@ export function AiQuotaSettingsCard() {
     context_token_limit: 1000,
     translation_quota_monthly: 5,
     evaluation_quota_monthly: 15,
+    free_owned_decks_limit: 2,
+    free_saved_decks_limit: 3,
   })
   const [isLoading, setIsLoading] = useState<boolean>(false)
   const [isSaving, setIsSaving] = useState<boolean>(false)
@@ -41,7 +43,7 @@ export function AiQuotaSettingsCard() {
     try {
       const updated = await aiAdminService.updateFreeTierLimits(limits)
       setLimits(updated)
-      toast.success('Đã cập nhật hạn mức AI cho gói Miễn Phí thành công!', 'Hạn Mức AI')
+      toast.success('Đã cập nhật hạn mức gói Miễn Phí (AI & Từ vựng) thành công!', 'Hạn Mức Gói Free')
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Không thể lưu cấu hình hạn mức.'
       toast.error(msg, 'Lỗi lưu cấu hình')
@@ -77,10 +79,10 @@ export function AiQuotaSettingsCard() {
             </div>
             <div>
               <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
-                Hạn Mức Sử Dụng AI (Dành Cho Học Viên Chưa Nâng Cấp Gói)
+                Hạn Mức Gói Miễn Phí (AI &amp; Bộ Thẻ Từ Vựng)
               </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                Thiết lập số câu hỏi tối đa và dung lượng token ngữ cảnh áp dụng cho học viên gói Miễn Phí
+                Thiết lập hạn mức sử dụng AI và số lượng bộ thẻ từ vựng áp dụng cho học viên chưa nâng cấp gói VIP
               </p>
             </div>
           </div>
@@ -180,6 +182,57 @@ export function AiQuotaSettingsCard() {
                   onChange={(e) => setLimits({ ...limits, evaluation_quota_monthly: Number(e.target.value) })}
                   className="w-full h-10 px-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm font-bold text-slate-900 dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-purple-500"
                 />
+              </div>
+            </div>
+          </div>
+
+          <div className="border-t border-slate-100 dark:border-slate-800 pt-5 space-y-3">
+            <p className="text-xs font-bold text-slate-700 dark:text-slate-300">
+              Hạn Mức Bộ Thẻ Từ Vựng (Gói Miễn Phí — VIP Không Giới Hạn)
+            </p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+              <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200/80 dark:border-slate-800/80 space-y-2">
+                <div className="flex items-center gap-2 text-slate-600 dark:text-slate-300 text-xs font-bold">
+                  <FolderPlus className="w-4 h-4 text-amber-500" />
+                  <span>Bộ Thẻ Cá Nhân Tự Tạo Tối Đa</span>
+                </div>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                  Số bộ thẻ cá nhân tối đa học viên Free được tạo mới hoặc tách bản sao từ cộng đồng (≤ 100 thẻ/bộ)
+                </p>
+                <div className="pt-1">
+                  <input
+                    type="number"
+                    min={1}
+                    max={50}
+                    required
+                    disabled={isLoading || isSaving}
+                    value={limits.free_owned_decks_limit}
+                    onChange={(e) => setLimits({ ...limits, free_owned_decks_limit: Number(e.target.value) })}
+                    className="w-full h-10 px-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm font-bold text-slate-900 dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-purple-500"
+                  />
+                </div>
+              </div>
+
+              <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200/80 dark:border-slate-800/80 space-y-2">
+                <div className="flex items-center gap-2 text-slate-600 dark:text-slate-300 text-xs font-bold">
+                  <Bookmark className="w-4 h-4 text-sky-500" />
+                  <span>Bộ Thẻ Lưu / Học Song Song Tối Đa</span>
+                </div>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                  Tính chung cả bộ thẻ Hệ thống và bộ thẻ Cộng đồng mà học viên Free đang lưu học song song
+                </p>
+                <div className="pt-1">
+                  <input
+                    type="number"
+                    min={1}
+                    max={50}
+                    required
+                    disabled={isLoading || isSaving}
+                    value={limits.free_saved_decks_limit}
+                    onChange={(e) => setLimits({ ...limits, free_saved_decks_limit: Number(e.target.value) })}
+                    className="w-full h-10 px-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm font-bold text-slate-900 dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-purple-500"
+                  />
+                </div>
               </div>
             </div>
           </div>
