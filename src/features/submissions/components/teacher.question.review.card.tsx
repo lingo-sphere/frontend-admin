@@ -14,7 +14,9 @@ export function TeacherQuestionReviewCard({
   grade,
   disabled,
   onGradeChange,
+  id: anchorId,
 }: {
+  id?: string
   index: number
   text: string
   passage: string
@@ -29,8 +31,10 @@ export function TeacherQuestionReviewCard({
   const id = useId()
   return (
     <section
+      id={anchorId}
+      tabIndex={-1}
       aria-labelledby={`${id}-title`}
-      className="min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-900"
+      className="min-w-0 scroll-mt-80 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:border-slate-700 dark:bg-slate-900 lg:scroll-mt-24"
     >
       <div className="flex items-center gap-3 border-b border-slate-100 bg-slate-50/70 px-4 py-4 dark:border-slate-800 dark:bg-slate-950/30 sm:px-5">
         <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-indigo-600 text-white shadow-sm">
