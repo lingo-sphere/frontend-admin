@@ -47,6 +47,14 @@ export interface IngestVocabularyResult {
 }
 
 export const vocabularyService = {
+  async autoGenerateAudio(data: {
+    lexical_item_id?: string
+    word: string
+    accent: 'us' | 'uk'
+    cefr_level?: string
+  }): Promise<{ success: boolean; audio_url_us?: string; audio_url_uk?: string }> {
+    return api.post('/vocabulary/audio/auto-generate', data)
+  },
   async searchVocabulary(params?: SearchVocabParams): Promise<LexicalItem[]> {
     return api.get<LexicalItem[]>(
       API_CONFIG.ENDPOINTS.VOCABULARY.SEARCH,

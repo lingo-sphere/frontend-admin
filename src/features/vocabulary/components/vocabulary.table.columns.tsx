@@ -43,7 +43,7 @@ export function getVocabularyColumns({
                 type="button"
                 onClick={(e) => {
                   e.stopPropagation()
-                  playAudio(w.audio_url_us)
+                  playAudio(w.audio_url_us, { word: w.word, accent: 'us', cefr_level: w.cefr_level, lexical_item_id: w.id })
                 }}
                 className="w-7 h-7 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-600 dark:bg-indigo-500/10 dark:text-indigo-400 flex items-center justify-center transition-colors cursor-pointer shrink-0"
                 title={isVi ? "Nghe phát âm US" : "Play US audio"}
@@ -56,7 +56,7 @@ export function getVocabularyColumns({
                 type="button"
                 onClick={(e) => {
                   e.stopPropagation()
-                  playAudio(w.audio_url_uk)
+                  playAudio(w.audio_url_uk, { word: w.word, accent: 'uk', cefr_level: w.cefr_level, lexical_item_id: w.id })
                 }}
                 className="w-7 h-7 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-400 flex items-center justify-center transition-colors cursor-pointer shrink-0"
                 title={isVi ? "Nghe phát âm UK" : "Play UK audio"}
