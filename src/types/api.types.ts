@@ -82,7 +82,6 @@ export interface UserProfile {
   status: 'ACTIVE' | 'BLOCKED' | 'SUSPENDED' | string
   is_premium: boolean
   current_plan_slug?: string | null
-  total_xp?: number | null
   current_streak?: number | null
   level?: number | null
   league?: string | null
@@ -97,7 +96,6 @@ export interface SystemAnalyticsOverview {
     total_vip_users: number
     active_users_today: number
     active_subscriptions: number
-    total_system_xp: number
     avg_user_streak: number
     max_user_streak: number
   }
@@ -564,7 +562,7 @@ export interface UserActivityLog {
   actionNameVi: string
   actionNameEn: string
   detail: string
-  scoreOrXP?: string | null
+  resultValue?: string | null
   platform: string
   timestamp: string | Date
 }

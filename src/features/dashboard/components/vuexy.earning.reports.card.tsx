@@ -6,7 +6,6 @@ import { MoreVertical, BookOpen, Layers, Award } from 'lucide-react'
 import type { UserActivityLog } from '@/types/api.types'
 
 interface VuexyEarningReportsCardProps {
-  totalXp: number
   maxStreak?: number
   coursesCount: number
   examsCount: number
@@ -16,7 +15,6 @@ interface VuexyEarningReportsCardProps {
 }
 
 export function VuexyEarningReportsCard({
-  totalXp,
   maxStreak = 0,
   coursesCount,
   examsCount,
