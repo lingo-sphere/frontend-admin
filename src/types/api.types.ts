@@ -83,7 +83,6 @@ export interface UserProfile {
   is_premium: boolean
   current_plan_slug?: string | null
   current_streak?: number | null
-  level?: number | null
   league?: string | null
   created_at?: string | null
   updated_at?: string | null

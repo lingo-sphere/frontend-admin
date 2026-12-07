@@ -1,5 +1,5 @@
 // Component hiển thị lưới chỉ số thành tích học viên trang chi tiết theo phong cách SaaS hiện đại.
-import { Flame, Star, Target, Clock, Award, BookOpen } from 'lucide-react'
+import { Flame, Target, Clock, BookOpen } from 'lucide-react'
 import type { UserProfileData } from '@/features/users/components/learner.profile.header'
 
 interface UserProfileStatsGridProps {
@@ -30,13 +30,6 @@ export function UserProfileStatsGrid({ profileData }: UserProfileStatsGridProps)
       iconBox: 'bg-teal-50 dark:bg-teal-950/60 text-teal-600 dark:text-teal-400 border border-teal-200/50',
     },
     {
-      label: 'Cấp Độ',
-      value: `Level ${profileData.level ?? 1}`,
-      icon: Award,
-      strip: 'bg-indigo-500',
-      iconBox: 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 border border-indigo-200/50',
-    },
-    {
       label: 'Từ Đã Học',
       value: (profileData.total_words_learned ?? 0).toLocaleString(),
       icon: BookOpen,
@@ -53,7 +46,7 @@ export function UserProfileStatsGrid({ profileData }: UserProfileStatsGridProps)
   ]
 
   return (
-    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
       {statsList.map((item) => {
         const Icon = item.icon
         return (

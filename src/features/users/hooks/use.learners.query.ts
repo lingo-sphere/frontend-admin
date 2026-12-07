@@ -36,7 +36,6 @@ export async function fetchLearners(queryParams: UserQueryParams): Promise<Pagin
     learning_goal_minutes_per_day: u.learning_goal_minutes_per_day ?? 0,
     current_plan_slug: u.current_plan_slug || (u.is_premium ? 'vip' : 'free'),
     created_at: u.created_at || '',
-    level: u.level ?? 1,
     longest_streak: u.current_streak ?? 0,
     lessons_completed: 0,
     vocabulary_reviewed: 0,
