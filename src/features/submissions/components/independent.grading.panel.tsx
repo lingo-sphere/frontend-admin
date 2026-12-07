@@ -18,7 +18,7 @@ import {
   Undo2,
 } from 'lucide-react'
 import { api } from '@/services/api.client'
-import { CustomSelect } from '@/components/custom.select'
+import { TeacherQuestionReviewCard } from '@/features/submissions/components/teacher.question.review.card'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { resolveMediaUrl } from '@/features/media/utils/media.utils'
 import { TeacherRubricEditor } from '@/features/submissions/components/teacher.rubric.editor'
@@ -567,40 +567,31 @@ function IndependentForm({
             </div>
             <fieldset disabled={save.isPending || !evidence.can_submit} className="space-y-4">
               {evidence.questions.map((q) => (
-                <section key={q.index} className="space-y-3 rounded-xl border p-4">
-                  <h3 className="font-medium">Câu {q.index + 1}</h3>
-                  {q.passage && <p className="whitespace-pre-wrap text-sm">{q.passage}</p>}
-                  <p className="whitespace-pre-wrap text-sm">{q.text}</p>
-                  {q.image_url && (
-                    <EvidenceMedia value={q.image_url} image onError={() => setMediaError(true)} />
-                  )}
-                  {q.audio_url && (
-                    <EvidenceMedia value={q.audio_url} onError={() => setMediaError(true)} />
-                  )}
-                  <ol className="space-y-1 text-sm">
-                    {q.options.map((o, i) => (
-                      <li key={i}>
-                        {String.fromCharCode(65 + i)}. {o}
-                      </li>
-                    ))}
-                  </ol>
-                  <p className="text-sm font-medium">
-                    Học viên chọn: {q.selected_option || 'Chưa trả lời'}
-                  </p>
-                  <div className="space-y-1 text-sm">
-                    <span className="block font-medium">Giáo viên đánh giá</span>
-                    <CustomSelect<string>
-                      disabled={save.isPending || !evidence.can_submit}
-                      value={questionGrades[q.index] || ''}
-                      onChange={(val) => setQuestionGrades((v) => ({ ...v, [q.index]: val }))}
-                      placeholder="Chọn kết quả"
-                      options={[
-                        { value: 'yes', label: 'Đúng' },
-                        { value: 'no', label: 'Sai / chưa trả lời' },
-                      ]}
-                    />
-                  </div>
-                </section>
+                <TeacherQuestionReviewCard
+                  key={q.index}
+                  index={q.index}
+                  text={q.text}
+                  passage={q.passage}
+                  options={q.options}
+                  selectedOption={q.selected_option}
+                  image={
+                    q.image_url ? (
+                      <EvidenceMedia
+                        value={q.image_url}
+                        image
+                        onError={() => setMediaError(true)}
+                      />
+                    ) : undefined
+                  }
+                  audio={
+                    q.audio_url ? (
+                      <EvidenceMedia value={q.audio_url} onError={() => setMediaError(true)} />
+                    ) : undefined
+                  }
+                  disabled={save.isPending || !evidence.can_submit}
+                  grade={questionGrades[q.index] || ''}
+                  onGradeChange={(val) => setQuestionGrades((v) => ({ ...v, [q.index]: val }))}
+                />
               ))}
               {evidence.rubric && (
                 <TeacherRubricEditor
