@@ -12,6 +12,7 @@ import 'dayjs/locale/en'
 import { queryClient } from '@/config/query.config'
 import { AdminShell } from '@/layouts/admin.shell'
 import { PageRouter } from '@/routes/page.router'
+import { PageErrorBoundary } from '@/components/page.error.boundary'
 import { AuthGuard } from '@/layouts/auth.guard'
 import { ToastContainer } from '@/components/toast.container'
 import { SessionKickoutModal } from '@/layouts/session.kickout.modal'
@@ -91,7 +92,9 @@ export function App() {
         <QueryClientProvider client={queryClient}>
           <AuthGuard>
             <AdminShell>
-              <PageRouter />
+              <PageErrorBoundary>
+                <PageRouter />
+              </PageErrorBoundary>
             </AdminShell>
           </AuthGuard>
           <ToastContainer />

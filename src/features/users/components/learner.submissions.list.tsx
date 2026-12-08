@@ -30,7 +30,11 @@ export function LearnerSubmissionsList({
         <div className="space-y-3">
           {submissions.map((sub) => {
             const isSpeaking = sub.skill === 'SPEAKING'
-            const isReviewed = sub.is_teacher_reviewed || sub.status === 'TEACHER_REVIEWED'
+            const isReviewed =
+              sub.is_teacher_reviewed ||
+              sub.status === 'TEACHER_REVIEWED' ||
+              sub.grading_status === 'FINALIZED' ||
+              Boolean(sub.read_only)
 
             return (
               <div
@@ -67,7 +71,7 @@ export function LearnerSubmissionsList({
                       className="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs transition-colors cursor-pointer flex items-center gap-1.5"
                     >
                       <Edit3 className="w-3.5 h-3.5" />
-                      <span>{isReviewed ? 'Sửa điểm' : 'Chấm điểm'}</span>
+                      <span>{isReviewed ? 'Xem bài' : 'Chấm điểm'}</span>
                     </button>
                   )}
                 </div>

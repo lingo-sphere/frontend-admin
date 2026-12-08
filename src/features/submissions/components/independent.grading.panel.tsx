@@ -170,6 +170,28 @@ export function IndependentGradingPanel({
         <Button onClick={() => void query.refetch()}>Thử tải lại phiếu độc lập</Button>
       </div>
     )
+  const rawEvidence = query.data as Partial<Evidence> | null | undefined
+  if (!rawEvidence || typeof rawEvidence !== 'object')
+    return (
+      <div
+        role="alert"
+        className="space-y-3 rounded-2xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-800 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-300"
+      >
+        <p>Không nhận được dữ liệu bài làm từ máy chủ.</p>
+        <Button onClick={() => void query.refetch()}>Thử tải lại</Button>
+      </div>
+    )
+  const rawRubric = rawEvidence.fixed_rubric || rawEvidence.rubric || null
+  const normalizedEvidence: Evidence = {
+    ...(rawEvidence as Evidence),
+    read_only: readOnly || rawEvidence.read_only,
+    rubric: rawRubric,
+    task: rawEvidence.task && typeof rawEvidence.task === 'object' ? rawEvidence.task : {},
+    content: typeof rawEvidence.content === 'string' ? rawEvidence.content : '',
+    audio_url: typeof rawEvidence.audio_url === 'string' ? rawEvidence.audio_url : '',
+    recordings: Array.isArray(rawEvidence.recordings) ? rawEvidence.recordings : [],
+    questions: Array.isArray(rawEvidence.questions) ? rawEvidence.questions : [],
+  }
   return (
     <div className="space-y-3">
       <div className="flex justify-end">
@@ -184,13 +206,9 @@ export function IndependentGradingPanel({
         </Button>
       </div>
       <IndependentForm
-        key={`${endpoint}:${reviewer}:${query.data.source_hash}`}
+        key={`${endpoint}:${reviewer}:${normalizedEvidence.source_hash || 'none'}`}
         endpoint={endpoint}
-        evidence={{
-          ...query.data,
-          read_only: readOnly || query.data.read_only,
-          rubric: query.data.fixed_rubric || query.data.rubric,
-        }}
+        evidence={normalizedEvidence}
         aiViewed={aiViewed}
       />
     </div>
@@ -216,8 +234,11 @@ function IndependentForm({
   const questionNavigationId = useId()
   const getQuestionId = (index: number) => `${questionNavigationId}-question-${index}`
   const hasRubricInput = Boolean(draft.outcome || draft.reason || Object.keys(draft.scores).length)
+  const isLockedView = Boolean(
+    evidence.read_only || evidence.grading_status === 'FINALIZED' || evidence.own_assessment
+  )
   const preview = useTeacherGrade(
-    evidence.read_only ? null : evidence.rubric,
+    isLockedView ? null : evidence.rubric,
     draft,
     evidence.task,
     evidence.content,
@@ -318,7 +339,7 @@ function IndependentForm({
               aria-hidden="true"
               className="size-5 shrink-0 text-indigo-600 dark:text-indigo-400"
             />
-            Phiếu giáo viên chấm độc lập
+            {isLockedView ? 'Đề bài, bài làm & Phiếu giáo viên' : 'Phiếu giáo viên chấm độc lập'}
           </h2>
           <IndependentGradingStatus
             status={evidence.grading_status}
@@ -326,7 +347,9 @@ function IndependentForm({
           />
         </div>
         <p className="mt-3 max-w-4xl text-sm leading-6 text-slate-600 dark:text-slate-300">
-          {evidence.read_only
+          {evidence.grading_status === 'FINALIZED'
+            ? 'Bài đã được giáo viên chấm và chốt điểm. Mở tab Đối chiếu AI để xem đầy đủ điểm số, nhận xét và lịch sử đánh giá.'
+            : evidence.read_only
             ? 'Bạn đang xem đề và bài làm gốc. Mở tab Đối chiếu AI để xem điểm và nhận xét tự động.'
             : 'Một giáo viên chấm từ đề và bài làm gốc, tự nhập điểm và nhận xét. Nộp phiếu sẽ chốt điểm cho học viên. Điểm, nhận xét AI và bản chép tự động được ẩn trong trang này.'}
         </p>
@@ -524,7 +547,11 @@ function IndependentForm({
             <dl className="grid gap-2 text-sm sm:grid-cols-2">
               {Object.entries(evidence.own_assessment.criteria_scores).map(([key, score]) => (
                 <div key={key} className="flex justify-between gap-3 rounded-lg border p-2">
-                  <dt>{evidence.rubric?.criteria.find((c) => c.key === key)?.label || key}</dt>
+                  <dt>
+                    {(Array.isArray(evidence.rubric?.criteria)
+                      ? evidence.rubric.criteria.find((c) => c.key === key)?.label
+                      : undefined) || key}
+                  </dt>
                   <dd>{score == null ? 'Không áp dụng' : `${score}/100`}</dd>
                 </div>
               ))}
@@ -703,16 +730,20 @@ function DialoguePrompt({
   scenario: DialogueScenario
   onError: () => void
 }) {
+  const goals = Array.isArray(scenario?.overall_goals_vi) ? scenario.overall_goals_vi : []
+  const turns = Array.isArray(scenario?.turns) ? scenario.turns : []
   return (
     <div className="space-y-3 text-sm">
-      <p>{scenario.setting_vi || scenario.setting}</p>
-      <p>Vai học viên: {scenario.user_role}</p>
-      <ul className="list-disc pl-5">
-        {scenario.overall_goals_vi.map((g, i) => (
-          <li key={i}>{g}</li>
-        ))}
-      </ul>
-      {scenario.turns.map((t, i) => (
+      <p>{scenario?.setting_vi || scenario?.setting}</p>
+      {scenario?.user_role && <p>Vai học viên: {scenario.user_role}</p>}
+      {goals.length > 0 && (
+        <ul className="list-disc pl-5">
+          {goals.map((g, i) => (
+            <li key={i}>{g}</li>
+          ))}
+        </ul>
+      )}
+      {turns.map((t, i) => (
         <div key={i} className="space-y-2 rounded-lg border p-3">
           <p className="font-medium">
             Lượt {t.turn_number || i + 1} ·{' '}

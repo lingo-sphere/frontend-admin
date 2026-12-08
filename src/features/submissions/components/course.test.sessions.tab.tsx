@@ -386,7 +386,14 @@ export function CourseTestSessionsTab({
         if (!canViewSessionDetail) {
           return <span className="text-xs text-slate-400">—</span>
         }
-        const isReadOnly = Boolean(row.read_only) || !canGradeSession
+        const isPendingGrading = ['IN_PROGRESS', 'AWAITING_GRADING', 'FINALIZING'].includes(row.status)
+        const isAlreadyGraded =
+          !isPendingGrading &&
+          (row.grading_status === 'FINALIZED' ||
+            ['TEACHER_INDEPENDENT', 'TEACHER_CONSENSUS'].includes(row.score_source || '') ||
+            Boolean(getSessionTeacherAssessment(row)) ||
+            Boolean(row.reviewed_at))
+        const isReadOnly = Boolean(row.read_only) || !canGradeSession || isAlreadyGraded
         return (
           <SubmissionActionButton
             label={isReadOnly ? 'Xem bài' : 'Xem & chấm'}

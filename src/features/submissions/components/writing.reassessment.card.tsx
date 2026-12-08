@@ -14,6 +14,10 @@ const criteria: Array<{ key: WritingCriterionKey; label: string }> = [
 ]
 
 export function WritingReassessmentCard({ assessment, official = false }: { assessment: IndependentWritingAssessment; official?: boolean }) {
+  const strengths = Array.isArray(assessment.strengths) ? assessment.strengths : []
+  const corrections = Array.isArray(assessment.corrections) ? assessment.corrections : []
+  const tips = Array.isArray(assessment.actionable_tips) ? assessment.actionable_tips : []
+  const weights = assessment.rubric_snapshot?.weights || ({} as Record<WritingCriterionKey, number>)
   return (
     <section className="space-y-4 rounded-xl border border-indigo-200 bg-indigo-50/40 p-4 text-sm dark:border-indigo-800 dark:bg-indigo-950/20">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -24,25 +28,25 @@ export function WritingReassessmentCard({ assessment, official = false }: { asse
       <p className="whitespace-pre-wrap">{assessment.summary}</p>
       <div className="grid gap-2 sm:grid-cols-2">
         {criteria.map(({ key, label }) => <div key={key} className="rounded-lg bg-white p-3 dark:bg-slate-900">
-          <p className="flex justify-between gap-2 font-medium"><span>{label}</span><span>{assessment.criteria_scores[key]}/100</span></p>
-          <p className="mt-1 text-xs text-slate-500">{assessment.rubric_snapshot.weights[key] > 0 ? `Trọng số ${assessment.rubric_snapshot.weights[key]}%` : 'Chẩn đoán riêng, không cộng vào tổng'}</p>
-          <p className="mt-2 text-xs leading-5">{assessment.criteria_feedback[key].comment}</p>
+          <p className="flex justify-between gap-2 font-medium"><span>{label}</span><span>{assessment.criteria_scores?.[key] ?? '—'}/100</span></p>
+          <p className="mt-1 text-xs text-slate-500">{(weights[key] ?? 0) > 0 ? `Trọng số ${weights[key]}%` : 'Chẩn đoán riêng, không cộng vào tổng'}</p>
+          <p className="mt-2 text-xs leading-5">{assessment.criteria_feedback?.[key]?.comment || ''}</p>
         </div>)}
       </div>
       <WritingTaskAssessmentSummary evaluation={{ task_assessment: assessment.task_assessment, score_policy: assessment.score_policy }} title="Đối chiếu đề gốc" />
       <details className="space-y-3">
         <summary className="cursor-pointer font-medium">Điểm tốt, lỗi cụ thể và cách cải thiện</summary>
-        <ul className="list-disc space-y-1 pl-5">{assessment.strengths.map(text => <li key={text}>{text}</li>)}</ul>
-        {assessment.corrections.length === 0 && <p>Không phát hiện lỗi bắt buộc sửa.</p>}
-        {assessment.corrections.map((error, index) => <div key={`${index}:${error.original}`} className="space-y-1 rounded-lg border border-slate-200 p-3 dark:border-slate-700">
+        <ul className="list-disc space-y-1 pl-5">{strengths.map((text, idx) => <li key={`${idx}:${text}`}>{text}</li>)}</ul>
+        {corrections.length === 0 && <p>Không phát hiện lỗi bắt buộc sửa.</p>}
+        {corrections.map((error, index) => <div key={`${index}:${error.original}`} className="space-y-1 rounded-lg border border-slate-200 p-3 dark:border-slate-700">
           <p className="whitespace-pre-wrap break-words"><span className="font-medium">Bài gốc: </span>{error.original}</p>
           <p className="whitespace-pre-wrap break-words"><span className="font-medium">Gợi ý: </span>{error.corrected}</p>
           <p className="text-xs leading-5">{error.category}: {error.explanation}</p>
         </div>)}
         <p>{assessment.mechanics_feedback}</p>
-        <ul className="list-disc space-y-1 pl-5">{assessment.actionable_tips.map(text => <li key={text}>{text}</li>)}</ul>
+        <ul className="list-disc space-y-1 pl-5">{tips.map((text, idx) => <li key={`${idx}:${text}`}>{text}</li>)}</ul>
       </details>
-      <p className="break-all text-xs text-slate-500">{practiceDateLabel(assessment.assessed_at)} · {assessment.assessment_version} · {assessment.rubric_snapshot.rubric_policy}</p>
+      <p className="break-all text-xs text-slate-500">{practiceDateLabel(assessment.assessed_at)} · {assessment.assessment_version} · {assessment.rubric_snapshot?.rubric_policy || ''}</p>
     </section>
   )
 }
