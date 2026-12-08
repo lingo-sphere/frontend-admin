@@ -103,23 +103,15 @@ export function GradingWorkspace({
           },
         ]}
       />
-      {isReadOnlyMode && (
+      {isReadOnlyMode && !isFinalized && (
         <p
           role="status"
           className="mb-4 flex items-start gap-2 rounded-xl bg-slate-50 px-3 py-2.5 text-xs leading-5 text-slate-600 dark:bg-slate-800/70 dark:text-slate-300"
         >
           <Eye aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
           <span>
-            {isFinalized ? (
-              <>
-                <strong className="font-semibold">Bài đã chấm và chốt điểm.</strong> Bạn đang xem lại đề bài, bài làm, phiếu đánh giá của giáo viên và kết quả đối chiếu AI.
-              </>
-            ) : (
-              <>
-                <strong className="font-semibold">Chế độ chỉ xem.</strong> Bạn được xem bài làm và kết
-                quả AI; không được nhập hoặc lưu đánh giá.
-              </>
-            )}
+            <strong className="font-semibold">Chế độ chỉ xem.</strong> Bạn được xem bài làm và kết
+            quả AI; không được nhập hoặc lưu đánh giá.
           </span>
         </p>
       )}

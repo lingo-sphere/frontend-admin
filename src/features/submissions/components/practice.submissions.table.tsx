@@ -198,7 +198,6 @@ export function PracticeSubmissionsTable({ skill, onOpenReview }: {
                     reviewer: assessment.reviewer,
                     feedback: assessment.feedback,
                     reviewedAt: assessment.reviewed_at,
-                    assignedByAdmin: assessment.assigned_by_admin,
                   }
                 : null
             }

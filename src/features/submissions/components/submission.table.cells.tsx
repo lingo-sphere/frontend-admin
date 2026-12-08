@@ -166,7 +166,6 @@ export interface SubmissionTeacherAssessmentData {
   reviewer: string
   feedback?: string | null
   reviewedAt?: string | null
-  assignedByAdmin?: boolean
 }
 
 export function SubmissionTeacherAssessmentCell({
@@ -195,9 +194,6 @@ export function SubmissionTeacherAssessmentCell({
           {assessment.reviewer}
         </p>
       </Tooltip>
-      {assessment.assignedByAdmin ? (
-        <span className="text-[10px] text-slate-400 whitespace-nowrap">Quản trị gán lại</span>
-      ) : null}
       {assessment.feedback ? (
         <Popover
           trigger="click"

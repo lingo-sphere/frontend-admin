@@ -1,6 +1,6 @@
 // Trang quản lý ngữ cảnh luyện tập (Practice Contexts) dành cho quản trị viên hỗ trợ song ngữ Anh - Việt.
 
-import React, { useMemo, useState } from 'react'
+import React, { useCallback, useDeferredValue, useEffect, useMemo, useState } from 'react'
 import {
   Alert,
   Badge,
@@ -11,6 +11,7 @@ import {
   Modal,
   Tag,
   Tooltip,
+  type FormInstance,
 } from 'antd'
 import {
   CheckCircle2,
@@ -43,6 +44,44 @@ const getDomainOptions = (isVi: boolean) => [
 ]
 
 const CEFR_LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2']
+const CEFR_OPTIONS = CEFR_LEVELS.map((lvl) => ({ value: lvl, label: lvl }))
+const PAGE_SIZE_OPTIONS = [10, 20, 50, 100]
+
+type PracticeContextRow = PracticeContext & {
+  key: string
+  children?: PracticeContextRow[]
+}
+
+function ContextLevelBadge({
+  form,
+  contextMap,
+}: {
+  form: FormInstance<ContextFormValues>
+  contextMap: Map<string, PracticeContext>
+}) {
+  const selectedParentId = Form.useWatch('parent_id', form)
+  const calculatedLevel = useMemo(() => {
+    if (!selectedParentId) return 0
+    const parent = contextMap.get(selectedParentId)
+    if (!parent) return 0
+    return Math.min(parent.level + 1, 2)
+  }, [selectedParentId, contextMap])
+
+  return (
+    <Tag
+      color={
+        calculatedLevel === 0
+          ? 'purple'
+          : calculatedLevel === 1
+          ? 'blue'
+          : 'green'
+      }
+      className="ml-2 font-mono"
+    >
+      Level {calculatedLevel}
+    </Tag>
+  )
+}
 
 interface ContextFormValues {
   name_en: string
@@ -67,17 +106,41 @@ export function PracticeContextsPage() {
   const canUpdate = can('PUT', '/practice/contexts/:id')
   const canDelete = can('DELETE', '/practice/contexts/:id')
   const domainOptions = useMemo(() => getDomainOptions(isVi), [isVi])
+  const domainColorMap = useMemo(
+    () => new Map(domainOptions.map((d) => [d.value, d.color])),
+    [domainOptions]
+  )
+  const levelFilterOptions = useMemo(
+    () => [
+      { value: 0, label: t('practice.contexts.level0') },
+      { value: 1, label: t('practice.contexts.level1') },
+      { value: 2, label: t('practice.contexts.level2') },
+    ],
+    [t]
+  )
+  const statusFilterOptions = useMemo(
+    () => [
+      { value: 'ACTIVE', label: t('practice.contexts.activeStatus') },
+      { value: 'INACTIVE', label: t('practice.contexts.inactiveStatus') },
+    ],
+    [t]
+  )
 
   const [searchTerm, setSearchTerm] = useState('')
+  const deferredSearchTerm = useDeferredValue(searchTerm)
   const [selectedLevels, setSelectedLevels] = useState<number[]>([])
   const [selectedDomains, setSelectedDomains] = useState<string[]>([])
   const [selectedStatuses, setSelectedStatuses] = useState<string[]>([])
+
+  const [currentPage, setCurrentPage] = useState(1)
+  const [pageSize, setPageSize] = useState(10)
+  const [sortKey, setSortKey] = useState<string | null>(null)
+  const [sortOrder, setSortOrder] = useState<'asc' | 'desc' | null>(null)
 
   const [modalOpen, setModalOpen] = useState(false)
   const [editingItem, setEditingItem] = useState<PracticeContext | null>(null)
 
   const [form] = Form.useForm<ContextFormValues>()
-  const selectedParentId = Form.useWatch('parent_id', form)
 
   const {
     contexts,
@@ -102,62 +165,150 @@ export function PracticeContextsPage() {
     return map
   }, [contexts])
 
-  const calculatedLevel = useMemo(() => {
-    if (!selectedParentId) return 0
-    const parent = contextMap.get(selectedParentId)
-    if (!parent) return 0
-    return Math.min(parent.level + 1, 2)
-  }, [selectedParentId, contextMap])
+  const childrenByParent = useMemo(() => {
+    const map = new Map<string, PracticeContext[]>()
+    for (const ctx of contexts) {
+      if (!ctx.parent_id) continue
+      const list = map.get(ctx.parent_id)
+      if (list) list.push(ctx)
+      else map.set(ctx.parent_id, [ctx])
+    }
+    return map
+  }, [contexts])
+
+  const hasActiveFilters = Boolean(
+    deferredSearchTerm.trim() ||
+      selectedLevels.length > 0 ||
+      selectedDomains.length > 0 ||
+      selectedStatuses.length > 0
+  )
 
   const filteredContexts = useMemo(() => {
+    if (!hasActiveFilters) return contexts
+    const query = deferredSearchTerm.trim().toLowerCase()
+    const levelSet = selectedLevels.length > 0 ? new Set(selectedLevels) : null
+    const domainSet = selectedDomains.length > 0 ? new Set(selectedDomains) : null
+    const statusSet = selectedStatuses.length > 0 ? new Set(selectedStatuses) : null
+
     return contexts.filter((ctx) => {
-      if (searchTerm.trim()) {
-        const query = searchTerm.toLowerCase()
+      if (query) {
         const matchNameEn = (ctx.name_en || ctx.name || '').toLowerCase().includes(query)
         const matchNameVi = (ctx.name_vi || '').toLowerCase().includes(query)
         const matchCode = (ctx.code || '').toLowerCase().includes(query)
         if (!matchNameEn && !matchNameVi && !matchCode) return false
       }
 
-      if (selectedLevels.length > 0 && !selectedLevels.includes(ctx.level)) {
+      if (levelSet && !levelSet.has(ctx.level)) {
         return false
       }
 
-      if (selectedDomains.length > 0) {
-        if (!ctx.domains || !ctx.domains.some((d) => selectedDomains.includes(d))) return false
+      if (domainSet) {
+        if (!ctx.domains || !ctx.domains.some((d) => domainSet.has(d))) return false
       }
 
-      if (selectedStatuses.length > 0 && (!ctx.status || !selectedStatuses.includes(ctx.status))) {
+      if (statusSet && (!ctx.status || !statusSet.has(ctx.status))) {
         return false
       }
 
       return true
     })
-  }, [contexts, searchTerm, selectedLevels, selectedDomains, selectedStatuses])
+  }, [contexts, hasActiveFilters, deferredSearchTerm, selectedLevels, selectedDomains, selectedStatuses])
 
-  const treeData = useMemo(() => {
-    if (
-      searchTerm.trim() ||
-      selectedLevels.length > 0 ||
-      selectedDomains.length > 0 ||
-      selectedStatuses.length > 0
-    ) {
+  const treeData = useMemo<PracticeContextRow[]>(() => {
+    if (hasActiveFilters) {
       return filteredContexts.map((c) => ({ ...c, key: c._id }))
     }
 
-    const rootItems = contexts.filter((c) => c.level === 0)
-    const mapTree = (item: PracticeContext): PracticeContext & { key: string; children?: PracticeContext[] } => {
-      const children = contexts.filter((c) => c.parent_id === item._id)
+    const mapTree = (item: PracticeContext): PracticeContextRow => {
+      const children = childrenByParent.get(item._id)
       return {
         ...item,
         key: item._id,
-        children: children.length > 0 ? children.map(mapTree) : undefined,
+        children: children && children.length > 0 ? children.map(mapTree) : undefined,
       }
     }
-    return rootItems.map(mapTree)
-  }, [contexts, filteredContexts, searchTerm, selectedLevels.length, selectedDomains.length, selectedStatuses.length])
+    return level0Contexts.map(mapTree)
+  }, [hasActiveFilters, filteredContexts, level0Contexts, childrenByParent])
 
-  const handleOpenCreateModal = (parentId?: string) => {
+  const sortedTreeData = useMemo<PracticeContextRow[]>(() => {
+    if (!sortKey || !sortOrder) return treeData
+    const dir = sortOrder === 'asc' ? 1 : -1
+    const locale = isVi ? 'vi' : 'en'
+
+    const compareRows = (a: PracticeContextRow, b: PracticeContextRow): number => {
+      if (sortKey === 'name_en') {
+        const aName = isVi ? a.name_vi || a.name_en || a.name || '' : a.name_en || a.name || ''
+        const bName = isVi ? b.name_vi || b.name_en || b.name || '' : b.name_en || b.name || ''
+        return aName.localeCompare(bName, locale, { sensitivity: 'base', numeric: true }) * dir
+      }
+      if (sortKey === 'code') {
+        return (a.code || '').localeCompare(b.code || '', 'en', { numeric: true }) * dir
+      }
+      if (sortKey === 'level') {
+        return ((a.level ?? 0) - (b.level ?? 0)) * dir
+      }
+      if (sortKey === 'total_exercises') {
+        return ((a.total_exercises ?? 0) - (b.total_exercises ?? 0)) * dir
+      }
+      return 0
+    }
+
+    const sortList = (items: PracticeContextRow[]): PracticeContextRow[] => {
+      const cloned = [...items].sort(compareRows)
+      return cloned.map((item) =>
+        item.children && item.children.length > 0
+          ? { ...item, children: sortList(item.children) }
+          : item
+      )
+    }
+
+    return sortList(treeData)
+  }, [treeData, sortKey, sortOrder, isVi])
+
+  const totalItems = sortedTreeData.length
+  const totalPages = Math.max(1, Math.ceil(totalItems / pageSize))
+  const safePage = Math.min(currentPage, totalPages)
+
+  useEffect(() => {
+    setCurrentPage(1)
+  }, [deferredSearchTerm, selectedLevels, selectedDomains, selectedStatuses])
+
+  useEffect(() => {
+    if (currentPage > totalPages) {
+      setCurrentPage(totalPages)
+    }
+  }, [currentPage, totalPages])
+
+  const paginatedData = useMemo(() => {
+    const start = (safePage - 1) * pageSize
+    return sortedTreeData.slice(start, start + pageSize)
+  }, [sortedTreeData, safePage, pageSize])
+
+  const parentSelectOptions = useMemo(() => {
+    if (!modalOpen) return []
+    return [
+      {
+        label: isVi ? '🌟 CẤP ĐỘ 0 (Theme) ➔ Tạo mục con thành Level 1' : '🌟 LEVEL 0 (Theme) ➔ Sub-items become Level 1',
+        options: level0Contexts
+          .filter((c) => editingItem?._id !== c._id)
+          .map((c) => ({
+            value: c._id,
+            label: `${c.name_en || c.name} (${c.name_vi || c.code})`,
+          })),
+      },
+      {
+        label: isVi ? '📁 CẤP ĐỘ 1 (Topic) ➔ Tạo mục con thành Level 2' : '📁 LEVEL 1 (Topic) ➔ Sub-items become Level 2',
+        options: level1Contexts
+          .filter((c) => editingItem?._id !== c._id)
+          .map((c) => ({
+            value: c._id,
+            label: `↳ ${c.name_en || c.name} (${c.name_vi || c.code})`,
+          })),
+      },
+    ]
+  }, [modalOpen, isVi, level0Contexts, level1Contexts, editingItem?._id])
+
+  const handleOpenCreateModal = useCallback((parentId?: string) => {
     setEditingItem(null)
     form.resetFields()
     form.setFieldsValue({
@@ -168,9 +319,9 @@ export function PracticeContextsPage() {
       is_selectable: true,
     })
     setModalOpen(true)
-  }
+  }, [form])
 
-  const handleOpenEditModal = (record: PracticeContext) => {
+  const handleOpenEditModal = useCallback((record: PracticeContext) => {
     setEditingItem(record)
     form.resetFields()
     form.setFieldsValue({
@@ -194,7 +345,7 @@ export function PracticeContextsPage() {
       is_selectable: record.is_selectable ?? true,
     })
     setModalOpen(true)
-  }
+  }, [form])
 
   const handleSubmitForm = async () => {
     try {
@@ -235,7 +386,7 @@ export function PracticeContextsPage() {
 
   const [togglingId, setTogglingId] = useState<string | null>(null)
 
-  const handleToggleStatus = async (
+  const handleToggleStatus = useCallback(async (
     record: PracticeContext,
     checked: boolean
   ) => {
@@ -252,9 +403,9 @@ export function PracticeContextsPage() {
     } finally {
       setTogglingId(null)
     }
-  }
+  }, [updateContext, t])
 
-  const handleDeleteContext = async (id: string) => {
+  const handleDeleteContext = useCallback(async (id: string) => {
     try {
       await deleteContext.mutateAsync(id)
       toast.success(t('practice.contexts.deleteSuccess'))
@@ -262,9 +413,19 @@ export function PracticeContextsPage() {
       const msg = err instanceof Error ? err.message : t('common.error')
       toast.error(msg)
     }
-  }
+  }, [deleteContext, t])
 
-  const columns: DataTableColumn<PracticeContext>[] = [
+  const getRowClassName = useCallback((record: PracticeContext) => {
+    if (record.level === 0) {
+      return '[&>td]:!bg-slate-100/90 dark:[&>td]:!bg-slate-800/85 hover:[&>td]:!bg-slate-200/80 dark:hover:[&>td]:!bg-slate-700/80 [&>td:first-child]:!border-l-4 [&>td:first-child]:!border-l-purple-600 border-t-2 border-slate-300/80 dark:border-slate-700/80 font-medium transition-colors duration-150'
+    }
+    if (record.level === 1) {
+      return '[&>td]:!bg-white dark:[&>td]:!bg-slate-900/95 hover:[&>td]:!bg-blue-50/40 dark:hover:[&>td]:!bg-blue-950/20 [&>td:first-child]:!border-l-4 [&>td:first-child]:!border-l-blue-400 border-t border-slate-200/60 dark:border-slate-800/60 transition-colors duration-150'
+    }
+    return '[&>td]:!bg-slate-50/70 dark:[&>td]:!bg-slate-950/50 hover:[&>td]:!bg-emerald-50/30 dark:hover:[&>td]:!bg-emerald-950/20 [&>td:first-child]:!border-l-4 [&>td:first-child]:!border-l-emerald-400 border-t border-dashed border-slate-200/60 dark:border-slate-800/60 transition-colors duration-150'
+  }, [])
+
+  const columns = useMemo<DataTableColumn<PracticeContext>[]>(() => [
     {
       title: t('practice.contexts.name'),
       key: 'name_en',
@@ -487,18 +648,15 @@ export function PracticeContextsPage() {
         }
         return (
           <div className="flex flex-wrap justify-center gap-1">
-            {domains.map((dom) => {
-              const matched = domainOptions.find((d) => d.value === dom)
-              return (
-                <Tag
-                  key={dom}
-                  color={matched?.color || 'default'}
-                  className="text-[11px] m-0"
-                >
-                  {dom}
-                </Tag>
-              )
-            })}
+            {domains.map((dom) => (
+              <Tag
+                key={dom}
+                color={domainColorMap.get(dom) || 'default'}
+                className="text-[11px] m-0"
+              >
+                {dom}
+              </Tag>
+            ))}
           </div>
         )
       },
@@ -570,7 +728,19 @@ export function PracticeContextsPage() {
         )
       },
     },
-  ]
+  ], [
+    t,
+    isVi,
+    domainColorMap,
+    togglingId,
+    canCreate,
+    canUpdate,
+    canDelete,
+    handleToggleStatus,
+    handleOpenEditModal,
+    handleDeleteContext,
+    handleOpenCreateModal,
+  ])
 
   return (
     <div className="space-y-4 p-4">
@@ -624,17 +794,29 @@ export function PracticeContextsPage() {
 
       <DataTable<PracticeContext>
         columns={columns}
-        data={treeData}
+        data={paginatedData}
         isLoading={isLoading}
         rowKey="_id"
-        rowClassName={(record) => {
-          if (record.level === 0) {
-            return '[&>td]:!bg-slate-100/90 dark:[&>td]:!bg-slate-800/85 hover:[&>td]:!bg-slate-200/80 dark:hover:[&>td]:!bg-slate-700/80 [&>td:first-child]:!border-l-4 [&>td:first-child]:!border-l-purple-600 border-t-2 border-slate-300/80 dark:border-slate-700/80 font-medium transition-colors duration-150'
-          }
-          if (record.level === 1) {
-            return '[&>td]:!bg-white dark:[&>td]:!bg-slate-900/95 hover:[&>td]:!bg-blue-50/40 dark:hover:[&>td]:!bg-blue-950/20 [&>td:first-child]:!border-l-4 [&>td:first-child]:!border-l-blue-400 border-t border-slate-200/60 dark:border-slate-800/60 transition-colors duration-150'
-          }
-          return '[&>td]:!bg-slate-50/70 dark:[&>td]:!bg-slate-950/50 hover:[&>td]:!bg-emerald-50/30 dark:hover:[&>td]:!bg-emerald-950/20 [&>td:first-child]:!border-l-4 [&>td:first-child]:!border-l-emerald-400 border-t border-dashed border-slate-200/60 dark:border-slate-800/60 transition-colors duration-150'
+        rowClassName={getRowClassName}
+        sortKey={sortKey}
+        sortOrder={sortOrder}
+        onSortChange={(key, order) => {
+          setSortKey(key)
+          setSortOrder(order)
+          setCurrentPage(1)
+        }}
+        pagination={{
+          currentPage: safePage,
+          pageSize,
+          totalItems,
+          totalPages,
+          pageSizeOptions: PAGE_SIZE_OPTIONS,
+          showTotal: true,
+          onPageChange: setCurrentPage,
+          onPageSizeChange: (nextSize) => {
+            setPageSize(nextSize)
+            setCurrentPage(1)
+          },
         }}
         search={searchTerm}
         onSearchChange={setSearchTerm}
@@ -645,6 +827,9 @@ export function PracticeContextsPage() {
           setSelectedLevels([])
           setSelectedDomains([])
           setSelectedStatuses([])
+          setSortKey(null)
+          setSortOrder(null)
+          setCurrentPage(1)
         }}
         extraFilters={
           <>
@@ -655,11 +840,7 @@ export function PracticeContextsPage() {
               onChange={(vals) => setSelectedLevels(vals.map(Number))}
               placeholder={t('practice.contexts.allLevels')}
               className="w-44"
-              options={[
-                { value: 0, label: t('practice.contexts.level0') },
-                { value: 1, label: t('practice.contexts.level1') },
-                { value: 2, label: t('practice.contexts.level2') },
-              ]}
+              options={levelFilterOptions}
             />
 
             <CustomSelect<string[]>
@@ -679,10 +860,7 @@ export function PracticeContextsPage() {
               onChange={setSelectedStatuses}
               placeholder={t('practice.contexts.allStatus')}
               className="w-44"
-              options={[
-                { value: 'ACTIVE', label: t('practice.contexts.activeStatus') },
-                { value: 'INACTIVE', label: t('practice.contexts.inactiveStatus') },
-              ]}
+              options={statusFilterOptions}
             />
           </>
         }
@@ -759,18 +937,7 @@ export function PracticeContextsPage() {
               label={
                 <div className="flex items-center justify-between w-full">
                   <span>{t('practice.contexts.parent')}</span>
-                  <Tag
-                    color={
-                      calculatedLevel === 0
-                        ? 'purple'
-                        : calculatedLevel === 1
-                        ? 'blue'
-                        : 'green'
-                    }
-                    className="ml-2 font-mono"
-                  >
-                    Level {calculatedLevel}
-                  </Tag>
+                  <ContextLevelBadge form={form} contextMap={contextMap} />
                 </div>
               }
               tooltip={isVi ? 'Chọn ngữ cảnh cha. Nếu để trống, ngữ cảnh này sẽ là Level 0.' : 'Select parent context. If left blank, this will be Level 0.'}
@@ -778,26 +945,7 @@ export function PracticeContextsPage() {
               <CustomSelect
                 placeholder={t('practice.contexts.parentPlaceholder')}
                 allowClear
-                options={[
-                  {
-                    label: isVi ? '🌟 CẤP ĐỘ 0 (Theme) ➔ Tạo mục con thành Level 1' : '🌟 LEVEL 0 (Theme) ➔ Sub-items become Level 1',
-                    options: level0Contexts
-                      .filter((c) => editingItem?._id !== c._id)
-                      .map((c) => ({
-                        value: c._id,
-                        label: `${c.name_en || c.name} (${c.name_vi || c.code})`,
-                      })),
-                  },
-                  {
-                    label: isVi ? '📁 CẤP ĐỘ 1 (Topic) ➔ Tạo mục con thành Level 2' : '📁 LEVEL 1 (Topic) ➔ Sub-items become Level 2',
-                    options: level1Contexts
-                      .filter((c) => editingItem?._id !== c._id)
-                      .map((c) => ({
-                        value: c._id,
-                        label: `↳ ${c.name_en || c.name} (${c.name_vi || c.code})`,
-                      })),
-                  },
-                ]}
+                options={parentSelectOptions}
               />
             </Form.Item>
           </div>
@@ -818,19 +966,14 @@ export function PracticeContextsPage() {
               <CustomSelect
                 placeholder={t('practice.contexts.cefrPlaceholder')}
                 allowClear
-                options={CEFR_LEVELS.map((lvl) => ({ value: lvl, label: lvl }))}
+                options={CEFR_OPTIONS}
               />
             </Form.Item>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-x-4">
             <Form.Item name="status" label={t('practice.contexts.status')}>
-              <CustomSelect
-                options={[
-                  { value: 'ACTIVE', label: t('practice.contexts.activeStatus') },
-                  { value: 'INACTIVE', label: t('practice.contexts.inactiveStatus') },
-                ]}
-              />
+              <CustomSelect options={statusFilterOptions} />
             </Form.Item>
 
             <Form.Item name="sort_order" label={t('practice.contexts.sortOrder')}>
