@@ -49,37 +49,75 @@ export function usePracticeContexts() {
     }
   }), [contexts])
 
-  const getChildren = useCallback((parentId: string): ContextOption[] => {
-    return allOptions.filter((c) => c.parentId === parentId)
-  }, [allOptions])
-
-  const getContextById = useCallback((id: string): PracticeContext | undefined => {
-    return contexts.find((c) => c._id === id)
+  const contextById = useMemo(() => {
+    const map = new Map<string, PracticeContext>()
+    for (const c of contexts) map.set(c._id, c)
+    return map
   }, [contexts])
 
+  const childrenOptionsByParent = useMemo(() => {
+    const map = new Map<string, ContextOption[]>()
+    for (const opt of allOptions) {
+      if (!opt.parentId) continue
+      const list = map.get(opt.parentId)
+      if (list) list.push(opt)
+      else map.set(opt.parentId, [opt])
+    }
+    return map
+  }, [allOptions])
+
+  const getChildren = useCallback((parentId: string): ContextOption[] => {
+    return childrenOptionsByParent.get(parentId) || []
+  }, [childrenOptionsByParent])
+
+  const getContextById = useCallback((id: string): PracticeContext | undefined => {
+    return contextById.get(id)
+  }, [contextById])
+
   const hierarchyOptions = useMemo(() => {
+    const level1ByL0 = new Map<string, ContextOption[]>()
+    for (const l1 of grouped.level1) {
+      if (!l1.parent_id) continue
+      const l1En = l1.name_en || l1.name || l1.code
+      const l1Vi = l1.name_vi || l1En
+      const item: ContextOption = {
+        value: l1._id,
+        label: l1En,
+        labelVi: l1Vi,
+        level: 1,
+        parentId: l1.parent_id,
+      }
+      const list = level1ByL0.get(l1.parent_id)
+      if (list) list.push(item)
+      else level1ByL0.set(l1.parent_id, [item])
+    }
+
+    const level2ByL1 = new Map<string, ContextOption[]>()
+    for (const l2 of grouped.level2) {
+      const parentId = l2.parent_id || ''
+      const enLabel = l2.name_en || l2.name || l2.code
+      const viLabel = l2.name_vi || enLabel
+      const item: ContextOption = {
+        value: l2._id,
+        label: enLabel,
+        labelVi: viLabel,
+        level: 2,
+        parentId: l2.parent_id,
+      }
+      const list = level2ByL1.get(parentId)
+      if (list) list.push(item)
+      else level2ByL1.set(parentId, [item])
+    }
+
     return grouped.level0.map((l0) => {
+      const level1Options = level1ByL0.get(l0._id) || []
       const level2Map = new Map<string, ContextOption[]>()
-      grouped.level2
-        .filter((l2) => {
-          const l1Parent = grouped.level1.find((l1) => l1._id === l2.parent_id)
-          return l1Parent?.parent_id === l0._id
-        })
-        .forEach((l2) => {
-          const parentId = l2.parent_id || ''
-          const enLabel = l2.name_en || l2.name || l2.code
-          const viLabel = l2.name_vi || enLabel
-          const item: ContextOption = {
-            value: l2._id,
-            label: enLabel,
-            labelVi: viLabel,
-            level: 2,
-            parentId: l2.parent_id,
-          }
-          const existing = level2Map.get(parentId) || []
-          existing.push(item)
-          level2Map.set(parentId, existing)
-        })
+      for (const l1 of level1Options) {
+        const l2List = level2ByL1.get(l1.value)
+        if (l2List && l2List.length > 0) {
+          level2Map.set(l1.value, l2List)
+        }
+      }
 
       const l0En = l0.name_en || l0.name || l0.code
       const l0Vi = l0.name_vi || l0En
@@ -91,19 +129,7 @@ export function usePracticeContexts() {
           labelVi: l0Vi,
           level: 0,
         },
-        level1Options: grouped.level1
-          .filter((l1) => l1.parent_id === l0._id)
-          .map((l1) => {
-            const l1En = l1.name_en || l1.name || l1.code
-            const l1Vi = l1.name_vi || l1En
-            return {
-              value: l1._id,
-              label: l1En,
-              labelVi: l1Vi,
-              level: 1,
-              parentId: l1.parent_id,
-            }
-          }),
+        level1Options,
         level2ByParent: level2Map,
       }
     })
@@ -129,6 +155,8 @@ export function usePracticeContextsAdmin(options?: { status?: string; include_di
   const query = useQuery<PracticeContext[]>({
     queryKey: ['practice-contexts-admin', { status, include_disabled }],
     queryFn: () => practiceService.getContexts({ include_disabled, status }),
+    staleTime: 2 * 60 * 1000,
+    gcTime: 10 * 60 * 1000,
   })
 
   const createMutation = useMutation({

@@ -46,6 +46,64 @@ interface Question {
   options: string[]
   selected_option: string
 }
+interface TeacherAssessmentView {
+  raw_score?: number | null
+  max_score: number
+  overall_score: number
+  outcome?: string | null
+  feedback: string
+  provenance?: string
+  reviewer_id?: string | null
+  reviewer_name?: string | null
+  submitted_at?: string | null
+  criteria_scores?: Record<string, number | null> | null
+}
+
+const CRITERION_FALLBACK_LABELS: Record<string, string> = {
+  task_achievement: 'Hoàn thành yêu cầu',
+  coherence_cohesion: 'Mạch lạc & liên kết',
+  coherence: 'Mạch lạc & liên kết',
+  lexical_resource: 'Vốn từ vựng',
+  vocabulary: 'Từ vựng',
+  grammatical_range_accuracy: 'Ngữ pháp & độ chính xác',
+  grammatical_accuracy: 'Độ chính xác ngữ pháp',
+  grammar: 'Ngữ pháp',
+  naturalness: 'Độ tự nhiên',
+  register: 'Văn phong phù hợp',
+  pronunciation: 'Phát âm',
+  fluency: 'Độ trôi chảy',
+  content: 'Nội dung',
+}
+
+function assessmentOutcomeBadge(outcome?: string | null): { label: string; className: string } | null {
+  switch (outcome) {
+    case 'ON_TASK':
+    case 'VALID':
+    case 'PASS':
+      return {
+        label: 'Đáp ứng yêu cầu đề',
+        className: 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300',
+      }
+    case 'PARTIAL':
+      return {
+        label: 'Đáp ứng một phần',
+        className: 'border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-800 dark:bg-amber-950/50 dark:text-amber-300',
+      }
+    case 'OFF_TOPIC':
+      return {
+        label: 'Lạc đề',
+        className: 'border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-800 dark:bg-rose-950/50 dark:text-rose-300',
+      }
+    case 'UNGRADABLE':
+      return {
+        label: 'Không thể chấm',
+        className: 'border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-800 dark:bg-rose-950/50 dark:text-rose-300',
+      }
+    default:
+      return null
+  }
+}
+
 interface Evidence {
   read_only?: boolean
   grading_claims?: GradingClaim[]
@@ -78,14 +136,8 @@ interface Evidence {
   }>
   questions: Question[]
   submissions?: Array<{ id: string; skill: string }>
-  own_assessment: {
-    raw_score?: number
-    max_score: number
-    overall_score: number
-    feedback: string
-    provenance: string
-    criteria_scores?: Record<string, number | null>
-  } | null
+  own_assessment: TeacherAssessmentView | null
+  finalized_assessment?: TeacherAssessmentView | null
 }
 
 function EvidenceMedia({
@@ -234,8 +286,9 @@ function IndependentForm({
   const questionNavigationId = useId()
   const getQuestionId = (index: number) => `${questionNavigationId}-question-${index}`
   const hasRubricInput = Boolean(draft.outcome || draft.reason || Object.keys(draft.scores).length)
+  const displayAssessment = evidence.finalized_assessment || evidence.own_assessment
   const isLockedView = Boolean(
-    evidence.read_only || evidence.grading_status === 'FINALIZED' || evidence.own_assessment
+    evidence.read_only || evidence.grading_status === 'FINALIZED' || displayAssessment
   )
   const preview = useTeacherGrade(
     isLockedView ? null : evidence.rubric,
@@ -346,13 +399,13 @@ function IndependentForm({
             count={evidence.review_count}
           />
         </div>
-        <p className="mt-3 max-w-4xl text-sm leading-6 text-slate-600 dark:text-slate-300">
-          {evidence.grading_status === 'FINALIZED'
-            ? 'Bài đã được giáo viên chấm và chốt điểm. Mở tab Đối chiếu AI để xem đầy đủ điểm số, nhận xét và lịch sử đánh giá.'
-            : evidence.read_only
-            ? 'Bạn đang xem đề và bài làm gốc. Mở tab Đối chiếu AI để xem điểm và nhận xét tự động.'
-            : 'Một giáo viên chấm từ đề và bài làm gốc, tự nhập điểm và nhận xét. Nộp phiếu sẽ chốt điểm cho học viên. Điểm, nhận xét AI và bản chép tự động được ẩn trong trang này.'}
-        </p>
+        {evidence.grading_status !== 'FINALIZED' && (
+          <p className="mt-3 max-w-4xl text-sm leading-6 text-slate-600 dark:text-slate-300">
+            {evidence.read_only
+              ? 'Bạn đang xem đề và bài làm gốc. Mở tab Đối chiếu AI để xem điểm và nhận xét tự động.'
+              : 'Một giáo viên chấm từ đề và bài làm gốc, tự nhập điểm và nhận xét. Nộp phiếu sẽ chốt điểm cho học viên. Điểm, nhận xét AI và bản chép tự động được ẩn trong trang này.'}
+          </p>
+        )}
         <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 border-t border-indigo-100 pt-3 text-xs text-slate-500 dark:border-indigo-900/60 dark:text-slate-400">
           <span className="inline-flex items-center gap-1.5">
             {evidence.skill === 'SPEAKING' ? (
@@ -366,43 +419,49 @@ function IndependentForm({
               ? 'Kỹ năng viết · Writing'
               : 'Bài kiểm tra'}
           </span>
-          {evidence.own_assessment && evidence.submitted_at && (
+          {displayAssessment?.reviewer_name && (
+            <span className="inline-flex items-center gap-1.5 font-medium text-slate-700 dark:text-slate-200">
+              Giáo viên: {displayAssessment.reviewer_name}
+            </span>
+          )}
+          {displayAssessment && (displayAssessment.submitted_at || evidence.submitted_at) && (
             <span className="inline-flex items-center gap-1.5">
               <CalendarDays aria-hidden="true" className="size-3.5" />
-              Nộp phiếu: {practiceDateLabel(evidence.submitted_at)}
+              Chấm lúc: {practiceDateLabel(displayAssessment.submitted_at || evidence.submitted_at!)}
             </span>
           )}
         </div>
       </div>
-      {!evidence.read_only && (aiViewed || evidence.ai_viewed) && !evidence.own_assessment && (
+      {!evidence.read_only && (aiViewed || evidence.ai_viewed) && !displayAssessment && (
         <GradingEvidenceNotice>
           Bạn đã tiếp xúc kết quả AI nên không thể nộp phiếu chấm mù cho bài này.
         </GradingEvidenceNotice>
       )}
-      <GradingClaimBadge claims={evidence.grading_claims} />
-      {evidence.blocked_reason && (!evidence.read_only || evidence.task_available === false) && (
-        <GradingEvidenceNotice>{evidence.blocked_reason}</GradingEvidenceNotice>
-      )}
-      {!evidence.can_submit && !evidence.can_view_comparison && !evidence.own_assessment && (
-        <Button loading={decline.isPending} onClick={() => decline.mutate()}>
-          Chỉ xem đối chiếu — không tham gia chấm mù bài này
-        </Button>
-      )}
-      {evidence.task_source === 'CURRENT_EXERCISE_LEGACY_FALLBACK' && (
-        <GradingEvidenceNotice>
-          Bài cũ thiếu snapshot: đề được khôi phục từ bài tập hiện tại. Cần xác nhận đề này phù hợp
-          với bài đã nộp; không coi đây là snapshot lịch sử đã được chứng thực.
-        </GradingEvidenceNotice>
-      )}
+      {evidence.grading_status !== 'FINALIZED' && <GradingClaimBadge claims={evidence.grading_claims} />}
+      {evidence.blocked_reason &&
+        evidence.grading_status !== 'FINALIZED' &&
+        (!evidence.read_only || evidence.task_available === false) && (
+          <GradingEvidenceNotice>{evidence.blocked_reason}</GradingEvidenceNotice>
+        )}
+      {!evidence.can_submit &&
+        !evidence.can_view_comparison &&
+        !displayAssessment &&
+        evidence.grading_status !== 'FINALIZED' && (
+          <Button loading={decline.isPending} onClick={() => decline.mutate()}>
+            Chỉ xem đối chiếu — không tham gia chấm mù bài này
+          </Button>
+        )}
+      {evidence.task_source === 'CURRENT_EXERCISE_LEGACY_FALLBACK' &&
+        evidence.grading_status !== 'FINALIZED' && (
+          <GradingEvidenceNotice>
+            Bài cũ thiếu snapshot: đề được khôi phục từ bài tập hiện tại. Cần xác nhận đề này phù hợp
+            với bài đã nộp; không coi đây là snapshot lịch sử đã được chứng thực.
+          </GradingEvidenceNotice>
+        )}
       {evidence.empty_submission && (
         <GradingEvidenceNotice>
           Dữ liệu nộp gốc ghi nhận bài trống. Phân biệt với tệp bị mất/lỗi kỹ thuật trước khi chọn
           “Không có nội dung có thể chấm”.
-        </GradingEvidenceNotice>
-      )}
-      {evidence.grading_status === 'FINALIZED' && !evidence.own_assessment && (
-        <GradingEvidenceNotice>
-          Bài đã chốt và khóa. Không mở thêm phiếu hoặc nhận thêm người chấm.
         </GradingEvidenceNotice>
       )}
 
@@ -527,49 +586,112 @@ function IndependentForm({
         </section>
       ))}
 
-      {evidence.own_assessment ? (
+      {displayAssessment ? (
         <section
           role="status"
-          className="space-y-4 rounded-2xl border border-emerald-200 bg-white p-5 shadow-sm dark:border-emerald-900 dark:bg-slate-900 sm:p-6"
+          className="space-y-5 rounded-2xl border border-emerald-200/80 bg-white p-5 shadow-sm dark:border-emerald-900/70 dark:bg-slate-900 sm:p-6"
         >
-          <h3 className="flex items-center gap-2 font-semibold">
-            <CheckCircle2 aria-hidden="true" className="size-5 text-emerald-600" />
-            {evidence.own_assessment.provenance === 'ADMIN_ASSIGNED_EXISTING_GRADE'
-              ? 'Phiếu chấm được quản trị gán cho bạn'
-              : 'Đã nộp phiếu của bạn'}
-          </h3>
-          <p>
-            Điểm giáo viên:{' '}
-            {evidence.own_assessment.raw_score ?? evidence.own_assessment.overall_score}/
-            {evidence.own_assessment.max_score}
-          </p>
-          {evidence.own_assessment.criteria_scores && (
-            <dl className="grid gap-2 text-sm sm:grid-cols-2">
-              {Object.entries(evidence.own_assessment.criteria_scores).map(([key, score]) => (
-                <div key={key} className="flex justify-between gap-3 rounded-lg border p-2">
-                  <dt>
-                    {(Array.isArray(evidence.rubric?.criteria)
-                      ? evidence.rubric.criteria.find((c) => c.key === key)?.label
-                      : undefined) || key}
-                  </dt>
-                  <dd>{score == null ? 'Không áp dụng' : `${score}/100`}</dd>
+          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-4 dark:border-slate-800">
+            <div className="flex items-start gap-3">
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400">
+                <CheckCircle2 aria-hidden="true" className="size-5" />
+              </span>
+              <div>
+                <h3 className="text-base font-semibold text-slate-900 dark:text-white">
+                  Phiếu đánh giá của giáo viên
+                </h3>
+                <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+                  {displayAssessment.reviewer_name && (
+                    <span className="font-medium text-slate-700 dark:text-slate-300">
+                      {displayAssessment.reviewer_name}
+                    </span>
+                  )}
+                  {(displayAssessment.submitted_at || evidence.submitted_at) && (
+                    <span>
+                      · {practiceDateLabel((displayAssessment.submitted_at || evidence.submitted_at)!)}
+                    </span>
+                  )}
                 </div>
-              ))}
-            </dl>
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-2.5">
+              {assessmentOutcomeBadge(displayAssessment.outcome) && (
+                <span
+                  className={`inline-flex items-center rounded-full border px-3 py-1 text-xs font-medium ${assessmentOutcomeBadge(displayAssessment.outcome)!.className}`}
+                >
+                  {assessmentOutcomeBadge(displayAssessment.outcome)!.label}
+                </span>
+              )}
+              <div className="inline-flex items-baseline gap-1 rounded-xl bg-emerald-50 px-3.5 py-1.5 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
+                <span className="text-2xl font-bold tabular-nums">
+                  {displayAssessment.raw_score ?? displayAssessment.overall_score}
+                </span>
+                <span className="text-xs font-medium text-emerald-600/80 dark:text-emerald-400/80">
+                  /{displayAssessment.max_score ?? 100}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {displayAssessment.criteria_scores &&
+            Object.keys(displayAssessment.criteria_scores).length > 0 && (
+              <div className="space-y-2.5">
+                <p className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                  Điểm theo từng tiêu chí
+                </p>
+                <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                  {Object.entries(displayAssessment.criteria_scores).map(([key, score]) => {
+                    const label =
+                      (Array.isArray(evidence.rubric?.criteria)
+                        ? evidence.rubric.criteria.find((c) => c.key === key)?.label
+                        : undefined) ||
+                      CRITERION_FALLBACK_LABELS[key] ||
+                      key
+                    const numeric = typeof score === 'number' && Number.isFinite(score) ? score : null
+                    const barColor =
+                      numeric == null
+                        ? 'bg-slate-200 dark:bg-slate-700'
+                        : numeric >= 80
+                        ? 'bg-emerald-500'
+                        : numeric >= 50
+                        ? 'bg-indigo-500'
+                        : 'bg-amber-500'
+                    return (
+                      <div
+                        key={key}
+                        className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3 dark:border-slate-800 dark:bg-slate-800/50"
+                      >
+                        <div className="flex items-center justify-between gap-2 text-xs">
+                          <dt className="font-medium text-slate-700 dark:text-slate-300 truncate" title={label}>
+                            {label}
+                          </dt>
+                          <dd className="shrink-0 font-bold tabular-nums text-slate-900 dark:text-white">
+                            {numeric == null ? '—' : `${numeric}/100`}
+                          </dd>
+                        </div>
+                        <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-slate-200/80 dark:bg-slate-700">
+                          <div
+                            className={`h-full rounded-full ${barColor}`}
+                            style={{ width: `${numeric == null ? 0 : Math.min(100, Math.max(0, numeric))}%` }}
+                          />
+                        </div>
+                      </div>
+                    )
+                  })}
+                </dl>
+              </div>
+            )}
+
+          {displayAssessment.feedback?.trim() && (
+            <div className="rounded-xl border border-slate-200/80 bg-slate-50/60 p-4 dark:border-slate-800 dark:bg-slate-800/40">
+              <p className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                Nhận xét của giáo viên
+              </p>
+              <p className="mt-1.5 whitespace-pre-wrap text-sm leading-6 text-slate-700 dark:text-slate-200">
+                {displayAssessment.feedback}
+              </p>
+            </div>
           )}
-          <p className="whitespace-pre-wrap text-sm">{evidence.own_assessment.feedback}</p>
-          <p className="text-xs text-slate-500">
-            {evidence.delivery_status === 'APPLIED'
-              ? 'Điểm đã được đồng bộ cho học viên.'
-              : 'Phiếu đã lưu. Hệ thống đang đồng bộ điểm cho học viên.'}
-          </p>
-          <p className="text-xs text-slate-500">
-            {evidence.own_assessment.provenance === 'ADMIN_ASSIGNED_EXISTING_GRADE'
-              ? 'Phiếu được nhập theo yêu cầu quản trị từ kết quả đã chốt trước đó; nguồn chấm và lịch sử được giữ lại. Đây không phải xác nhận giáo viên tự nộp phiếu chấm mù.'
-              : evidence.own_assessment.provenance === 'AI_EXPOSED'
-              ? 'Đã tiếp xúc kết quả AI trước khi nộp.'
-              : 'Ẩn AI trong phiếu; người chấm tự xác nhận chưa xem trước. Chưa xác minh tính độc lập bên ngoài hệ thống.'}
-          </p>
         </section>
       ) : (
         !evidence.read_only &&
