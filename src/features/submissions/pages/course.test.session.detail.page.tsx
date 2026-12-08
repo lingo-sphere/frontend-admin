@@ -70,6 +70,7 @@ export function CourseTestSessionDetailPage({
   }
   return <GradingWorkspace key={`${courseId}:${sessionId}:${viewOnly}`} viewOnly={viewOnly} endpoint={`/progress/teacher/independent/courses/${courseId}/sessions/${sessionId}`}
     title="Chấm bài kiểm tra khóa học"
+    viewTitle="Chi tiết bài kiểm tra khóa học"
     back={<button type="button" className="min-h-10 text-sm text-slate-600" onClick={() => navigate(`/submissions/courses?courseId=${encodeURIComponent(courseId)}`)}>← Quay lại danh sách</button>}>
     <CourseAiSessionDetailPage courseId={courseId} sessionId={sessionId} />
   </GradingWorkspace>
@@ -219,7 +220,7 @@ function CourseAiSessionDetailPage({
   }
 
   const questionStats = useMemo(() => {
-    if (!session || !session.raw_questions) {
+    if (!session || !Array.isArray(session.raw_questions)) {
       return { total: 0, correct: 0, wrong: 0, answered: 0, statuses: [] }
     }
     const questions = session.raw_questions
@@ -327,7 +328,7 @@ function CourseAiSessionDetailPage({
   }, [])
 
   useEffect(() => {
-    if (!session?.raw_questions || session.raw_questions.length === 0) return
+    if (!Array.isArray(session?.raw_questions) || session.raw_questions.length === 0) return
 
     const observer = new IntersectionObserver(
       (entries) => {
@@ -689,13 +690,13 @@ function CourseAiSessionDetailPage({
           )}
 
           <div className="space-y-4">
-            {session.raw_questions.length === 0 && (
+            {(!Array.isArray(session.raw_questions) || session.raw_questions.length === 0) && (
               <div className="p-8 text-center bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 text-slate-400 text-xs">
                 {isVi ? 'Phiên kiểm tra này không lưu nội dung chi tiết từng câu hỏi.' : 'This test session did not record detailed question contents.'}
               </div>
             )}
 
-            {session.raw_questions.map((q, index) => {
+            {(Array.isArray(session.raw_questions) ? session.raw_questions : []).map((q, index) => {
               const answer = session.interim_answers?.find((a) => a.question_index === index)
               const options = Array.isArray(q.options) ? q.options : []
               const selectedOptionLetter =

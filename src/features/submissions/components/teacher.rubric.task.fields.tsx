@@ -124,7 +124,7 @@ export function TeacherRubricTaskFields({
           />
         </div>
         <div className="min-w-0 space-y-4">
-          {rubric.task_policy.requirements.map((r) => {
+          {(Array.isArray(rubric.task_policy.requirements) ? rubric.task_policy.requirements : []).map((r) => {
             const item = value.requirements[r.id] || { status: '', evidence: '' }
             return (
               <div

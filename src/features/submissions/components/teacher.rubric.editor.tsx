@@ -38,6 +38,7 @@ export function TeacherRubricEditor({
   error?: string | null
   disabled?: boolean
 }) {
+  const criteria = Array.isArray(rubric.criteria) ? rubric.criteria : []
   const speaking =
     rubric.skill === 'SPEAKING' || rubric.task_policy?.version === 'speaking-task-gate-v1'
   return (
@@ -70,7 +71,7 @@ export function TeacherRubricEditor({
             {Object.entries(value.aiFeedback || {}).map(([key, comment]) => (
               <div key={key} className="min-w-0 space-y-3">
                 <GradingCheckbox
-                  label={`${rubric.criteria.find((c) => c.key === key)?.label || key} · AI đề xuất`}
+                  label={`${criteria.find((c) => c.key === key)?.label || key} · AI đề xuất`}
                   checked={value.selectedAiFeedback?.includes(key) || false}
                   onChange={(e) =>
                     onChange({
@@ -84,7 +85,7 @@ export function TeacherRubricEditor({
                 {value.selectedAiFeedback?.includes(key) && (
                   <GradingTextArea
                     label={`Sửa nhận xét AI: ${
-                      rubric.criteria.find((c) => c.key === key)?.label || key
+                      criteria.find((c) => c.key === key)?.label || key
                     }`}
                     maxLength={3000}
                     rows={3}

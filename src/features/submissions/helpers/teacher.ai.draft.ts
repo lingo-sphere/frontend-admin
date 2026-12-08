@@ -2,11 +2,12 @@ import { emptyTeacherDraft, type TeacherDraft, type TeacherRubric } from './teac
 
 /** Copy actual AI evidence and scores. Missing judgments stay empty for teacher review. */
 export function teacherDraftFromAi(rubric: TeacherRubric | null | undefined, evaluation: Record<string, unknown> | null | undefined, savedReview?: Record<string, unknown> | null): TeacherDraft {
+  const criteriaList = Array.isArray(rubric?.criteria) ? rubric.criteria : []
   if (savedReview) {
     const restored = teacherDraftFromAi(rubric, { ...evaluation, ...savedReview })
     const reviewed = savedReview.reviewed_ai_feedback as Record<string, string> | undefined
     restored.aiFeedback = { ...restored.aiFeedback, ...reviewed }
-    restored.selectedAiFeedback = Object.keys(reviewed || {}).filter(key => rubric?.criteria.some(c => c.applicable && c.key === key))
+    restored.selectedAiFeedback = Object.keys(reviewed || {}).filter(key => criteriaList.some(c => c.applicable && c.key === key))
     restored.feedbackTags = Array.isArray(savedReview.feedback_tags) ? savedReview.feedback_tags.filter((code): code is string => typeof code === 'string' && Boolean(rubric?.quick_feedback?.some(item => item.code === code))) : []
     return restored
   }
@@ -16,7 +17,7 @@ export function teacherDraftFromAi(rubric: TeacherRubric | null | undefined, eva
   const feedback = evaluation.criteria_feedback as Record<string, { comment?: unknown }> | undefined
   draft.aiFeedback = {}
   draft.selectedAiFeedback = []
-  for (const criterion of rubric.criteria.filter(c => c.applicable)) {
+  for (const criterion of criteriaList.filter(c => c.applicable)) {
     const score = scores?.[criterion.key]
     if (typeof score === 'number' && Number.isFinite(score) && score >= 0 && score <= 100) draft.scores[criterion.key] = String(score)
     const comment = feedback?.[criterion.key]?.comment
@@ -30,9 +31,12 @@ export function teacherDraftFromAi(rubric: TeacherRubric | null | undefined, eva
   if (rubric.task_policy && assessment) {
     if (['ON_TASK', 'PARTIAL', 'OFF_TOPIC', 'UNGRADABLE', 'UNCERTAIN'].includes(assessment.outcome || '')) draft.outcome = assessment.outcome as TeacherDraft['outcome']
     if (typeof assessment.reason === 'string') draft.reason = assessment.reason
-    for (const requirement of rubric.task_policy.requirements) {
-      const source = assessment.requirements?.find(item => item.requirement_id === requirement.id)
-      if (source) draft.requirements[requirement.id] = { status: source.status, evidence: (source.evidence || []).filter(item => typeof item === 'string').join('\n'), sourceEvidence: (source.evidence || []).filter(item => typeof item === 'string') }
+    const policyReqs = Array.isArray(rubric.task_policy.requirements) ? rubric.task_policy.requirements : []
+    const assessmentReqs = Array.isArray(assessment.requirements) ? assessment.requirements : []
+    for (const requirement of policyReqs) {
+      const source = assessmentReqs.find(item => item?.requirement_id === requirement.id)
+      const evList = Array.isArray(source?.evidence) ? source.evidence.filter((item): item is string => typeof item === 'string') : []
+      if (source) draft.requirements[requirement.id] = { status: source.status, evidence: evList.join('\n'), sourceEvidence: evList }
     }
   }
   // Prefer explicit model tags; otherwise map only structured, confirmed errors, never prose or low scores.

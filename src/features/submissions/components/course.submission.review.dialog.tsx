@@ -51,7 +51,14 @@ export function CourseSubmissionReviewDialog(props: CourseSubmissionReviewDialog
   const { can } = usePermission();
   const canIndependentSub = can('POST', '/progress/teacher/independent/submissions/:id/:action');
   const canReviewSub = can('POST', '/progress/teacher/submissions/:submissionId/review');
-  const effectiveReadOnly = Boolean(props.readOnly || props.submission.read_only || (!canIndependentSub && !canReviewSub));
+  const effectiveReadOnly = Boolean(
+    props.readOnly ||
+      props.submission.read_only ||
+      props.submission.is_teacher_reviewed ||
+      props.submission.status === 'TEACHER_REVIEWED' ||
+      props.submission.grading_status === 'FINALIZED' ||
+      (!canIndependentSub && !canReviewSub)
+  );
   useEffect(() => {
     const previous = document.activeElement as HTMLElement | null;
     dialog.current?.focus();
@@ -69,7 +76,7 @@ export function CourseSubmissionReviewDialog(props: CourseSubmissionReviewDialog
       }} className="max-h-[92vh] w-full max-w-5xl overflow-y-auto rounded-2xl border bg-white p-4 sm:p-6 dark:bg-slate-900">
       {canIndependentSub ? (
         <GradingWorkspace key={props.submission._id} viewOnly={effectiveReadOnly} endpoint={`/progress/teacher/independent/submissions/${props.submission._id}`}
-          title="Chấm bài kiểm tra khóa học" onClose={props.onClose}>
+          title="Chấm bài kiểm tra khóa học" viewTitle="Chi tiết bài nộp khóa học" onClose={props.onClose}>
           {navigation => <CourseAiReviewLoader {...props} modeNavigation={navigation} />}
         </GradingWorkspace>
       ) : (
@@ -121,7 +128,7 @@ function CourseAiSubmissionReviewDialog({
   const canReview = !readOnly && !ownedByAnother && (!submission.session_id || !['GRADING_FAILED', 'REVIEW_REQUIRED'].includes(submission.status)) && hasEvidence && ['AI_GRADED', 'TEACHER_REVIEWED', 'GRADING_FAILED', 'REVIEW_REQUIRED', 'TEACHER_GRADING'].includes(submission.status);
   const originalEvaluation = submission.ai_evaluation as { raw_score?: number } | undefined;
   const aiLabel = submission.ai_score == null ? 'Chưa có điểm' : rubric?.standard === 'TOEIC' && typeof originalEvaluation?.raw_score === 'number' ? `${originalEvaluation.raw_score}/${rubric.max_score}` : `${submission.ai_score}/100${rubric?.standard === 'TOEIC' ? ' (tỷ lệ nội bộ)' : ''}`;
-  const savedGrade = submission.teacher_grading as { raw_score: number; max_score: number; rubric_snapshot: TeacherRubric; criteria_scores: Record<string, number | null> } | undefined;
+  const savedGrade = submission.teacher_grading as { raw_score?: number; overall_score?: number; max_score?: number; rubric_snapshot?: TeacherRubric; criteria_scores?: Record<string, number | null> } | undefined;
   const history = Array.isArray(submission.review_history) ? submission.review_history as Array<Record<string, unknown>> : [];
   const finalFeedback = decision === 'KEEP' ? editFeedback.trim() : composeTeacherFeedback(rubric, draft, editFeedback);
   const canKeep = canReview && !manual && submission.ai_score != null;
@@ -396,7 +403,11 @@ function CourseAiSubmissionReviewDialog({
           </div>
         </div>}
 
-        {savedGrade && <section className="rounded-xl border border-indigo-200 p-3 text-sm"><h4 className="font-semibold">Phiếu giáo viên đã lưu: {savedGrade.raw_score}/{savedGrade.max_score}</h4><ul>{Object.entries(savedGrade.criteria_scores).map(([key, value]) => <li key={key}>{savedGrade.rubric_snapshot.criteria.find(c => c.key === key)?.label || key}: {value == null ? 'Không áp dụng' : `${value}/100`}</li>)}</ul></section>}
+        {savedGrade && (() => {
+          const savedEntries = savedGrade.criteria_scores && typeof savedGrade.criteria_scores === 'object' ? Object.entries(savedGrade.criteria_scores) : [];
+          const rubricCriteria = Array.isArray(savedGrade.rubric_snapshot?.criteria) ? savedGrade.rubric_snapshot.criteria : [];
+          return <section className="rounded-xl border border-indigo-200 p-3 text-sm"><h4 className="font-semibold">Phiếu giáo viên đã lưu: {savedGrade.raw_score ?? savedGrade.overall_score ?? '—'}/{savedGrade.max_score ?? 100}</h4>{savedEntries.length > 0 && <ul>{savedEntries.map(([key, value]) => <li key={key}>{rubricCriteria.find(c => c.key === key)?.label || key}: {value == null ? 'Không áp dụng' : `${value}/100`}</li>)}</ul>}</section>;
+        })()}
         {history.length > 0 && <section className="rounded-xl border border-slate-200 p-3 text-sm"><h4 className="font-semibold">Lịch sử chấm của giáo viên</h4>{history.map((entry, i) => {
           const toeic = entry.grading_standard === 'TOEIC';
           const before = toeic ? entry.previous_raw_score : entry.previous_score;

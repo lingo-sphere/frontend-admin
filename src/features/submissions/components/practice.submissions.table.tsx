@@ -273,7 +273,12 @@ export function PracticeSubmissionsTable({ skill, onOpenReview }: {
       align: 'center',
       fixed: 'right',
       render: (item) => {
-        const isReadOnly = Boolean(item.read_only) || !canGrade
+        const isAlreadyGraded =
+          item.review?.status === 'RESOLVED' ||
+          item.grading_status === 'FINALIZED' ||
+          ['TEACHER_INDEPENDENT', 'TEACHER_CONSENSUS'].includes(item.score_source || '') ||
+          Boolean(practiceTeacherAssessment(item))
+        const isReadOnly = Boolean(item.read_only) || !canGrade || isAlreadyGraded
         const openDetail = () => {
           if (onOpenReview) onOpenReview(item.id)
           else navigate(`/submissions/practice/${skill.toLowerCase()}/${item.id}${isReadOnly ? '?viewOnly=1' : ''}`)

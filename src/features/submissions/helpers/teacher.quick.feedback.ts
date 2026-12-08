@@ -11,15 +11,17 @@ export function selectQuickOutcome(rubric: TeacherRubric, draft: TeacherDraft, o
   const missing = outcome === 'OFF_TOPIC' || outcome === 'UNGRADABLE'
   const generated = quickOutcomes.find(item => item.value === outcome)?.comment || ''
   const replaceReason = !draft.reason.trim() || quickOutcomes.some(item => item.comment === draft.reason)
+  const criteria = Array.isArray(rubric?.criteria) ? rubric.criteria : []
   return { ...draft, outcome, reason: replaceReason ? generated : draft.reason,
     ...(missing ? { scores: outcome === 'UNGRADABLE' && rubric.task_policy?.version === 'independent-task-v2'
-      ? Object.fromEntries(rubric.criteria.filter(c => c.applicable).map(c => [c.key, '0'])) : { ...draft.scores, task_achievement: '0' },
+      ? Object.fromEntries(criteria.filter(c => c.applicable).map(c => [c.key, '0'])) : { ...draft.scores, task_achievement: '0' },
       requirements: Object.fromEntries((rubric.task_policy?.requirements || []).map(r => [r.id, { status: 'MISSING', evidence: '' }])) } : {}) }
 }
 
 export function composeTeacherFeedback(rubric: TeacherRubric | null | undefined, draft: TeacherDraft, note: string): string {
+  const criteria = Array.isArray(rubric?.criteria) ? rubric.criteria : []
   const outcome = rubric?.task_policy ? quickOutcomes.find(item => item.value === draft.outcome)?.comment : undefined
   const comments = (rubric?.quick_feedback || []).filter(item => draft.feedbackTags?.includes(item.code)).map(item => item.comment)
-  const reviewedAi = (draft.selectedAiFeedback || []).map(key => { const comment = draft.aiFeedback?.[key]?.trim(); return comment ? `${rubric?.criteria.find(c => c.key === key)?.label || key}: ${comment}` : '' })
+  const reviewedAi = (draft.selectedAiFeedback || []).map(key => { const comment = draft.aiFeedback?.[key]?.trim(); return comment ? `${criteria.find(c => c.key === key)?.label || key}: ${comment}` : '' })
   return [outcome, ...reviewedAi, ...comments, note.trim()].filter(Boolean).join('\n')
 }

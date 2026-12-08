@@ -137,6 +137,7 @@ export function PracticeSubmissionReviewPage({
   return <GradingWorkspace key={`${skill}:${id}:${viewOnly}`} viewOnly={viewOnly} endpoint={`/practice/admin/submissions/${skill}/${id}/independent`}
     icon={skill === 'SPEAKING' ? Mic : PenTool}
     title={`Chấm bài luyện tập ${skill === 'SPEAKING' ? 'Speaking' : 'Writing'}`}
+    viewTitle={`Chi tiết bài luyện tập ${skill === 'SPEAKING' ? 'Speaking' : 'Writing'}`}
     back={<button type="button" className="inline-flex min-h-10 items-center gap-1.5 rounded-lg pr-3 text-sm font-medium text-slate-500 transition-colors hover:text-indigo-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 dark:text-slate-400 dark:hover:text-indigo-400" onClick={() => navigate(`/submissions/practice/${skill.toLowerCase()}`)}><ChevronLeft aria-hidden="true" className="size-4" />Quay lại danh sách</button>}>
     <PracticeAiReviewPage skill={skill} id={id} comparisonOnly />
   </GradingWorkspace>
@@ -329,13 +330,28 @@ function PracticeReviewContent({
             : 'AI evaluation failed. Teacher grades directly from prompt and submission; teacher score saved separately.'}
         </div>
       )}
-      {item.review?.teacher_grading && (
-        <div className="rounded-xl border border-indigo-200 p-4 text-sm">
-          <p className="font-semibold">{isVi ? 'Phiếu giáo viên đã lưu' : 'Saved Teacher Rubric Score'}</p>
-          <p>{item.review.teacher_grading.raw_score}/{item.review.teacher_grading.max_score} · {item.review.feedback}</p>
-          <ul>{Object.entries(item.review.teacher_grading.criteria_scores).map(([key, value]) => <li key={key}>{item.review!.teacher_grading!.rubric_snapshot.criteria.find(c => c.key === key)?.label || key}: {value == null ? (isVi ? 'Không áp dụng' : 'N/A') : `${value}/100`}</li>)}</ul>
-        </div>
-      )}
+      {item.review?.teacher_grading && (() => {
+        const tg = item.review.teacher_grading
+        const savedCriteria = tg.criteria_scores && typeof tg.criteria_scores === 'object' ? Object.entries(tg.criteria_scores) : []
+        const rubricCriteria = Array.isArray(tg.rubric_snapshot?.criteria) ? tg.rubric_snapshot.criteria : []
+        const displayScore = tg.raw_score ?? tg.overall_score ?? item.review.score ?? item.overall_score
+        const displayMax = tg.max_score ?? item.max_score ?? 100
+        return (
+          <div className="rounded-xl border border-indigo-200 p-4 text-sm">
+            <p className="font-semibold">{isVi ? 'Phiếu giáo viên đã lưu' : 'Saved Teacher Rubric Score'}</p>
+            <p>{displayScore ?? '—'}/{displayMax}{item.review.feedback ? ` · ${item.review.feedback}` : ''}</p>
+            {savedCriteria.length > 0 && (
+              <ul>
+                {savedCriteria.map(([key, value]) => (
+                  <li key={key}>
+                    {rubricCriteria.find(c => c.key === key)?.label || key}: {value == null ? (isVi ? 'Không áp dụng' : 'N/A') : `${value}/100`}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )
+      })()}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         <div className="lg:col-span-8 space-y-6">
           <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-4 shadow-2xs">
@@ -641,11 +657,11 @@ function PracticeReviewContent({
                 <span>{isVi ? 'Lịch sử đánh giá' : 'Evaluation History'} ({item.review_history.length})</span>
               </div>
               <div className="space-y-2.5">
-                {item.review_history.map((entry) => entry.grading_method === 'AI_INDEPENDENT_REASSESSMENT' && entry.independent_assessment ? (
-                  <WritingReassessmentCard key={entry.reassessment_id} assessment={entry.independent_assessment} official={item.official_score_approval?.reassessment_id === entry.reassessment_id} />
+                {item.review_history.map((entry, idx) => entry.grading_method === 'AI_INDEPENDENT_REASSESSMENT' && entry.independent_assessment ? (
+                  <WritingReassessmentCard key={entry.reassessment_id || `reassess-${idx}`} assessment={entry.independent_assessment} official={item.official_score_approval?.reassessment_id === entry.reassessment_id} />
                 ) : (
                   <div
-                    key={entry.revision}
+                    key={entry.revision != null ? `rev-${entry.revision}-${idx}` : `hist-${idx}`}
                     className="p-3 rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/40 text-xs space-y-1"
                   >
                     <div className="flex items-center justify-between text-slate-500">

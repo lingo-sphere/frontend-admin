@@ -21,12 +21,14 @@ export function GradingWorkspace({
   onClose,
   back,
   title,
+  viewTitle,
   icon: Icon = ClipboardCheck,
   viewOnly = false,
 }: {
   endpoint: string
   children: ReactNode | ((navigation: ReactNode) => ReactNode)
   title?: string
+  viewTitle?: string
   icon?: LucideIcon
   viewOnly?: boolean
   onClose?: () => void
@@ -39,10 +41,17 @@ export function GradingWorkspace({
   const reviewer = useAuthStore((s) => s.user?.user_id || s.profile?.user_id)
   const client = useQueryClient()
   const isSaving = useIsMutating({ mutationKey: ['independent-submit'] }) > 0
-  const access = useQuery<{ can_view_comparison: boolean; read_only?: boolean }>({
+  const access = useQuery<{
+    can_view_comparison: boolean
+    read_only?: boolean
+    grading_status?: string
+  }>({
     queryKey: ['independent-assessment', endpoint, reviewer],
     enabled: false,
   })
+  const isFinalized = access.data?.grading_status === 'FINALIZED'
+  const isReadOnlyMode = Boolean(viewOnly || access.data?.read_only || isFinalized)
+  const resolvedTitle = isReadOnlyMode ? viewTitle || title : title
   const selectMode = async (next: string) => {
     if (next === mode || switching || isSaving) return
     if (next === 'ai') {
@@ -75,7 +84,7 @@ export function GradingWorkspace({
             label: (
               <span className="inline-flex items-center gap-2 font-medium">
                 <ShieldCheck aria-hidden="true" size={16} />
-                Giáo viên chấm độc lập
+                {isReadOnlyMode ? 'Bài làm & Phiếu giáo viên' : 'Giáo viên chấm độc lập'}
               </span>
             ),
             disabled: switching || isSaving,
@@ -94,15 +103,23 @@ export function GradingWorkspace({
           },
         ]}
       />
-      {(viewOnly || access.data?.read_only) && (
+      {isReadOnlyMode && (
         <p
           role="status"
           className="mb-4 flex items-start gap-2 rounded-xl bg-slate-50 px-3 py-2.5 text-xs leading-5 text-slate-600 dark:bg-slate-800/70 dark:text-slate-300"
         >
           <Eye aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
           <span>
-            <strong className="font-semibold">Chế độ chỉ xem.</strong> Bạn được xem bài làm và kết
-            quả AI; không được nhập hoặc lưu đánh giá.
+            {isFinalized ? (
+              <>
+                <strong className="font-semibold">Bài đã chấm và chốt điểm.</strong> Bạn đang xem lại đề bài, bài làm, phiếu đánh giá của giáo viên và kết quả đối chiếu AI.
+              </>
+            ) : (
+              <>
+                <strong className="font-semibold">Chế độ chỉ xem.</strong> Bạn được xem bài làm và kết
+                quả AI; không được nhập hoặc lưu đánh giá.
+              </>
+            )}
           </span>
         </p>
       )}
@@ -149,7 +166,7 @@ export function GradingWorkspace({
           )}
         </div>
       )}
-      {title && (
+      {resolvedTitle && (
         <div className="relative overflow-hidden rounded-2xl border border-indigo-100 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-6">
           <div
             aria-hidden="true"
@@ -164,10 +181,12 @@ export function GradingWorkspace({
                 Chấm điểm & Phúc khảo
               </p>
               <h1 className="text-lg font-bold leading-snug text-slate-900 dark:text-white sm:text-2xl">
-                {title}
+                {resolvedTitle}
               </h1>
               <p className="mt-2 text-sm leading-6 text-slate-500 dark:text-slate-400">
-                Xem bài làm gốc, đánh giá theo tiêu chí và theo dõi kết quả chấm.
+                {isReadOnlyMode
+                  ? 'Xem lại đề bài, bài làm gốc, phiếu đánh giá của giáo viên và đối chiếu kết quả AI.'
+                  : 'Xem bài làm gốc, đánh giá theo tiêu chí và theo dõi kết quả chấm.'}
               </p>
             </div>
           </div>

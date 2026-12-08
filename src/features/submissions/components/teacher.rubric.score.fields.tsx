@@ -39,6 +39,8 @@ export function TeacherRubricScoreFields({
   onChange: (value: TeacherDraft) => void
 }) {
   const id = useId()
+  const criteria = Array.isArray(rubric.criteria) ? rubric.criteria : []
+  const bands = Array.isArray(rubric.bands) ? rubric.bands : []
   return (
     <GradingFormSection
       icon={ClipboardCheck}
@@ -46,7 +48,7 @@ export function TeacherRubricScoreFields({
       description="Nhập điểm từ 0 đến 100 cho từng tiêu chí được áp dụng."
     >
       <div className="grid min-w-0 gap-4 md:grid-cols-2 xl:grid-cols-3">
-        {rubric.criteria.map((c) => {
+        {criteria.map((c) => {
           const Icon = criterionIcons[c.key] || ClipboardCheck
           return (
             <div
@@ -68,7 +70,7 @@ export function TeacherRubricScoreFields({
                   {!c.applicable
                     ? 'Không áp dụng'
                     : rubric.aggregation === 'WEIGHTED'
-                    ? `${Number(c.weight.toFixed(2))}%`
+                    ? `${Number((typeof c.weight === 'number' ? c.weight : 0).toFixed(2))}%`
                     : 'Chẩn đoán /100'}
                 </span>
               </div>
@@ -103,7 +105,7 @@ export function TeacherRubricScoreFields({
       {rubric.aggregation === 'HOLISTIC' && (
         <div className="grid gap-5 rounded-xl bg-slate-50 p-4 dark:bg-slate-950/30 lg:grid-cols-2">
           <div className="space-y-1 text-xs leading-6 text-slate-500 dark:text-slate-400">
-            {rubric.bands.map((band) => (
+            {bands.map((band) => (
               <p key={band}>{band}</p>
             ))}
           </div>
