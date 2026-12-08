@@ -12,8 +12,9 @@ export interface TeacherGrading { criteria_scores: Record<string, number | null>
 export interface TeacherDraft { aiFeedback?: Record<string, string>; selectedAiFeedback?: string[]; feedbackTags?: string[]; scores: Record<string, string>; raw: string; outcome: TaskAssessment['outcome'] | ''; reason: string; referenceCoverage?: string; ungradableReason?: string; requirements: Record<string, { status: string; evidence: string; sourceEvidence?: string[] }> }
 export const emptyTeacherDraft = (): TeacherDraft => ({ scores: {}, raw: '', outcome: '', reason: '', requirements: {} })
 export function teacherDraftIssues(rubric: TeacherRubric | null | undefined, draft: TeacherDraft): string[] {
-  if (!rubric) return []
+  if (!rubric || !Array.isArray(rubric.criteria)) return []
   const issues: string[] = []
+  const policyRequirements = Array.isArray(rubric.task_policy?.requirements) ? rubric.task_policy.requirements : []
   for (const c of rubric.criteria.filter(c => c.applicable)) {
     const score = draft.scores[c.key]?.trim()
     if (!score) issues.push(`Chưa nhập điểm: ${c.label}.`)
@@ -24,7 +25,7 @@ export function teacherDraftIssues(rubric: TeacherRubric | null | undefined, dra
     if (!draft.outcome || draft.outcome === 'UNCERTAIN') issues.push('Chưa chọn kết luận ở Mức đáp ứng đề.')
     if (!draft.reason.trim()) issues.push('Chưa nhập căn cứ kết luận.')
     else if (draft.reason.length > 3000) issues.push('Căn cứ kết luận vượt 3000 ký tự.')
-    for (const r of rubric.task_policy.requirements) {
+    for (const r of policyRequirements) {
       const item = draft.requirements[r.id]
       const label = r.id === 'R0' ? 'Nhiệm vụ chính' : r.id
       if (!item || !['MET', 'PARTIAL', 'MISSING'].includes(item.status)) issues.push(`Chưa chọn mức thực hiện: ${label}.`)
@@ -33,7 +34,7 @@ export function teacherDraftIssues(rubric: TeacherRubric | null | undefined, dra
       if (quotes.length > 3 || quotes.some(q => q.length > 1200)) issues.push(`Dẫn chứng ${label}: tối đa 3 trích dẫn, mỗi trích dẫn 1200 ký tự.`)
     }
     const achievement = Number(draft.scores.task_achievement)
-    const requirements = rubric.task_policy.requirements.map(r => draft.requirements[r.id]?.status)
+    const requirements = policyRequirements.map(r => draft.requirements[r.id]?.status)
     if (draft.outcome === 'ON_TASK') {
       if (requirements.some(status => status !== 'MET')) issues.push('Kết luận đáp ứng đầy đủ yêu cầu tất cả mục ở mức “Đã đáp ứng”.')
       if (achievement < 80) issues.push('Kết luận đáp ứng đầy đủ yêu cầu điểm Đáp ứng yêu cầu đề từ 80 trở lên.')
@@ -66,7 +67,7 @@ export function teacherDraftIssues(rubric: TeacherRubric | null | undefined, dra
   return issues
 }
 export function teacherDraftInput(rubric: TeacherRubric | null | undefined, draft: TeacherDraft): TeacherGrading | null {
-  if (!rubric || teacherDraftIssues(rubric, draft).length) return null
+  if (!rubric || !Array.isArray(rubric.criteria) || teacherDraftIssues(rubric, draft).length) return null
   const scores: Record<string, number | null> = {}
   for (const c of rubric.criteria) {
     const text = draft.scores[c.key]?.trim()
@@ -78,7 +79,7 @@ export function teacherDraftInput(rubric: TeacherRubric | null | undefined, draf
   if (rubric.task_policy) {
     if (!draft.outcome || draft.outcome === 'UNCERTAIN' || !draft.reason.trim()) return null
     const requirements: TaskAssessment['requirements'] = []
-    for (const r of rubric.task_policy.requirements) {
+    for (const r of (Array.isArray(rubric.task_policy.requirements) ? rubric.task_policy.requirements : [])) {
       const item = draft.requirements[r.id]
       if (!item || !['MET', 'PARTIAL', 'MISSING'].includes(item.status) || (item.status !== 'MISSING' && !item.evidence.trim())) return null
       requirements.push({ requirement_id: r.id, status: item.status as 'MET' | 'PARTIAL' | 'MISSING', evidence: item.sourceEvidence && item.evidence === item.sourceEvidence.join('\n') ? item.sourceEvidence : item.evidence.trim() ? [item.evidence.trim()] : [] })
@@ -91,7 +92,7 @@ export function teacherDraftInput(rubric: TeacherRubric | null | undefined, draf
     ...(rubric.aggregation === 'HOLISTIC' ? { raw_score: Number(draft.raw) } : {}), ...(assessment ? { task_assessment: assessment } : {}) }
 }
 export function teacherDraftResult(rubric: TeacherRubric | null | undefined, draft: TeacherDraft) {
-  if (!rubric || rubric.task_policy) return null // v4 preview is computed by the backend.
+  if (!rubric || !Array.isArray(rubric.criteria) || rubric.task_policy) return null // v4 preview is computed by the backend.
   const scores: Record<string, number | null> = {}
   for (const c of rubric.criteria) {
     const text = draft.scores[c.key]?.trim()

@@ -78,6 +78,12 @@ export function LearnerProgressDetailPage({ courseId, userId }: LearnerProgressD
         <CourseSubmissionReviewDialog
           key={selectedSubmission._id}
           submission={selectedSubmission}
+          readOnly={Boolean(
+            selectedSubmission.read_only ||
+              selectedSubmission.is_teacher_reviewed ||
+              selectedSubmission.status === 'TEACHER_REVIEWED' ||
+              selectedSubmission.grading_status === 'FINALIZED'
+          )}
           editScore={editScore}
           editFeedback={editFeedback}
           isSubmitting={isSubmittingReview}
