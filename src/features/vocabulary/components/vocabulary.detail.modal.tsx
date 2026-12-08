@@ -228,7 +228,7 @@ export function VocabularyDetailModal({
                     )}
                     {vocabulary.audio_url_us && (
                       <button
-                        onClick={() => playAudio(vocabulary.audio_url_us)}
+                        onClick={() => playAudio(vocabulary.audio_url_us, { word: vocabulary.word, accent: 'us', cefr_level: vocabulary.cefr_level, lexical_item_id: vocabulary.id })}
                         className="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-600 dark:bg-indigo-900/30 dark:text-indigo-400 transition-colors"
                         title={isVi ? 'Phát âm' : 'Play audio'}
                       >
@@ -238,7 +238,7 @@ export function VocabularyDetailModal({
                     )}
                     {vocabulary.audio_url_uk && (
                       <button
-                        onClick={() => playAudio(vocabulary.audio_url_uk)}
+                        onClick={() => playAudio(vocabulary.audio_url_uk, { word: vocabulary.word, accent: 'uk', cefr_level: vocabulary.cefr_level, lexical_item_id: vocabulary.id })}
                         className="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-600 dark:bg-emerald-900/30 dark:text-emerald-400 transition-colors"
                         title={isVi ? 'Phát âm UK' : 'Play UK audio'}
                       >

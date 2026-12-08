@@ -124,7 +124,8 @@ export function getLearnerColumns({
       key: 'plan',
       sortable: true,
       title: isVi ? 'Gói học' : 'Plan',
-      width: 155,
+      width: 220,
+      minWidth: 220,
       align: 'center',
       render: (u) => {
         const currentSlug = normalizeUserPlanSlug(u)
@@ -154,7 +155,7 @@ export function getLearnerColumns({
                   onSelectPlan(u, nextSlug)
                 }
               }}
-              className="w-[144px]"
+              className="w-[196px]"
               options={LEARNER_PLAN_OPTIONS.map((opt) => ({
                 value: opt.value,
                 label: isVi ? opt.labelVi : opt.labelEn,

@@ -217,7 +217,7 @@ export function VocabularyBasicInfoForm({
           <div className="flex gap-2">
             <button
               type="button"
-              onClick={() => playAudio(data.audio_url_us)}
+              onClick={() => playAudio(data.audio_url_us, { word: data.word, accent: 'us', cefr_level: data.cefr_level, onRecovered: url => onChange({ audio_url_us: url }) })}
               disabled={!data.audio_url_us}
               className="flex-1 flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 disabled:opacity-50 disabled:cursor-not-allowed text-xs font-medium text-indigo-600 dark:text-indigo-400 transition-colors cursor-pointer"
             >
@@ -226,7 +226,7 @@ export function VocabularyBasicInfoForm({
             </button>
             <button
               type="button"
-              onClick={() => playAudio(data.audio_url_uk)}
+              onClick={() => playAudio(data.audio_url_uk, { word: data.word, accent: 'uk', cefr_level: data.cefr_level, onRecovered: url => onChange({ audio_url_uk: url }) })}
               disabled={!data.audio_url_uk}
               className="flex-1 flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 disabled:opacity-50 disabled:cursor-not-allowed text-xs font-medium text-emerald-600 dark:text-emerald-400 transition-colors cursor-pointer"
             >
@@ -310,7 +310,7 @@ export function VocabularyBasicInfoForm({
             {data.audio_url_us && (
               <button
                 type="button"
-                onClick={() => playAudio(data.audio_url_us)}
+                onClick={() => playAudio(data.audio_url_us, { word: data.word, accent: 'us', cefr_level: data.cefr_level, onRecovered: url => onChange({ audio_url_us: url }) })}
                 className="h-10 px-3 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-600 dark:text-indigo-400 transition-colors flex items-center justify-center"
                 title={isVi ? 'Phát âm' : 'Play'}
               >
@@ -351,7 +351,7 @@ export function VocabularyBasicInfoForm({
             {data.audio_url_uk && (
               <button
                 type="button"
-                onClick={() => playAudio(data.audio_url_uk)}
+                onClick={() => playAudio(data.audio_url_uk, { word: data.word, accent: 'uk', cefr_level: data.cefr_level, onRecovered: url => onChange({ audio_url_uk: url }) })}
                 className="h-10 px-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-600 dark:text-emerald-400 transition-colors flex items-center justify-center"
                 title={isVi ? 'Phát âm UK' : 'Play UK'}
               >

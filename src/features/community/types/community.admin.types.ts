@@ -16,7 +16,6 @@ export interface AdminChatMessage {
   sender_avatar?: string;
   sender_role: 'ADMIN' | 'MODERATOR' | 'MEMBER';
   sender_badge: 'ADMIN' | 'MODERATOR' | 'PRO' | 'LEARNER';
-  sender_level?: number;
   content: string;
   attachments?: string[];
   reply_to?: {

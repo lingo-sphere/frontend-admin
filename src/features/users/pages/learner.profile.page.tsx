@@ -57,7 +57,6 @@ export function UserProfilePage() {
           last_active: u.updated_at
             ? new Date(u.updated_at).toLocaleDateString(isVi ? 'vi-VN' : 'en-US')
             : undefined,
-          level: u.level ?? 1,
           current_streak: u.current_streak ?? 0,
           toeic_score: u.target_toeic_score ?? 0,
         },
@@ -92,7 +91,6 @@ export function UserProfilePage() {
       learning_goal_minutes_per_day: 0,
       current_plan_slug: profileData.is_premium ? 'vip' : 'free',
       created_at: profileData.created_at || '',
-      level: profileData.level ?? 1,
       longest_streak: profileData.longest_streak ?? 0,
       lessons_completed: 0,
       vocabulary_reviewed: 0,

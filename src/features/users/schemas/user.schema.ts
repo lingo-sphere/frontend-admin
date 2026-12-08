@@ -46,7 +46,6 @@ export const UserProfileSchema = z.object({
   learning_goal_minutes_per_day: z.number().nullable().optional(),
   current_plan_slug: z.string().nullable().optional(),
   current_streak: z.number().nullable().optional(),
-  level: z.number().nullable().optional(),
   league: z.string().nullable().optional(),
   created_at: z.string().nullable().optional(),
   updated_at: z.string().nullable().optional(),

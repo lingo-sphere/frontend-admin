@@ -1,7 +1,8 @@
 // Bảng chấm điểm độc lập của giáo viên cho các bài nộp khóa học và kỹ năng.
 import { GradingClaimBadge } from '@/features/submissions/components/grading.claim.badge'
 import type { GradingClaim } from '@/features/submissions/helpers/grading.claim'
-import { useEffect, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
+import { TeacherQuestionNavigation } from '@/features/submissions/components/teacher.question.navigation'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Button, Image, Spin } from 'antd'
 import {
@@ -18,7 +19,7 @@ import {
   Undo2,
 } from 'lucide-react'
 import { api } from '@/services/api.client'
-import { CustomSelect } from '@/components/custom.select'
+import { TeacherQuestionReviewCard } from '@/features/submissions/components/teacher.question.review.card'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { resolveMediaUrl } from '@/features/media/utils/media.utils'
 import { TeacherRubricEditor } from '@/features/submissions/components/teacher.rubric.editor'
@@ -212,6 +213,8 @@ function IndependentForm({
   const [confirmed, setConfirmed] = useState(false)
   const [mediaError, setMediaError] = useState(false)
   const [questionGrades, setQuestionGrades] = useState<Record<number, string>>({})
+  const questionNavigationId = useId()
+  const getQuestionId = (index: number) => `${questionNavigationId}-question-${index}`
   const hasRubricInput = Boolean(draft.outcome || draft.reason || Object.keys(draft.scores).length)
   const preview = useTeacherGrade(
     evidence.read_only ? null : evidence.rubric,
@@ -565,63 +568,73 @@ function IndependentForm({
                 </p>
               </div>
             </div>
-            <fieldset disabled={save.isPending || !evidence.can_submit} className="space-y-4">
-              {evidence.questions.map((q) => (
-                <section key={q.index} className="space-y-3 rounded-xl border p-4">
-                  <h3 className="font-medium">Câu {q.index + 1}</h3>
-                  {q.passage && <p className="whitespace-pre-wrap text-sm">{q.passage}</p>}
-                  <p className="whitespace-pre-wrap text-sm">{q.text}</p>
-                  {q.image_url && (
-                    <EvidenceMedia value={q.image_url} image onError={() => setMediaError(true)} />
-                  )}
-                  {q.audio_url && (
-                    <EvidenceMedia value={q.audio_url} onError={() => setMediaError(true)} />
-                  )}
-                  <ol className="space-y-1 text-sm">
-                    {q.options.map((o, i) => (
-                      <li key={i}>
-                        {String.fromCharCode(65 + i)}. {o}
-                      </li>
-                    ))}
-                  </ol>
-                  <p className="text-sm font-medium">
-                    Học viên chọn: {q.selected_option || 'Chưa trả lời'}
-                  </p>
-                  <div className="space-y-1 text-sm">
-                    <span className="block font-medium">Giáo viên đánh giá</span>
-                    <CustomSelect<string>
-                      disabled={save.isPending || !evidence.can_submit}
-                      value={questionGrades[q.index] || ''}
-                      onChange={(val) => setQuestionGrades((v) => ({ ...v, [q.index]: val }))}
-                      placeholder="Chọn kết quả"
-                      options={[
-                        { value: 'yes', label: 'Đúng' },
-                        { value: 'no', label: 'Sai / chưa trả lời' },
-                      ]}
-                    />
-                  </div>
-                </section>
-              ))}
-              {evidence.rubric && (
-                <TeacherRubricEditor
-                  rubric={evidence.rubric}
-                  value={draft}
-                  onChange={setDraft}
-                  calculated={preview.grade}
-                  pending={preview.pending}
-                  error={hasRubricInput ? preview.error : null}
+            <div
+              className={
+                evidence.questions.length
+                  ? 'grid min-w-0 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_16rem]'
+                  : ''
+              }
+            >
+              {evidence.questions.length > 0 && (
+                <TeacherQuestionNavigation
+                  indices={evidence.questions.map((q) => q.index)}
+                  grades={questionGrades}
+                  getQuestionId={getQuestionId}
                 />
               )}
-              <TeacherReviewConfirmation
-                feedback={feedback}
-                onFeedbackChange={setFeedback}
-                priorExposure={priorExposure}
-                onPriorExposureChange={setPriorExposure}
-                confirmed={confirmed}
-                onConfirmedChange={setConfirmed}
+              <fieldset
                 disabled={save.isPending || !evidence.can_submit}
-              />
-            </fieldset>
+                className="min-w-0 space-y-4"
+              >
+                {evidence.questions.map((q) => (
+                  <TeacherQuestionReviewCard
+                    id={getQuestionId(q.index)}
+                    key={q.index}
+                    index={q.index}
+                    text={q.text}
+                    passage={q.passage}
+                    options={q.options}
+                    selectedOption={q.selected_option}
+                    image={
+                      q.image_url ? (
+                        <EvidenceMedia
+                          value={q.image_url}
+                          image
+                          onError={() => setMediaError(true)}
+                        />
+                      ) : undefined
+                    }
+                    audio={
+                      q.audio_url ? (
+                        <EvidenceMedia value={q.audio_url} onError={() => setMediaError(true)} />
+                      ) : undefined
+                    }
+                    disabled={save.isPending || !evidence.can_submit}
+                    grade={questionGrades[q.index] || ''}
+                    onGradeChange={(val) => setQuestionGrades((v) => ({ ...v, [q.index]: val }))}
+                  />
+                ))}
+                {evidence.rubric && (
+                  <TeacherRubricEditor
+                    rubric={evidence.rubric}
+                    value={draft}
+                    onChange={setDraft}
+                    calculated={preview.grade}
+                    pending={preview.pending}
+                    error={hasRubricInput ? preview.error : null}
+                  />
+                )}
+                <TeacherReviewConfirmation
+                  feedback={feedback}
+                  onFeedbackChange={setFeedback}
+                  priorExposure={priorExposure}
+                  onPriorExposureChange={setPriorExposure}
+                  confirmed={confirmed}
+                  onConfirmedChange={setConfirmed}
+                  disabled={save.isPending || !evidence.can_submit}
+                />
+              </fieldset>
+            </div>
             {save.isError && (
               <p role="alert" className="text-sm text-rose-700">
                 {save.error.message}

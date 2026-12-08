@@ -46,8 +46,8 @@ export function createCourseProgressColumns({
       title: isVi ? 'Học Viên' : 'Student',
       sortable: true,
       align: 'left',
-      width: '180px',
-      minWidth: '160px',
+      width: '300px',
+      minWidth: '280px',
       render: (st) => {
         const u = usersMap.get(st.user_id) || usersMap.get(String(st.user_id))
         const displayName = u?.full_name || st.full_name || u?.email || st.email || st.user_id || 'Học viên'
@@ -70,7 +70,7 @@ export function createCourseProgressColumns({
                 />
               ) : null}
             </div>
-            <div className="min-w-0 text-left">
+            <div className="min-w-0 flex-1 text-left">
               <div className="font-bold text-slate-900 dark:text-slate-100 truncate text-xs" title={displayName}>
                 {displayName}
               </div>
@@ -87,9 +87,11 @@ export function createCourseProgressColumns({
       title: isVi ? 'Khóa Học' : 'Course',
       sortable: true,
       align: 'left',
-      minWidth: 180,
+      width: '300px',
+      minWidth: 220,
+      ellipsis: true,
       render: (st) => (
-        <span className="inline-flex items-center gap-1 px-2 py-1 rounded-xl text-xs font-semibold bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 border border-indigo-200/80 dark:border-indigo-800/80 whitespace-nowrap">
+        <span className="inline-flex max-w-full items-center gap-1 px-2 py-1 rounded-xl text-xs font-semibold bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 border border-indigo-200/80 dark:border-indigo-800/80 whitespace-nowrap">
           <BookOpen className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
           <span className="truncate min-w-0" title={st.course_title || 'Khóa học tiếng Anh'}>{st.course_title || 'Khóa học tiếng Anh'}</span>
         </span>

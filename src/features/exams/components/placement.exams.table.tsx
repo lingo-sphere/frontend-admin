@@ -111,6 +111,10 @@ export function PlacementExamsTable({
         sortable: true,
         minWidth: 300,
         align: 'left',
+        onCell: () => ({
+          className: '[&_.ant-table-row-expand-icon-spaced]:hidden [&_.ant-table-row-indent]:hidden',
+          style: { verticalAlign: 'middle' },
+        }),
         render: (exam) => {
           const examId = exam._id || exam.id || ''
           const isActiveOfficial =

@@ -19,8 +19,6 @@ export interface User {
   is_premium: boolean
   current_plan_slug?: string
   created_at: string
-
-  level: number
   current_streak: number
   longest_streak: number
 
