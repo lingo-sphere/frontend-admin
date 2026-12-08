@@ -557,13 +557,20 @@ export function DataTable<T extends object>({
   useEffect(() => {
     setColumnOptions((prev) => {
       const prevMap = new Map(prev.map((p) => [p.key, p.visible]))
-      return columns.map((col) => ({
+      const next = columns.map((col) => ({
         key: col.key,
         label: col.label || (typeof col.title === 'string' ? col.title : col.key),
         visible: prevMap.has(col.key)
           ? prevMap.get(col.key)!
           : !(col.hidden || col.initiallyHidden),
       }))
+      if (
+        prev.length === next.length &&
+        prev.every((item, i) => item.key === next[i].key && item.label === next[i].label && item.visible === next[i].visible)
+      ) {
+        return prev
+      }
+      return next
     })
   }, [columns])
 
@@ -984,8 +991,8 @@ export function DataTable<T extends object>({
             totalPages={totalPages}
             totalItems={pagination.totalItems}
             pageSize={pagination.pageSize}
-            pageSizeOptions={[10, 20, 50, 100]}
-            showTotal={true}
+            pageSizeOptions={pagination.pageSizeOptions || [10, 20, 50, 100]}
+            showTotal={pagination.showTotal ?? true}
             onPageChange={pagination.onPageChange}
             onPageSizeChange={pagination.onPageSizeChange}
             onPrefetchPage={pagination.onPrefetchPage}

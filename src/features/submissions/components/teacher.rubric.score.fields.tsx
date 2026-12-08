@@ -29,6 +29,23 @@ const criterionIcons: Record<string, LucideIcon> = {
   register: Mail,
 }
 
+const DISCRETE_BANDS = [
+  { code: 'B0', label: '0', min: 0, max: 0, mid: 0 },
+  { code: 'B1', label: '1–39', min: 1, max: 39, mid: 30 },
+  { code: 'B2', label: '40–54', min: 40, max: 54, mid: 48 },
+  { code: 'B3', label: '55–69', min: 55, max: 69, mid: 62 },
+  { code: 'B4', label: '70–79', min: 70, max: 79, mid: 75 },
+  { code: 'B5', label: '80–89', min: 80, max: 89, mid: 84 },
+  { code: 'B6', label: '90–100', min: 90, max: 100, mid: 93 },
+] as const
+
+function resolveBandCode(raw: string | undefined): string | null {
+  if (raw === undefined || raw.trim() === '') return null
+  const num = Number(raw)
+  if (!Number.isFinite(num)) return null
+  return DISCRETE_BANDS.find((b) => num >= b.min && num <= b.max)?.code ?? null
+}
+
 export function TeacherRubricScoreFields({
   rubric,
   value,
@@ -76,6 +93,35 @@ export function TeacherRubricScoreFields({
               </div>
               {c.applicable && (
                 <>
+                  <div
+                    className="flex flex-wrap gap-1"
+                    role="group"
+                    aria-label={`Chọn dải điểm nhanh cho ${c.label}`}
+                  >
+                    {DISCRETE_BANDS.map((band) => {
+                      const active = resolveBandCode(value.scores[c.key]) === band.code
+                      return (
+                        <button
+                          key={band.code}
+                          type="button"
+                          onClick={() =>
+                            onChange({
+                              ...value,
+                              scores: { ...value.scores, [c.key]: String(band.mid) },
+                            })
+                          }
+                          title={`${band.code}: ${band.label}`}
+                          className={`rounded-md border px-1.5 py-0.5 text-[10px] font-semibold transition ${
+                            active
+                              ? 'border-indigo-500 bg-indigo-600 text-white'
+                              : 'border-slate-200 bg-slate-50 text-slate-600 hover:border-indigo-300 hover:bg-indigo-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
+                          }`}
+                        >
+                          {band.code} · {band.label}
+                        </button>
+                      )
+                    })}
+                  </div>
                   <GradingNumberInput
                     id={`${id}-${c.key}`}
                     aria-label={`Điểm giáo viên: ${c.label}`}

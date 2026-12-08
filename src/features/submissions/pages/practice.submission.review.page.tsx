@@ -130,16 +130,16 @@ export function PracticeSubmissionReviewPage({
   const { can } = usePermission()
   const canIndependentGrade = can('POST', '/practice/admin/submissions/:skill/:id/independent/:action')
   const canReview = can('POST', '/practice/admin/submissions/:skill/:id/review')
-  const viewOnly = params.get('viewOnly') === '1' || (!canIndependentGrade && !canReview)
-  if (!canIndependentGrade) {
-    return <PracticeAiReviewPage skill={skill} id={id} comparisonOnly={viewOnly || !canReview} />
+  const viewOnly = params.get('viewOnly') === '1' || !canIndependentGrade
+  if (!canIndependentGrade && !canReview) {
+    return <PracticeAiReviewPage skill={skill} id={id} comparisonOnly />
   }
   return <GradingWorkspace key={`${skill}:${id}:${viewOnly}`} viewOnly={viewOnly} endpoint={`/practice/admin/submissions/${skill}/${id}/independent`}
     icon={skill === 'SPEAKING' ? Mic : PenTool}
     title={`Chấm bài luyện tập ${skill === 'SPEAKING' ? 'Speaking' : 'Writing'}`}
     viewTitle={`Chi tiết bài luyện tập ${skill === 'SPEAKING' ? 'Speaking' : 'Writing'}`}
     back={<button type="button" className="inline-flex min-h-10 items-center gap-1.5 rounded-lg pr-3 text-sm font-medium text-slate-500 transition-colors hover:text-indigo-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 dark:text-slate-400 dark:hover:text-indigo-400" onClick={() => navigate(`/submissions/practice/${skill.toLowerCase()}`)}><ChevronLeft aria-hidden="true" className="size-4" />Quay lại danh sách</button>}>
-    <PracticeAiReviewPage skill={skill} id={id} comparisonOnly />
+    <PracticeAiReviewPage skill={skill} id={id} comparisonOnly hideHeader />
   </GradingWorkspace>
 }
 
@@ -147,7 +147,8 @@ function PracticeAiReviewPage({
   skill,
   id,
   comparisonOnly = true,
-}: PracticeSubmissionReviewPageProps & { comparisonOnly?: boolean }) {
+  hideHeader = false,
+}: PracticeSubmissionReviewPageProps & { comparisonOnly?: boolean; hideHeader?: boolean }) {
   const navigate = useNavigate()
   const client = useQueryClient()
   const { i18n } = useTranslation()
@@ -167,24 +168,26 @@ function PracticeAiReviewPage({
 
   return (
     <div className="space-y-6 animate-in fade-in duration-200">
-      <header className="space-y-3">
-        <button
-          type="button"
-          onClick={() => navigate(`/submissions/practice/${skill.toLowerCase()}`)}
-          className="inline-flex min-h-10 items-center gap-1.5 rounded-lg py-2 pr-2 text-sm font-medium text-slate-500 transition-colors hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-indigo-500 dark:text-slate-400 dark:hover:text-white cursor-pointer"
-        >
-          <ChevronLeft className="w-4 h-4" />
-          <span>{isVi ? 'Quay lại danh sách' : 'Back to list'}</span>
-        </button>
-        <div className="min-w-0 space-y-1">
-          <h1 className="text-lg font-bold leading-snug text-slate-900 dark:text-white sm:text-xl">
-            {isVi ? 'Chi tiết bài nộp & Chấm điểm — Luyện tập ' : 'Submission Details & Grading — Practice '}{skill === 'SPEAKING' ? 'Speaking' : 'Writing'}
-          </h1>
-          <p className="break-words text-sm leading-relaxed text-slate-500 dark:text-slate-400">
-            {item ? (item.title || `${isVi ? 'Bài luyện tập' : 'Practice exercise'} ${item.skill}`) : (isVi ? 'Đang tải thông tin bài nộp…' : 'Loading submission…')}
-          </p>
-        </div>
-      </header>
+      {!hideHeader && (
+        <header className="space-y-3">
+          <button
+            type="button"
+            onClick={() => navigate(`/submissions/practice/${skill.toLowerCase()}`)}
+            className="inline-flex min-h-10 items-center gap-1.5 rounded-lg py-2 pr-2 text-sm font-medium text-slate-500 transition-colors hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-indigo-500 dark:text-slate-400 dark:hover:text-white cursor-pointer"
+          >
+            <ChevronLeft className="w-4 h-4" />
+            <span>{isVi ? 'Quay lại danh sách' : 'Back to list'}</span>
+          </button>
+          <div className="min-w-0 space-y-1">
+            <h1 className="text-lg font-bold leading-snug text-slate-900 dark:text-white sm:text-xl">
+              {isVi ? 'Chi tiết bài nộp & Chấm điểm — Luyện tập ' : 'Submission Details & Grading — Practice '}{skill === 'SPEAKING' ? 'Speaking' : 'Writing'}
+            </h1>
+            <p className="break-words text-sm leading-relaxed text-slate-500 dark:text-slate-400">
+              {item ? (item.title || `${isVi ? 'Bài luyện tập' : 'Practice exercise'} ${item.skill}`) : (isVi ? 'Đang tải thông tin bài nộp…' : 'Loading submission…')}
+            </p>
+          </div>
+        </header>
+      )}
 
       {isLoading && (
         <div className="flex flex-col items-center justify-center p-12 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800">
