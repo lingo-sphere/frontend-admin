@@ -255,7 +255,7 @@ function PracticeReviewContent({
     onSuccess: onDecisionSuccess, onError: (error: Error) => toast.error(error.message) })
   const manual = item.record_type === 'GRADING_REQUEST'
   const requiresTeacherGrading = manual || item.requires_teacher_grading ||
-    item.task_snapshot?.task_policy_version?.startsWith('speaking-task-gate-') ||
+    String(item.task_snapshot?.task_policy_version || '').startsWith('speaking-task-gate-') ||
     item.task_snapshot?.grading_version === 'writing-v4' ||
     item.grading_version === 'speaking-v4' || item.grading_version === 'writing-v4'
 
