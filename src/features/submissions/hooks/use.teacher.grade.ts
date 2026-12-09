@@ -6,7 +6,7 @@ import { teacherDraftInput, teacherDraftIssues, teacherDraftResult, type Teacher
 export function useTeacherGrade(rubric: TeacherRubric | null | undefined, draft: TeacherDraft, task: Record<string, unknown>, content: string, previewEndpoint = '/practice/admin/grading-preview') {
   const input = teacherDraftInput(rubric, draft)
   const validationError = teacherDraftIssues(rubric, draft).join('\n') || null
-  const payload = { skill: rubric?.task_policy?.version === 'speaking-task-gate-v1' ? 'SPEAKING' : 'WRITING', task: { ...task, student_submission: content }, teacher_grading: input }
+  const payload = { skill: rubric?.task_policy?.version?.startsWith('speaking-task-gate-') ? 'SPEAKING' : 'WRITING', task: { ...task, student_submission: content }, teacher_grading: input }
   const serialized = JSON.stringify(payload)
   const [settled, setSettled] = useState(serialized)
   useEffect(() => { const timer = setTimeout(() => setSettled(serialized), 300); return () => clearTimeout(timer) }, [serialized])

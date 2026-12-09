@@ -40,7 +40,7 @@ export function teacherDraftIssues(rubric: TeacherRubric | null | undefined, dra
       if (achievement < 80) issues.push('Kết luận đáp ứng đầy đủ yêu cầu điểm Đáp ứng yêu cầu đề từ 80 trở lên.')
     } else if (draft.outcome === 'OFF_TOPIC' || draft.outcome === 'UNGRADABLE') {
       if (requirements.some(status => status !== 'MISSING')) issues.push('Kết luận lệch đề/không có nội dung yêu cầu tất cả mục ở mức “Chưa thực hiện”.')
-      const speaking = rubric.task_policy.version === 'speaking-task-gate-v1'
+      const speaking = Boolean(rubric.task_policy.version?.startsWith('speaking-task-gate-'))
       if (speaking ? achievement > 29 : achievement !== 0) issues.push(speaking ? 'Kết luận này yêu cầu điểm Đáp ứng yêu cầu đề từ 0 đến 29.' : 'Kết luận này yêu cầu điểm Đáp ứng yêu cầu đề bằng 0.')
     } else if (draft.outcome === 'PARTIAL') {
       if (achievement <= 0 || achievement >= 80) issues.push('Kết luận đáp ứng một phần yêu cầu điểm Đáp ứng yêu cầu đề lớn hơn 0 và dưới 80.')
