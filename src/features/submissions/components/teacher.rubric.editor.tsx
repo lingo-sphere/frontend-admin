@@ -40,7 +40,7 @@ export function TeacherRubricEditor({
 }) {
   const criteria = Array.isArray(rubric.criteria) ? rubric.criteria : []
   const speaking =
-    rubric.skill === 'SPEAKING' || rubric.task_policy?.version === 'speaking-task-gate-v1'
+    rubric.skill === 'SPEAKING' || Boolean(rubric.task_policy?.version?.startsWith('speaking-task-gate-'))
   return (
     <fieldset
       disabled={disabled}
