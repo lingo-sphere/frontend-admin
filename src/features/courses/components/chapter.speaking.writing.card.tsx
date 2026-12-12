@@ -1,9 +1,4 @@
-import { CourseAssessmentConfigFields } from '@/features/courses/components/course.assessment.config.fields'
-/**
- * @file chapter.speaking.writing.card.tsx
- * @description Component quản lý đề thi và tài liệu đính kèm cho kỹ năng Nói & Viết trong bài test chương
- */
-
+// Component quản lý đề thi và tài liệu đính kèm cho kỹ năng Nói & Viết trong bài kiểm tra chương.
 import { RefObject } from 'react'
 import {
   Sparkles,
@@ -14,7 +9,9 @@ import {
   Upload,
   Trash2,
 } from 'lucide-react'
+import { CourseAssessmentConfigFields } from '@/features/courses/components/course.assessment.config.fields'
 import type { CourseModule } from '@/features/courses/components/course.basic.info.tab'
+import { resolveMediaUrl } from '@/lib/media.utils'
 
 interface ChapterSpeakingWritingCardProps {
   module: CourseModule
@@ -94,9 +91,9 @@ export function ChapterSpeakingWritingCard({
                 <div className="flex items-center gap-1.5 truncate">
                   <FileDown className="w-3.5 h-3.5 text-amber-600 shrink-0" />
                   <a
-                    href={module.speaking_file_url}
+                    href={resolveMediaUrl(module.speaking_file_url)}
                     target="_blank"
-                    rel="noreferrer"
+                    rel="noopener noreferrer"
                     className="text-indigo-600 dark:text-indigo-400 font-semibold truncate hover:underline text-[11px]"
                   >
                     {isVi ? 'Xem file đề Nói đính kèm' : 'View attached file'}
@@ -165,9 +162,9 @@ export function ChapterSpeakingWritingCard({
                 <div className="flex items-center gap-1.5 truncate">
                   <FileDown className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
                   <a
-                    href={module.writing_file_url}
+                    href={resolveMediaUrl(module.writing_file_url)}
                     target="_blank"
-                    rel="noreferrer"
+                    rel="noopener noreferrer"
                     className="text-indigo-600 dark:text-indigo-400 font-semibold truncate hover:underline text-[11px]"
                   >
                     {isVi ? 'Xem file đề Viết đính kèm' : 'View attached file'}

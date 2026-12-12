@@ -5,6 +5,7 @@ import { Sparkles, Mic, PenTool, FileDown, Trash2, Loader2, Upload } from 'lucid
 import { CourseAssessmentConfigFields } from '@/features/courses/components/course.assessment.config.fields'
 import { mediaAdminService } from '@/features/media/services/media.service'
 import { toast } from '@/store/toast.store'
+import { resolveMediaUrl } from '@/lib/media.utils'
 import type { CourseFormData } from '@/features/courses/components/course.basic.info.tab'
 
 const { TextArea } = Input
@@ -153,9 +154,9 @@ export function CourseFinalTestSkillsSection({
                 <div className="flex items-center gap-2 truncate">
                   <FileDown className="w-4 h-4 text-amber-600 shrink-0" />
                   <a
-                    href={formData.final_test_speaking_file_url}
+                    href={resolveMediaUrl(formData.final_test_speaking_file_url)}
                     target="_blank"
-                    rel="noreferrer"
+                    rel="noopener noreferrer"
                     className="text-indigo-600 dark:text-indigo-400 font-semibold truncate hover:underline"
                   >
                     Xem file đề Nói đính kèm
@@ -236,9 +237,9 @@ export function CourseFinalTestSkillsSection({
                 <div className="flex items-center gap-2 truncate">
                   <FileDown className="w-4 h-4 text-emerald-600 shrink-0" />
                   <a
-                    href={formData.final_test_writing_file_url}
+                    href={resolveMediaUrl(formData.final_test_writing_file_url)}
                     target="_blank"
-                    rel="noreferrer"
+                    rel="noopener noreferrer"
                     className="text-indigo-600 dark:text-indigo-400 font-semibold truncate hover:underline"
                   >
                     Xem file đề Viết đính kèm
