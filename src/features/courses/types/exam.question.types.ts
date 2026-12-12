@@ -63,22 +63,9 @@ export interface UseExamQuestionEditorParams {
   initialGlobalAudioUrl?: string
   isVi: boolean
   onExamUpdated?: (updatedExam: ToeicExamItem) => void
-  onExamMetaLoaded?: (meta: {
-    title?: string
-    duration_minutes?: number
-    passing_score?: number
-    description?: string
-  }) => void
-  onSkillsAutoSwitched?: (skills: '2SKILLS' | '4SKILLS') => void
   onSave?: (
     questions: ExamQuestionItem[],
-    globalAudioUrl: string,
-    meta?: {
-      title?: string
-      duration_minutes?: number
-      passing_score?: number
-      description?: string
-    }
+    globalAudioUrl: string
   ) => Promise<void> | void
   onClose: () => void
 }

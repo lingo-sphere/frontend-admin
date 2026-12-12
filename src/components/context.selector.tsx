@@ -165,7 +165,7 @@ export function ContextSelector({
         type="button"
         onClick={() => !disabled && setIsOpen(!isOpen)}
         disabled={disabled}
-        className={`flex min-h-[38px] w-full items-center justify-between gap-2 rounded-full border px-4 py-1.5 text-[13px] font-semibold transition-all duration-200 ${
+        className={`flex min-h-[40px] w-full items-center justify-between gap-2 rounded-full border px-4 py-1.5 text-[13px] font-semibold transition-all duration-200 ${
           disabled
             ? 'cursor-not-allowed border-slate-200 bg-slate-100 opacity-50 dark:border-slate-700 dark:bg-slate-800'
             : isOpen

@@ -14,10 +14,6 @@ import { toast } from '@/store/toast.store'
 import { validateCourseFormData, generateCourseR2Folder } from '@/features/courses/helpers/course.helper'
 import { queryClient } from '@/config/query.config'
 import { courseAdminKeys } from '@/features/courses/keys/course.admin.keys'
-import {
-  uploadFolderResourcesToR2,
-  type PendingFolderUploads,
-} from '@/features/courses/helpers/course.folder.upload.helper'
 
 const LEGACY_HARDCODED_AUTHOR_TITLES = new Set([
   'Quản trị viên học thuật',
@@ -47,21 +43,8 @@ export function useCourseForm(editCourseId?: string, isVi: boolean = true) {
   const [isLoading, setIsLoading] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [submitStatusText, setSubmitStatusText] = useState('')
-  const [pendingUploads, setPendingUploads] = useState<PendingFolderUploads | null>(null)
   const [videoPreviewUrl, setVideoPreviewUrl] = useState<string | null>(null)
-  const abortControllerRef = useRef<AbortController | null>(null)
   const initialModulesSnapshotRef = useRef<string>('')
-
-  const handleAbortSave = () => {
-    if (abortControllerRef.current) {
-      setSubmitStatusText(
-        isVi
-          ? 'Đang dừng tiến trình và dọn dẹp tài nguyên trên R2 & CSDL...'
-          : 'Aborting and cleaning up resources on R2 & DB...'
-      )
-      abortControllerRef.current.abort()
-    }
-  }
 
   const [formData, setFormData] = useState<CourseFormData>(() => {
     const profile = authStore.getState().profile
@@ -298,60 +281,10 @@ export function useCourseForm(editCourseId?: string, isVi: boolean = true) {
       return
     }
 
-    const abortController = new AbortController()
-    abortControllerRef.current = abortController
-    const uploadedR2Urls: string[] = []
-    let createdCourseId: string | null = null
-
     setIsSubmitting(true)
     try {
-      let finalCourseInfo: Partial<CourseFormData> = { ...formData }
-      let finalModules: CourseModule[] = formData.modules
-
-      const resolvedCourseFolder = generateCourseR2Folder(
-        finalCourseInfo.title || formData.title,
-        finalCourseInfo.slug || formData.slug,
-        randomFolderSuffix
-      )
-
-      if (pendingUploads) {
-        setSubmitStatusText(isVi ? 'Đang tải tệp lên Cloudflare R2...' : 'Uploading files to R2...')
-        const uploadResult = await uploadFolderResourcesToR2(
-          pendingUploads,
-          resolvedCourseFolder,
-          formData,
-          formData.modules,
-          (progress) => {
-            const status = isVi
-              ? `Đang tải lên R2 (${progress.completedFiles}/${progress.totalFiles} tệp - ${progress.percent}%)...`
-              : `Uploading to R2 (${progress.completedFiles}/${progress.totalFiles} - ${progress.percent}%)...`
-            setSubmitStatusText(status)
-          },
-          abortController.signal,
-          (url) => {
-            uploadedR2Urls.push(url)
-          }
-        )
-
-        if (abortController.signal.aborted) {
-          throw new DOMException('Aborted', 'AbortError')
-        }
-
-        finalCourseInfo = uploadResult.courseInfo
-        finalModules = uploadResult.modules
-
-        if (uploadResult.failedCount > 0) {
-          toast.warning(
-            isVi
-              ? `Có ${uploadResult.failedCount} file tải lên bị gián đoạn, đang tiếp tục lưu khóa học.`
-              : `${uploadResult.failedCount} files failed to upload, continuing save.`
-          )
-        }
-      }
-
-      if (abortController.signal.aborted) {
-        throw new DOMException('Aborted', 'AbortError')
-      }
+      const finalCourseInfo: Partial<CourseFormData> = { ...formData }
+      const finalModules: CourseModule[] = formData.modules
 
       setSubmitStatusText(isVi ? 'Đang lưu khóa học vào hệ thống...' : 'Saving course to system...')
 
@@ -393,7 +326,6 @@ export function useCourseForm(editCourseId?: string, isVi: boolean = true) {
 
       const modulesWereModified =
         !isEditMode ||
-        Boolean(pendingUploads) ||
         !initialModulesSnapshotRef.current ||
         initialModulesSnapshotRef.current !== JSON.stringify(finalModules)
 
@@ -459,11 +391,7 @@ export function useCourseForm(editCourseId?: string, isVi: boolean = true) {
         }))
       }
 
-      const allMediaUrls = collectCourseMediaUrls(payload, uploadedR2Urls)
-
-      if (abortController.signal.aborted) {
-        throw new DOMException('Aborted', 'AbortError')
-      }
+      const allMediaUrls = collectCourseMediaUrls(payload)
 
       if (isEditMode && currentCourseId) {
         await courseService.updateCourse(currentCourseId, payload)
@@ -473,54 +401,20 @@ export function useCourseForm(editCourseId?: string, isVi: boolean = true) {
         toast.success(`Đã cập nhật khóa học "${formData.title}" thành công!`)
       } else {
         const created = await courseService.createCourse(payload)
-        createdCourseId = created._id
-        if (abortController.signal.aborted) {
-          throw new DOMException('Aborted', 'AbortError')
-        }
         if (allMediaUrls.length > 0) {
           mediaService.confirmMedia(allMediaUrls, created._id).catch(() => {})
         }
         toast.success(`Đã tạo khóa học mới "${formData.title}" thành công!`)
       }
 
-      setPendingUploads(null)
       await queryClient.invalidateQueries({ queryKey: courseAdminKeys.all })
       setActiveNavItem('courses')
     } catch (err: unknown) {
-      const isAborted =
-        abortController.signal.aborted ||
-        (err instanceof DOMException && err.name === 'AbortError') ||
-        (err instanceof Error && (err.name === 'AbortError' || err.message.toLowerCase().includes('abort')))
-
-      if (isAborted) {
-        setSubmitStatusText(
-          isVi
-            ? 'Đang xóa sạch dữ liệu trên R2 và CSDL...'
-            : 'Cleaning up resources on R2 and database...'
-        )
-        try {
-          if (uploadedR2Urls.length > 0) {
-            await mediaService.cleanupTempMedia(uploadedR2Urls)
-          }
-          if (createdCourseId) {
-            await courseService.deleteCourse(createdCourseId)
-          }
-        } catch (cleanupErr) {
-          console.error('[Rollback] Cleanup error:', cleanupErr)
-        }
-        toast.info(
-          isVi
-            ? 'Đã hủy tiến trình lưu và dọn dẹp sạch toàn bộ tài nguyên trên Cloudflare R2 & CSDL.'
-            : 'Save process was canceled and all associated resources on R2 & DB were deleted.'
-        )
-      } else {
-        const msg = err instanceof Error ? err.message : 'Lưu khóa học thất bại'
-        toast.error(msg)
-      }
+      const msg = err instanceof Error ? err.message : 'Lưu khóa học thất bại'
+      toast.error(msg)
     } finally {
       setIsSubmitting(false)
       setSubmitStatusText('')
-      abortControllerRef.current = null
     }
   }
 
@@ -540,12 +434,9 @@ export function useCourseForm(editCourseId?: string, isVi: boolean = true) {
     isLoading,
     isSubmitting,
     submitStatusText,
-    pendingUploads,
-    setPendingUploads,
     videoPreviewUrl,
     setVideoPreviewUrl,
     handleSubmit,
-    handleAbortSave,
     totalLessons,
     totalDuration,
     courseFolder,

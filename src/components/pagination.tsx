@@ -150,7 +150,7 @@ export function Pagination({
       </ul>
 
       {onPageSizeChange && (
-        <div className="w-28 shrink-0">
+        <div className="min-w-[140px] w-auto shrink-0">
           <CustomSelect
             size="sm"
             value={String(pageSize)}

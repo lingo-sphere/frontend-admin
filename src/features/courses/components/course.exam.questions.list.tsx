@@ -1,8 +1,7 @@
-// Component danh sách câu hỏi đề thi và vùng kéo thả import zip tài liệu
-import { BookOpen, Plus } from 'lucide-react'
+// Component danh sách câu hỏi đề thi và trạng thái khởi tạo câu hỏi thủ công.
+import { BookOpen, Headphones, Mic, PenTool } from 'lucide-react'
 import { CourseQuestionContext } from '@/features/courses/components/course.question.context'
 import { ExamQuestionCard } from '@/features/exams/components/exam.question.card'
-import { ExamZipDropzone } from '@/features/exams/components/exam.zip.dropzone'
 import { EmptyState } from '@/components/empty.state'
 import type { ExamQuestionItem } from '@/features/courses/hooks/use.exam.question.editor'
 
@@ -11,20 +10,10 @@ export interface CourseExamQuestionsListProps {
   filteredQuestions: ExamQuestionItem[]
   isVi: boolean
   is4Skills: boolean
-  isSystemPlacement: boolean
   enableCourseClassification?: boolean
-  isProcessingZip: boolean
-  zipProcessStatus: string
-  zipProgress: { current: number; total: number } | null
-  isDragOverZip: boolean
   formPlacementSkills: '2SKILLS' | '4SKILLS'
   uploadingQuestionAudioIdx: number | null
   uploadingQuestionImageIdx: number | null
-  onDragOver: (e: React.DragEvent<HTMLDivElement>) => void
-  onDragLeave: () => void
-  onDrop: (e: React.DragEvent<HTMLDivElement>) => void
-  onOpenZipPicker: () => void
-  onDownloadSampleZip: () => void
   onAddQuestion: (skill?: 'READING' | 'LISTENING' | 'SPEAKING' | 'WRITING') => void
   onUpdateQuestion: (index: number, updates: Partial<ExamQuestionItem>) => void
   onOptionChange: (qIndex: number, optIdx: number, val: string) => void
@@ -39,20 +28,10 @@ export function CourseExamQuestionsList({
   filteredQuestions,
   isVi,
   is4Skills,
-  isSystemPlacement,
   enableCourseClassification,
-  isProcessingZip,
-  zipProcessStatus,
-  zipProgress,
-  isDragOverZip,
   formPlacementSkills,
   uploadingQuestionAudioIdx,
   uploadingQuestionImageIdx,
-  onDragOver,
-  onDragLeave,
-  onDrop,
-  onOpenZipPicker,
-  onDownloadSampleZip,
   onAddQuestion,
   onUpdateQuestion,
   onOptionChange,
@@ -62,26 +41,6 @@ export function CourseExamQuestionsList({
   onRequestUploadImage,
 }: CourseExamQuestionsListProps) {
   if (questions.length === 0) {
-    if (isSystemPlacement || isProcessingZip) {
-      return (
-        <div className="p-6 space-y-4 bg-slate-50/50 dark:bg-slate-950/40 min-h-[400px]">
-          <ExamZipDropzone
-            isVi={isVi}
-            is4Skills={is4Skills}
-            isProcessingZip={isProcessingZip}
-            zipProcessStatus={zipProcessStatus}
-            zipProgress={zipProgress}
-            isDragOverZip={isDragOverZip}
-            onDragOver={onDragOver}
-            onDragLeave={onDragLeave}
-            onDrop={onDrop}
-            onOpenZipPicker={onOpenZipPicker}
-            onDownloadSampleZip={onDownloadSampleZip}
-          />
-        </div>
-      )
-    }
-
     return (
       <div className="p-6 space-y-4 bg-slate-50/50 dark:bg-slate-950/40 min-h-[400px]">
         <EmptyState
@@ -89,18 +48,48 @@ export function CourseExamQuestionsList({
           title={isVi ? 'Đề thi hiện chưa có câu hỏi nào' : 'No questions in this exam yet'}
           description={
             isVi
-              ? 'Nhấn nút "Thêm câu hỏi" để bắt đầu soạn câu hỏi cho bài thi này.'
-              : 'Click "Add Question" to start crafting questions for this exam.'
+              ? 'Chọn loại kỹ năng bên dưới để bắt đầu thêm câu hỏi thủ công cho bài thi này.'
+              : 'Choose a skill below to start manually crafting questions for this exam.'
           }
           action={
-            <button
-              type="button"
-              onClick={() => onAddQuestion('READING')}
-              className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition-all cursor-pointer shadow-xs hover:shadow-indigo-500/20"
-            >
-              <Plus className="w-4 h-4" />
-              <span>{isVi ? 'Thêm câu hỏi đầu tiên' : 'Add First Question'}</span>
-            </button>
+            <div className="flex flex-wrap items-center justify-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => onAddQuestion('LISTENING')}
+                className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition-all cursor-pointer shadow-xs hover:shadow-indigo-500/20"
+              >
+                <Headphones className="w-4 h-4" />
+                <span>{isVi ? 'Thêm câu Nghe' : 'Add Listening'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => onAddQuestion('READING')}
+                className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-bold transition-all cursor-pointer shadow-xs hover:shadow-violet-500/20"
+              >
+                <BookOpen className="w-4 h-4" />
+                <span>{isVi ? 'Thêm câu Đọc' : 'Add Reading'}</span>
+              </button>
+              {is4Skills && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => onAddQuestion('SPEAKING')}
+                    className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs font-bold transition-all cursor-pointer shadow-xs hover:shadow-teal-500/20"
+                  >
+                    <Mic className="w-4 h-4" />
+                    <span>{isVi ? 'Thêm câu Nói' : 'Add Speaking'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onAddQuestion('WRITING')}
+                    className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold transition-all cursor-pointer shadow-xs hover:shadow-blue-500/20"
+                  >
+                    <PenTool className="w-4 h-4" />
+                    <span>{isVi ? 'Thêm câu Viết' : 'Add Writing'}</span>
+                  </button>
+                </>
+              )}
+            </div>
           }
         />
       </div>
