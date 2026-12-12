@@ -7,7 +7,6 @@ import {
   Film,
   Image as ImageIcon,
   FileText,
-  X,
 } from 'lucide-react'
 import { VideoPreviewModal } from '@/components/video.preview.modal'
 import { useR2Uploader, resolveStreamUrl } from '@/features/media/hooks/use.r2.uploader'
@@ -105,6 +104,8 @@ export function R2MediaUploader({
             isDocument={isDocument}
             fileName={fileName}
             isVi={isVi}
+            isImagePreviewOpen={showPreviewModal && !isVideo && !isDocument}
+            onImagePreviewChange={setShowPreviewModal}
             onPreview={() => {
               if (isDocument) {
                 window.open(resolveStreamUrl(value) || value, '_blank')
@@ -209,38 +210,6 @@ export function R2MediaUploader({
           title={label || (isVi ? 'Xem trước video bài giảng' : 'Lesson Video Preview')}
           isVi={isVi}
         />
-      )}
-
-      {showPreviewModal && value && !isVideo && !isDocument && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-4 animate-in fade-in duration-200">
-          <div
-            className="relative w-full max-w-3xl overflow-hidden rounded-2xl bg-slate-950/95 border border-slate-700/60 shadow-2xl shadow-black/80"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between p-3.5 border-b border-slate-800 bg-slate-950">
-              <div className="flex items-center gap-2">
-                <ImageIcon className="w-4 h-4 text-indigo-400" />
-                <span className="text-xs font-bold text-slate-200 truncate max-w-md">
-                  {label || (isVi ? 'Xem trước ảnh' : 'Image Preview')}
-                </span>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowPreviewModal(false)}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            <div className="p-4 bg-black/60 flex items-center justify-center min-h-[300px]">
-              <img
-                src={resolveStreamUrl(value)}
-                alt="Preview"
-                className="max-h-[70vh] max-w-full object-contain rounded-xl shadow-2xl"
-              />
-            </div>
-          </div>
-        </div>
       )}
     </div>
   )
