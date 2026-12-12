@@ -1,6 +1,6 @@
 // Component quan ly va hien thi toan bo noi dung cua mot chuong hoc.
 
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import {
   Plus,
   BookOpen,
@@ -39,6 +39,7 @@ interface CourseChapterCardProps {
   ) => void
   onUpdateLessonFields: (lessonId: string, fields: Partial<CourseLesson>) => void
   onOpenStudio: () => void
+  questionEditor?: ReactNode
   formatDurationDisplay: (seconds?: number, minutes?: number) => string
 }
 
@@ -62,6 +63,7 @@ export function CourseChapterCard({
   onUpdateLessonField,
   onUpdateLessonFields,
   onOpenStudio,
+  questionEditor,
   formatDurationDisplay,
 }: CourseChapterCardProps) {
   const [isBasicInfoExpanded, setIsBasicInfoExpanded] = useState(false)
@@ -119,8 +121,8 @@ export function CourseChapterCard({
         onMoveModuleDown={onMoveModuleDown}
       />
 
-      {isExpanded && (
-        <div className="p-4 sm:p-6 space-y-6 bg-slate-50/50 dark:bg-slate-950/50">
+      {(isExpanded || Boolean(questionEditor)) && (
+        <div className={`p-4 sm:p-6 space-y-6 bg-slate-50/50 dark:bg-slate-950/50 ${isExpanded ? '' : 'hidden'}`}>
           <div className="rounded-2xl border border-slate-200/90 bg-white dark:border-slate-800 dark:bg-slate-900 shadow-2xs overflow-hidden">
             <div
               onClick={() => setIsBasicInfoExpanded((prev) => !prev)}
@@ -322,6 +324,7 @@ export function CourseChapterCard({
                   is4Skills={is4Skills}
                   onUpdateModule={onUpdateModule}
                   onOpenStudio={onOpenStudio}
+                  questionEditor={questionEditor}
                 />
               </div>
             </div>
