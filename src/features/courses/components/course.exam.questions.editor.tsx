@@ -293,6 +293,7 @@ export function CourseExamQuestionsEditor({
               onClose={handleRequestCancel}
               onSearchChange={setSearchQuery}
               onOpenGlobalAudioPicker={() => globalAudioInputRef.current?.click()}
+              onOpenZipPicker={() => zipFileInputRef.current?.click()}
               onAddQuestion={handleAddQuestion}
             />
 

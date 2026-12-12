@@ -77,6 +77,7 @@ export function CourseExamQuestionsList({
             onDrop={onDrop}
             onOpenZipPicker={onOpenZipPicker}
             onDownloadSampleZip={onDownloadSampleZip}
+            onAddQuestion={onAddQuestion}
           />
         </div>
       )

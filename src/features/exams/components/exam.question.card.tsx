@@ -91,20 +91,16 @@ export function ExamQuestionCard({
                 })
               }}
               options={skillsMode === '4SKILLS' ? SKILL_OPTIONS_4 : SKILL_OPTIONS_2}
-              size="sm"
+              size="md"
             />
           </div>
 
-          {/* Context Selector - Practice Context cho recommendation */}
           {(isListening || isReading) && (
-            <div className="w-56">
-              <label className="text-[10px] font-medium text-slate-500 dark:text-slate-400 mb-1 block">
-                Context
-              </label>
+            <div className="w-56 max-w-full">
               <ContextSelector
                 value={q.context_id}
                 onChange={(contextId) => onUpdate({ context_id: contextId })}
-                placeholder="Chọn ngữ cảnh..."
+                placeholder={isVi ? 'Chọn ngữ cảnh...' : 'Select context...'}
               />
             </div>
           )}

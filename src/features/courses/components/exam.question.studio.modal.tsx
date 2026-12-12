@@ -1,7 +1,7 @@
 // Modal soan thao ngan hang cau hoi dung chung cho khoa hoc va de thi he thong.
 
-import { useState } from 'react'
-import { Save, Plus } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { Save, Plus, Headphones, BookOpen, Mic, PenTool } from 'lucide-react'
 import { useExamQuestionEditor, type ExamQuestionItem } from '@/features/courses/hooks/use.exam.question.editor'
 import { ExamQuestionCard } from '@/features/exams/components/exam.question.card'
 import { CourseQuestionContext } from '@/features/courses/components/course.question.context'
@@ -22,6 +22,7 @@ export interface ExamQuestionStudioModalProps {
   isVi: boolean
   initialQuestions?: ExamQuestionItem[]
   initialGlobalAudioUrl?: string
+  initialMode?: 'MANUAL' | 'ZIP'
   onSave: (
     questions: ExamQuestionItem[],
     globalAudioUrl: string,
@@ -44,6 +45,7 @@ export function ExamQuestionStudioModal({
   isVi,
   initialQuestions = [],
   initialGlobalAudioUrl = '',
+  initialMode,
   onSave,
 }: ExamQuestionStudioModalProps) {
   const syntheticExam: ToeicExamItem = {
@@ -107,6 +109,23 @@ export function ExamQuestionStudioModal({
   })
 
   const [showDiscardConfirm, setShowDiscardConfirm] = useState(false)
+  const autoInitializedManualRef = useRef(false)
+
+  useEffect(() => {
+    if (!isOpen) {
+      autoInitializedManualRef.current = false
+      return
+    }
+    if (
+      initialMode === 'MANUAL' &&
+      !autoInitializedManualRef.current &&
+      questions.length === 0 &&
+      !isProcessingZip
+    ) {
+      autoInitializedManualRef.current = true
+      handleAddQuestion('READING')
+    }
+  }, [isOpen, initialMode, questions.length, isProcessingZip, handleAddQuestion])
 
   if (!isOpen) return null
 
@@ -139,6 +158,7 @@ export function ExamQuestionStudioModal({
           onClose={handleRequestClose}
           onSearchChange={setSearchQuery}
           onOpenGlobalAudioPicker={() => globalAudioInputRef.current?.click()}
+          onOpenZipPicker={() => zipFileInputRef.current?.click()}
           onAddQuestion={handleAddQuestion}
         />
 
@@ -175,6 +195,7 @@ export function ExamQuestionStudioModal({
               }}
               onOpenZipPicker={() => zipFileInputRef.current?.click()}
               onDownloadSampleZip={() => downloadSampleZip(isVi, is4Skills, isLessonMode)}
+              onAddQuestion={(skill) => handleAddQuestion(skill)}
             />
           ) : (
             <>
@@ -217,15 +238,50 @@ export function ExamQuestionStudioModal({
                 })
               )}
 
-              <div className="flex items-center justify-center pt-2">
+              <div className="flex flex-wrap items-center justify-center gap-2.5 pt-2">
                 <button
                   type="button"
-                  onClick={() => handleAddQuestion(is4Skills ? 'SPEAKING' : 'READING')}
-                  className="flex items-center gap-2 px-5 py-2.5 rounded-2xl border-2 border-dashed border-indigo-300 dark:border-indigo-800 bg-indigo-50/50 hover:bg-indigo-50 dark:bg-indigo-950/20 text-indigo-700 dark:text-indigo-300 text-xs font-bold transition cursor-pointer"
+                  onClick={() => handleAddQuestion('LISTENING')}
+                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-2xl border-2 border-dashed border-indigo-300 dark:border-indigo-800 bg-indigo-50/50 hover:bg-indigo-100/70 dark:bg-indigo-950/20 text-indigo-700 dark:text-indigo-300 text-xs font-bold transition cursor-pointer"
                 >
-                  <Plus className="w-4 h-4" />
-                  <span>{isVi ? 'Thêm câu hỏi mới' : 'Add New Question'}</span>
+                  <Headphones className="w-3.5 h-3.5" />
+                  <Plus className="w-3.5 h-3.5 -ml-0.5" />
+                  <span>{isVi ? 'Thêm câu Nghe (Listening)' : 'Add Listening Question'}</span>
                 </button>
+
+                <button
+                  type="button"
+                  onClick={() => handleAddQuestion('READING')}
+                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-2xl border-2 border-dashed border-violet-300 dark:border-violet-800 bg-violet-50/50 hover:bg-violet-100/70 dark:bg-violet-950/20 text-violet-700 dark:text-violet-300 text-xs font-bold transition cursor-pointer"
+                >
+                  <BookOpen className="w-3.5 h-3.5" />
+                  <Plus className="w-3.5 h-3.5 -ml-0.5" />
+                  <span>{isVi ? 'Thêm câu Đọc (Reading)' : 'Add Reading Question'}</span>
+                </button>
+
+                {is4Skills && !isLessonMode && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => handleAddQuestion('SPEAKING')}
+                      className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-2xl border-2 border-dashed border-teal-300 dark:border-teal-800 bg-teal-50/50 hover:bg-teal-100/70 dark:bg-teal-950/20 text-teal-700 dark:text-teal-300 text-xs font-bold transition cursor-pointer"
+                    >
+                      <Mic className="w-3.5 h-3.5" />
+                      <Plus className="w-3.5 h-3.5 -ml-0.5" />
+                      <span>{isVi ? 'Thêm câu Nói' : 'Add Speaking'}</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => handleAddQuestion('WRITING')}
+                      className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-2xl border-2 border-dashed border-blue-300 dark:border-blue-800 bg-blue-50/50 hover:bg-blue-100/70 dark:bg-blue-950/20 text-blue-700 dark:text-blue-300 text-xs font-bold transition cursor-pointer"
+                    >
+                      <PenTool className="w-3.5 h-3.5" />
+                      <Plus className="w-3.5 h-3.5 -ml-0.5" />
+                      <span>{isVi ? 'Thêm câu Viết' : 'Add Writing'}</span>
+                    </button>
+                  </>
+                )}
               </div>
             </>
           )}

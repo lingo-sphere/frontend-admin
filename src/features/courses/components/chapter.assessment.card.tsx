@@ -15,7 +15,7 @@ interface ChapterAssessmentCardProps {
   isVi: boolean
   is4Skills?: boolean
   onUpdateModule: (updated: Partial<CourseModule>) => void
-  onOpenStudio: () => void
+  onOpenStudio: (mode?: 'MANUAL' | 'ZIP') => void
 }
 
 export function ChapterAssessmentCard({

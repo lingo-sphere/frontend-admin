@@ -9,6 +9,7 @@ import {
   HelpCircle,
   ChevronDown,
   ChevronUp,
+  Plus,
 } from 'lucide-react'
 import { ExamQuestionStudioModal } from '@/features/courses/components/exam.question.studio.modal'
 import type { CourseFormData } from '@/features/courses/components/course.basic.info.tab'
@@ -23,7 +24,13 @@ interface CourseFinalTestCardProps {
 
 export function CourseFinalTestCard({ formData, onChange, isVi }: CourseFinalTestCardProps) {
   const [isStudioModalOpen, setIsStudioModalOpen] = useState(false)
+  const [studioMode, setStudioMode] = useState<'MANUAL' | 'ZIP'>('ZIP')
   const [isExpanded, setIsExpanded] = useState(false)
+
+  const openStudio = (mode: 'MANUAL' | 'ZIP') => {
+    setStudioMode(mode)
+    setIsStudioModalOpen(true)
+  }
 
   const finalQuestionsCount = formData.final_test_questions?.length || 0
 
@@ -45,8 +52,8 @@ export function CourseFinalTestCard({ formData, onChange, isVi }: CourseFinalTes
             </h2>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
               {isVi
-                ? 'Nạp đề thi tốt nghiệp từ file ZIP (bao gồm toàn bộ câu hỏi, audio và hình ảnh), đồng thời biên soạn trực quan.'
-                : 'Upload graduation exam from ZIP archive (including questions, audio, and images), with visual realtime editing.'}
+                ? 'Soạn câu hỏi thủ công trực tiếp từng câu hoặc nạp nhanh đề thi tốt nghiệp từ file ZIP / Excel.'
+                : 'Author graduation exam questions manually or import from ZIP / Excel package.'}
             </p>
           </div>
         </div>
@@ -109,35 +116,44 @@ export function CourseFinalTestCard({ formData, onChange, isVi }: CourseFinalTes
           </div>
           <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
             {isVi
-              ? 'Hỗ trợ nạp gói ZIP đề thi (bao gồm file câu hỏi Excel và toàn bộ file nghe audio, hình ảnh), đồng thời xem và chỉnh sửa trực tiếp từng câu hỏi.'
-              : 'Upload ZIP archive (including question spreadsheet and audio/image media), with realtime visual editing.'}
+              ? 'Hỗ trợ tự thêm câu hỏi bằng tay (kèm audio, hình ảnh) hoặc nạp nhanh gói ZIP / Excel và chỉnh sửa trực tiếp từng câu hỏi.'
+              : 'Add questions manually (with audio & images) or import ZIP / Excel packages with realtime editing.'}
           </p>
         </div>
 
-        <div className="shrink-0">
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
           <button
             type="button"
-            onClick={() => setIsStudioModalOpen(true)}
-            className="w-full sm:w-auto flex items-center justify-center gap-2 py-2.5 px-5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition-all shadow-xs cursor-pointer"
+            onClick={() => openStudio('MANUAL')}
+            className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition-all shadow-xs cursor-pointer"
           >
             {finalQuestionsCount > 0 ? (
               <>
                 <Eye className="w-3.5 h-3.5" />
                 <span>
                   {isVi
-                    ? `Chỉnh Sửa Ngân Hàng Câu Hỏi (${finalQuestionsCount} câu)`
-                    : `Edit Question Bank (${finalQuestionsCount} qs)`}
+                    ? `Soạn & Chỉnh sửa (${finalQuestionsCount} câu)`
+                    : `Edit Questions (${finalQuestionsCount})`}
                 </span>
               </>
             ) : (
               <>
-                <FileSpreadsheet className="w-3.5 h-3.5" />
-                <span>
-                  {isVi ? 'Soạn Đề Thi / Nạp ZIP' : 'Create Exam / Import ZIP'}
-                </span>
+                <Plus className="w-3.5 h-3.5" />
+                <span>{isVi ? 'Thêm câu hỏi thủ công' : 'Add Manually'}</span>
               </>
             )}
           </button>
+
+          {finalQuestionsCount === 0 && (
+            <button
+              type="button"
+              onClick={() => openStudio('ZIP')}
+              className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 py-2.5 px-4 rounded-xl border border-purple-200 dark:border-purple-800 bg-purple-50 hover:bg-purple-100 dark:bg-purple-950/40 dark:hover:bg-purple-900/50 text-purple-700 dark:text-purple-300 text-xs font-bold transition-all cursor-pointer"
+            >
+              <FileSpreadsheet className="w-3.5 h-3.5" />
+              <span>{isVi ? 'Nạp ZIP / Excel' : 'Import ZIP / Excel'}</span>
+            </button>
+          )}
         </div>
       </div>
 
@@ -160,6 +176,7 @@ export function CourseFinalTestCard({ formData, onChange, isVi }: CourseFinalTes
           isVi={isVi}
           initialQuestions={(formData.final_test_questions || []) as ExamQuestionItem[]}
           initialGlobalAudioUrl={formData.final_test_audio_url || ''}
+          initialMode={studioMode}
           onSave={(q, audioUrl, meta) => {
             onChange({
               final_test_questions: q,

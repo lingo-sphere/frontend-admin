@@ -135,7 +135,7 @@ export function CourseCurriculumManager({
               onUpdateLessonFields={(lesId, fields) =>
                 updateLessonFields(mod.id, lesId, fields)
               }
-              onOpenStudio={() => {
+              onOpenStudio={(mode) => {
                 const questionsList =
                   mod.test_questions ||
                   mod.post_mini_questions ||
@@ -152,6 +152,7 @@ export function CourseCurriculumManager({
                   moduleTitle: mod.title || (isVi ? `Chương ${modIdx + 1}` : `Chapter ${modIdx + 1}`),
                   questions: questionsList as ExamQuestionItem[],
                   globalAudioUrl: audioUrl,
+                  initialMode: mode || 'ZIP',
                 })
               }}
               formatDurationDisplay={formatDurationDisplay}
@@ -190,6 +191,7 @@ export function CourseCurriculumManager({
           isVi={isVi}
           initialQuestions={studioModalState.questions}
           initialGlobalAudioUrl={studioModalState.globalAudioUrl}
+          initialMode={studioModalState.initialMode}
           onSave={(q, audioUrl, meta) => {
             handleApplyQuestions(studioModalState.moduleId, q, audioUrl, meta)
           }}

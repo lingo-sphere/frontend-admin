@@ -18,12 +18,14 @@ export function useCourseCurriculum({ modules, onChange }: UseCourseCurriculumPr
     moduleTitle: string
     questions: ExamQuestionItem[]
     globalAudioUrl: string
+    initialMode?: 'MANUAL' | 'ZIP'
   }>({
     isOpen: false,
     moduleId: '',
     moduleTitle: '',
     questions: [],
     globalAudioUrl: '',
+    initialMode: 'ZIP',
   })
 
   const totalLessons = modules.reduce((acc, m) => acc + (m.lessons?.length || 0), 0)

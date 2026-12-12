@@ -1,6 +1,7 @@
 // Header va thanh cong cu tim kiem, them cau hoi cho de thi.
 
 import {
+  Archive,
   BookOpen,
   Mic,
   PenTool,
@@ -25,6 +26,7 @@ interface ExamEditorHeaderProps {
   onClose: () => void
   onSearchChange: (val: string) => void
   onOpenGlobalAudioPicker: () => void
+  onOpenZipPicker?: () => void
   onAddQuestion: (targetSkill?: 'LISTENING' | 'READING' | 'SPEAKING' | 'WRITING' | string | number) => void
 }
 
@@ -42,6 +44,7 @@ export function ExamEditorHeader({
   onClose,
   onSearchChange,
   onOpenGlobalAudioPicker,
+  onOpenZipPicker,
   onAddQuestion,
 }: ExamEditorHeaderProps) {
   return (
@@ -135,6 +138,18 @@ export function ExamEditorHeader({
             </button>
           ) : (
             <>
+              {onOpenZipPicker && (
+                <button
+                  type="button"
+                  onClick={onOpenZipPicker}
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-purple-200 dark:border-purple-800 bg-purple-50 dark:bg-purple-950/40 hover:bg-purple-100 text-purple-700 dark:text-purple-300 text-xs font-bold transition-colors cursor-pointer"
+                  title={isVi ? 'Nạp câu hỏi từ file ZIP / RAR / Excel' : 'Import questions from ZIP / RAR / Excel'}
+                >
+                  <Archive className="w-3.5 h-3.5" />
+                  <span>{isVi ? 'Nạp ZIP / Excel' : 'Import ZIP'}</span>
+                </button>
+              )}
+
               <button
                 type="button"
                 onClick={onOpenGlobalAudioPicker}
@@ -168,7 +183,7 @@ export function ExamEditorHeader({
                 className="flex items-center gap-1 px-3 py-1.5 rounded-xl border border-indigo-200 dark:border-indigo-800 bg-indigo-50 dark:bg-indigo-950/40 hover:bg-indigo-100 text-indigo-700 dark:text-indigo-300 text-xs font-bold transition-colors cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" />
-                <span>+ {isVi ? 'Nghe' : 'Listening'}</span>
+                <span>{isVi ? 'Nghe' : 'Listening'}</span>
               </button>
 
               <button
@@ -177,7 +192,7 @@ export function ExamEditorHeader({
                 className="flex items-center gap-1 px-3 py-1.5 rounded-xl border border-violet-200 dark:border-violet-800 bg-violet-50 dark:bg-violet-950/40 hover:bg-violet-100 text-violet-700 dark:text-violet-300 text-xs font-bold transition-colors cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" />
-                <span>+ {isVi ? 'Đọc' : 'Reading'}</span>
+                <span>{isVi ? 'Đọc' : 'Reading'}</span>
               </button>
 
               {is4Skills && (
@@ -188,7 +203,7 @@ export function ExamEditorHeader({
                     className="flex items-center gap-1 px-3 py-1.5 rounded-xl border border-teal-200 dark:border-teal-800 bg-teal-50 dark:bg-teal-950/40 hover:bg-teal-100 text-teal-700 dark:text-teal-300 text-xs font-bold transition-colors cursor-pointer"
                   >
                     <Mic className="w-3.5 h-3.5 text-teal-600" />
-                    <span>+ {isVi ? 'Nói' : 'Speaking'}</span>
+                    <span>{isVi ? 'Nói' : 'Speaking'}</span>
                   </button>
                   <button
                     type="button"
@@ -196,7 +211,7 @@ export function ExamEditorHeader({
                     className="flex items-center gap-1 px-3 py-1.5 rounded-xl border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/40 hover:bg-blue-100 text-blue-700 dark:text-blue-300 text-xs font-bold transition-colors cursor-pointer"
                   >
                     <PenTool className="w-3.5 h-3.5 text-blue-600" />
-                    <span>+ {isVi ? 'Viết' : 'Writing'}</span>
+                    <span>{isVi ? 'Viết' : 'Writing'}</span>
                   </button>
                 </>
               )}
