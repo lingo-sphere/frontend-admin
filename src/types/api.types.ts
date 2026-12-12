@@ -169,29 +169,6 @@ export interface QuizQuestionItem {
   min_words?: number | null
 }
 
-export interface LessonQuestion {
-  _id?: string
-  id?: string
-  question_text: string
-  options: string[]
-  correct_answer?: string | null
-  explanation?: string | null
-  media_url?: string | null
-  audio_url?: string | null
-  image_url?: string | null
-  image_media_id?: string | null
-  audio_media_id?: string | null
-  skill_type?: string | null
-  question_type?: string | null
-  score_weight?: number | null
-  part_number?: number | string | null
-  part_name?: string | null
-  order_index?: number | null
-  prep_time_seconds?: number | null
-  response_time_seconds?: number | null
-  min_words?: number | null
-}
-
 export interface Lesson {
   _id: string
   id?: string
@@ -203,13 +180,10 @@ export interface Lesson {
   content_html?: string | null
   is_free_preview?: boolean
   status?: string
-  questions?: LessonQuestion[]
   lesson_order?: number
   duration_minutes?: number | null
   content?: string | null
   is_preview?: boolean
-  theory_file_url?: string | null
-  theory_file_name?: string | null
 }
 
 export interface CourseModule {

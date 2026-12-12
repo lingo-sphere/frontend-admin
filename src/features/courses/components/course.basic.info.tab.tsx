@@ -45,8 +45,6 @@ export interface CourseFormData {
   modules: CourseModule[]
 }
 
-export type LessonQuestion = QuizQuestionItem
-
 export interface CourseLesson {
   id: string
   title: string
@@ -56,11 +54,7 @@ export interface CourseLesson {
   content: string
   is_preview: boolean
   lesson_order: number
-  theory_file_url?: string
-  theory_file_name?: string
   pending_video_name?: string
-  pending_theory_name?: string
-  questions?: QuizQuestionItem[]
 }
 
 export interface CourseModule {

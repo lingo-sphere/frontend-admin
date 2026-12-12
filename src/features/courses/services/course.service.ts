@@ -2,7 +2,7 @@
 
 import { api } from '@/services/api.client'
 import { API_CONFIG } from '@/config/api.config'
-import type { PaginatedResult, LessonQuestion } from '@/types/api.types'
+import type { PaginatedResult } from '@/types/api.types'
 import {
   type Course,
   type CourseModule,
@@ -15,7 +15,7 @@ import {
 } from '@/features/courses/schemas/course.schema'
 import { z } from 'zod'
 
-export type { Course, CourseModule, Lesson, LessonQuestion }
+export type { Course, CourseModule, Lesson }
 
 export interface CourseFilterParams {
   category?: string
@@ -117,22 +117,6 @@ export const courseService = {
 
   async deleteLesson(lessonId: string): Promise<{ message: string }> {
     return api.delete<{ message: string }>(API_CONFIG.ENDPOINTS.COURSES.LESSON_BY_ID(lessonId))
-  },
-
-  async getLessonQuestions(lessonId: string): Promise<LessonQuestion[]> {
-    return api.get<LessonQuestion[]>(API_CONFIG.ENDPOINTS.COURSES.LESSON_QUESTIONS(lessonId))
-  },
-
-  async createLessonQuestion(lessonId: string, payload: LessonQuestion): Promise<LessonQuestion> {
-    return api.post<LessonQuestion>(API_CONFIG.ENDPOINTS.COURSES.LESSON_QUESTIONS(lessonId), payload)
-  },
-
-  async updateLessonQuestion(questionId: string, payload: Partial<LessonQuestion>): Promise<LessonQuestion> {
-    return api.put<LessonQuestion>(API_CONFIG.ENDPOINTS.COURSES.QUESTION_BY_ID(questionId), payload)
-  },
-
-  async deleteLessonQuestion(questionId: string): Promise<{ message: string }> {
-    return api.delete<{ message: string }>(API_CONFIG.ENDPOINTS.COURSES.QUESTION_BY_ID(questionId))
   },
 }
 

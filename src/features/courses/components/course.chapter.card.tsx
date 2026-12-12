@@ -36,7 +36,6 @@ interface CourseChapterCardProps {
   ) => void
   onUpdateLessonFields: (lessonId: string, fields: Partial<CourseLesson>) => void
   onOpenStudio: () => void
-  onOpenLessonQuizStudio?: (lesson: CourseLesson) => void
   formatDurationDisplay: (seconds?: number, minutes?: number) => string
 }
 
@@ -60,7 +59,6 @@ export function CourseChapterCard({
   onUpdateLessonField,
   onUpdateLessonFields,
   onOpenStudio,
-  onOpenLessonQuizStudio,
   formatDurationDisplay,
 }: CourseChapterCardProps) {
   const modDuration = module.lessons.reduce(
@@ -221,7 +219,6 @@ export function CourseChapterCard({
                       onMoveDown={onMoveLessonDown ? () => onMoveLessonDown(lessonIndex) : undefined}
                       onUpdateField={(field, val) => onUpdateLessonField(lesson.id, field, val)}
                       onUpdateFields={(fields) => onUpdateLessonFields(lesson.id, fields)}
-                      onOpenQuizStudio={onOpenLessonQuizStudio}
                       onRemove={() => onRemoveLesson(lesson.id)}
                       formatDurationDisplay={formatDurationDisplay}
                     />

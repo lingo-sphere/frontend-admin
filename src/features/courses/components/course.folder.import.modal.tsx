@@ -87,7 +87,9 @@ export const CourseFolderImportModal = forwardRef<
           await mediaAdminService.cleanupTempMedia(modalUploadedUrlsRef.current)
           modalUploadedUrlsRef.current = []
         }
-      } catch {}
+      } catch (cleanupError) {
+        console.warn('Temp media cleanup skipped after abort:', cleanupError)
+      }
       setIsUploading(false)
       toast.info(isVi ? 'Đã hủy tải lên và dọn dẹp các tệp trên R2.' : 'Upload canceled and R2 files cleaned up.')
     }
@@ -229,7 +231,6 @@ export const CourseFolderImportModal = forwardRef<
   const totalFilesToUploadCount = parsedResult
     ? parsedResult.videoFilesToUpload.length +
       parsedResult.theoryFilesToUpload.length +
-      parsedResult.lessonTheoryFilesToUpload.length +
       (parsedResult.courseDocumentFileToUpload ? 1 : 0) +
       (parsedResult.courseThumbnailFileToUpload ? 1 : 0) +
       (parsedResult.finalTestAudioFileToUpload ? 1 : 0) +
@@ -244,7 +245,6 @@ export const CourseFolderImportModal = forwardRef<
     const pendingUploads: PendingFolderUploads = {
       videoFiles: parsedResult.videoFilesToUpload,
       moduleTheoryFiles: parsedResult.theoryFilesToUpload || [],
-      lessonTheoryFiles: parsedResult.lessonTheoryFilesToUpload || [],
       courseDocumentFile: parsedResult.courseDocumentFileToUpload,
       courseThumbnailFile: parsedResult.courseThumbnailFileToUpload,
       finalTestAudioFile: parsedResult.finalTestAudioFileToUpload,
@@ -272,7 +272,6 @@ export const CourseFolderImportModal = forwardRef<
     const pendingUploads: PendingFolderUploads = {
       videoFiles: parsedResult.videoFilesToUpload,
       moduleTheoryFiles: parsedResult.theoryFilesToUpload || [],
-      lessonTheoryFiles: parsedResult.lessonTheoryFilesToUpload || [],
       courseDocumentFile: parsedResult.courseDocumentFileToUpload,
       courseThumbnailFile: parsedResult.courseThumbnailFileToUpload,
       finalTestAudioFile: parsedResult.finalTestAudioFileToUpload,
@@ -336,7 +335,9 @@ export const CourseFolderImportModal = forwardRef<
             await mediaAdminService.cleanupTempMedia(modalUploadedUrlsRef.current)
             modalUploadedUrlsRef.current = []
           }
-        } catch {}
+        } catch (cleanupError) {
+          console.warn('Temp media cleanup skipped after abort:', cleanupError)
+        }
         toast.info(isVi ? 'Đã hủy tải lên và dọn dẹp các tệp trên R2.' : 'Upload canceled and R2 files cleaned up.')
       } else {
         const msg = err instanceof Error ? err.message : 'Tải lên tài nguyên thất bại'
@@ -550,10 +551,6 @@ export const CourseFolderImportModal = forwardRef<
                     <HelpCircle className="w-3.5 h-3.5 text-purple-600" />
                     <span>{parsedResult.totalChapterQuestionsCount} {isVi ? 'câu hỏi đề thi chương' : 'exam questions'}</span>
                   </span>
-                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-teal-100 text-teal-800 dark:bg-teal-950 dark:text-teal-300">
-                    <HelpCircle className="w-3.5 h-3.5 text-teal-600" />
-                    <span>{parsedResult.totalLessonQuizzesCount} {isVi ? 'câu hỏi ôn tập bài học' : 'lesson quizzes'}</span>
-                  </span>
                   {parsedResult.courseThumbnailFileToUpload && (
                     <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300">
                       <CheckCircle2 className="w-3.5 h-3.5 text-amber-600" />
@@ -630,26 +627,11 @@ export const CourseFolderImportModal = forwardRef<
                           <p className="font-bold text-slate-900 dark:text-slate-100 truncate">{les.lessonTitle}</p>
                           <p className="text-[11px] text-slate-400 truncate">
                             {les.videoFilename}
-                            {les.lessonTheoryFile ? ` • Tài liệu: ${les.lessonTheoryFile}` : ''}
                           </p>
                         </div>
                       </div>
 
                       <div className="flex items-center gap-2 shrink-0">
-                        {les.lessonTheoryFile && (
-                          les.matchedTheoryFile ? (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-sky-50 text-sky-700 dark:bg-sky-950/50 dark:text-sky-300 text-[10.5px] font-semibold border border-sky-200/60 dark:border-sky-800/60" title={les.matchedTheoryFile.name}>
-                              <FileText className="w-3 h-3 text-sky-600" />
-                              <span>PDF</span>
-                            </span>
-                          ) : (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300 text-[10.5px] font-semibold border border-amber-200/60 dark:border-amber-800/60" title={`Thiếu file: ${les.lessonTheoryFile}`}>
-                              <AlertCircle className="w-3 h-3 text-amber-600" />
-                              <span>Thiếu PDF</span>
-                            </span>
-                          )
-                        )}
-
                         {les.matchedVideoFile ? (
                           <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300 text-[11px] font-semibold border border-emerald-200/60 dark:border-emerald-800/60">
                             <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
@@ -679,7 +661,7 @@ export const CourseFolderImportModal = forwardRef<
             <div className="text-xs text-slate-500 dark:text-slate-400">
               <span>{isVi ? 'Sẵn sàng tải lên: ' : 'Ready to upload: '}</span>
               <strong className="text-indigo-600 dark:text-indigo-400 font-bold">
-                {parsedResult.videoFilesToUpload.length} video, {parsedResult.theoryFilesToUpload.length + parsedResult.lessonTheoryFilesToUpload.length + (parsedResult.courseDocumentFileToUpload ? 1 : 0)} tài liệu PDF{parsedResult.courseThumbnailFileToUpload ? `, 1 ảnh thumbnail` : ''}
+                {parsedResult.videoFilesToUpload.length} video, {parsedResult.theoryFilesToUpload.length + (parsedResult.courseDocumentFileToUpload ? 1 : 0)} tài liệu PDF{parsedResult.courseThumbnailFileToUpload ? `, 1 ảnh thumbnail` : ''}
               </strong>
             </div>
 

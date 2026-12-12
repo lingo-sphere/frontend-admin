@@ -1,14 +1,13 @@
 // Helper xu ly upload hang loat file video, tai lieu, audio tu thu muc khoa hoc len Cloudflare R2.
 
 import type { CourseFormData, CourseModule } from '@/features/courses/components/course.basic.info.tab'
-import type { VideoUploadTaskItem, LessonTheoryUploadTaskItem } from '@/features/courses/helpers/course.folder.import.helper'
+import type { VideoUploadTaskItem } from '@/features/courses/helpers/course.folder.import.helper'
 import { readVideoDuration } from '@/features/courses/helpers/course.folder.import.helper'
 import { mediaAdminService } from '@/features/media/services/media.service'
 
 export interface PendingFolderUploads {
   videoFiles: VideoUploadTaskItem[]
   moduleTheoryFiles: { moduleOrder: number; file: File }[]
-  lessonTheoryFiles: LessonTheoryUploadTaskItem[]
   courseDocumentFile?: File
   courseThumbnailFile?: File
   finalTestAudioFile?: File
@@ -50,7 +49,6 @@ export async function uploadFolderResourcesToR2(
 
   const videoFiles = pendingUploads.videoFiles || []
   const moduleTheoryFiles = pendingUploads.moduleTheoryFiles || []
-  const lessonTheoryFiles = pendingUploads.lessonTheoryFiles || []
   const courseDocFile = pendingUploads.courseDocumentFile
   const courseThumbFile = pendingUploads.courseThumbnailFile
   const finalTestAudioFile = pendingUploads.finalTestAudioFile
@@ -62,7 +60,6 @@ export async function uploadFolderResourcesToR2(
   const totalFiles =
     videoFiles.length +
     moduleTheoryFiles.length +
-    lessonTheoryFiles.length +
     (courseDocFile ? 1 : 0) +
     (courseThumbFile ? 1 : 0) +
     (finalTestAudioFile ? 1 : 0) +
@@ -83,7 +80,6 @@ export async function uploadFolderResourcesToR2(
   let totalBytes = 0
   videoFiles.forEach((v) => { totalBytes += v.file.size })
   moduleTheoryFiles.forEach((m) => { totalBytes += m.file.size })
-  lessonTheoryFiles.forEach((l) => { totalBytes += l.file.size })
   if (courseDocFile) totalBytes += courseDocFile.size
   if (courseThumbFile) totalBytes += courseThumbFile.size
   if (finalTestAudioFile) totalBytes += finalTestAudioFile.size
@@ -258,35 +254,6 @@ export async function uploadFolderResourcesToR2(
           targetMod.theory_file_url = uploadRes.file_url
           targetMod.theory_file_name = item.file.name
           delete targetMod.pending_theory_name
-        }
-      }
-    })
-  })
-
-  lessonTheoryFiles.forEach((item) => {
-    const fIdx = globalFileIndex++
-    tasks.push(async () => {
-      reportProgress(fIdx, 0, item.file.name)
-      const uploadRes = await mediaAdminService.uploadDirectR2(
-        item.file,
-        courseFolder,
-        (_percent, loaded) => {
-          reportProgress(fIdx, loaded, item.file.name)
-        },
-        signal
-      )
-      reportProgress(fIdx, item.file.size, item.file.name)
-      if (uploadRes.file_url) {
-        allUploadedUrls.push(uploadRes.file_url)
-        onFileUploaded?.(uploadRes.file_url)
-        for (const mod of updatedModules) {
-          const targetLes = mod.lessons.find((l) => l.id === item.lessonId || (mod.module_order === item.moduleOrder && l.lesson_order === item.lessonOrder))
-          if (targetLes) {
-            targetLes.theory_file_url = uploadRes.file_url
-            targetLes.theory_file_name = item.file.name
-            delete targetLes.pending_theory_name
-            break
-          }
         }
       }
     })

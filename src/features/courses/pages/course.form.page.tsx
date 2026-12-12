@@ -45,7 +45,6 @@ export function CourseFormPage({ editCourseId }: CourseFormPageProps) {
   const pendingFileCount = pendingUploads
     ? (pendingUploads.videoFiles?.length || 0) +
       (pendingUploads.moduleTheoryFiles?.length || 0) +
-      (pendingUploads.lessonTheoryFiles?.length || 0) +
       (pendingUploads.courseDocumentFile ? 1 : 0) +
       (pendingUploads.courseThumbnailFile ? 1 : 0) +
       (pendingUploads.finalTestAudioFile ? 1 : 0) +

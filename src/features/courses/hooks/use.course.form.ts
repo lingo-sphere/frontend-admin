@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef, type FormEvent } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
-import type { CourseFormData, CourseLesson, CourseModule } from '@/features/courses/components/course.basic.info.tab'
+import type { CourseFormData, CourseModule } from '@/features/courses/components/course.basic.info.tab'
 import type { Course } from '@/features/courses/schemas/course.schema'
 import { courseService } from '@/features/courses/services/course.service'
 import { mediaService } from '@/features/media/services/media.service'
@@ -197,9 +197,6 @@ export function useCourseForm(editCourseId?: string, isVi: boolean = true) {
               id: (l._id || l.id || `les-${lIdx}`) as string,
               title: (l.title || '') as string,
               video_url: (l.video_url || '') as string,
-              theory_file_url: (l.theory_file_url || '') as string,
-              theory_file_name: (l.theory_file_name || '') as string,
-              questions: (Array.isArray(l.questions) ? l.questions : []) as CourseLesson['questions'],
               duration_minutes:
                 typeof l.duration_minutes === 'number'
                   ? l.duration_minutes
@@ -417,9 +414,6 @@ export function useCourseForm(editCourseId?: string, isVi: boolean = true) {
             title: l.title,
             lesson_type: l.video_url ? 'VIDEO' : 'READING',
             video_url: l.video_url || '',
-            theory_file_url: l.theory_file_url || '',
-            theory_file_name: l.theory_file_name || '',
-            questions: l.questions || [],
             duration_minutes:
               typeof l.duration_minutes === 'number' && l.duration_minutes > 0
                 ? l.duration_minutes
