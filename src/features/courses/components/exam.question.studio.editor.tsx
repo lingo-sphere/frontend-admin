@@ -1,17 +1,19 @@
-// Modal soan thao ngan hang cau hoi dung chung cho khoa hoc va de thi he thong.
+// Soạn ngân hàng câu hỏi trực tiếp trong trang khóa học và bài kiểm tra chương.
 
 import { useEffect, useRef, useState } from 'react'
 import { Save, Plus, Headphones, BookOpen, Mic, PenTool } from 'lucide-react'
-import { useExamQuestionEditor, type ExamQuestionItem } from '@/features/courses/hooks/use.exam.question.editor'
+import {
+  useExamQuestionEditor,
+  type ExamQuestionItem,
+} from '@/features/courses/hooks/use.exam.question.editor'
 import { ExamQuestionCard } from '@/features/exams/components/exam.question.card'
 import { CourseQuestionContext } from '@/features/courses/components/course.question.context'
 import { ExamEditorHeader } from '@/features/courses/components/exam.editor.header'
 import { ExamEditorGlobalAudio } from '@/features/courses/components/exam.editor.global.audio'
 import { EmptyState } from '@/components/empty.state'
-import { ConfirmModal } from '@/components/confirm.modal'
-import type { ToeicExamItem } from '@/features/exams/services/exam.service'
+import { toast } from '@/store/toast.store'
 
-export interface ExamQuestionStudioModalProps {
+export interface ExamQuestionStudioEditorProps {
   isOpen: boolean
   onClose: () => void
   title: string
@@ -23,11 +25,11 @@ export interface ExamQuestionStudioModalProps {
   initialGlobalAudioUrl?: string
   onSave: (
     questions: ExamQuestionItem[],
-    globalAudioUrl: string
+    globalAudioUrl: string,
   ) => Promise<void> | void
 }
 
-export function ExamQuestionStudioModal({
+export function ExamQuestionStudioEditor({
   isOpen,
   onClose,
   title,
@@ -38,22 +40,7 @@ export function ExamQuestionStudioModal({
   initialQuestions = [],
   initialGlobalAudioUrl = '',
   onSave,
-}: ExamQuestionStudioModalProps) {
-  const syntheticExam: ToeicExamItem = {
-    _id: 'studio_modal_temp',
-    title,
-    course_title: subtitle,
-    type: 'DIAGNOSTIC_TEST',
-    is_system_placement: false,
-    skills_enabled: is4Skills ? 'ALL' : 'LR',
-    duration_minutes: 60,
-    passing_score: 70,
-    is_published: false,
-    questions: initialQuestions,
-    audio_url: initialGlobalAudioUrl,
-    total_questions: initialQuestions.length,
-  }
-
+}: ExamQuestionStudioEditorProps) {
   const {
     questions,
     globalAudioUrl,
@@ -92,6 +79,7 @@ export function ExamQuestionStudioModal({
     onClose,
   })
 
+  const editorRef = useRef<HTMLDivElement>(null)
   const [showDiscardConfirm, setShowDiscardConfirm] = useState(false)
   const autoInitializedManualRef = useRef(false)
 
@@ -105,6 +93,29 @@ export function ExamQuestionStudioModal({
       handleAddQuestion('READING', { silent: true, resetSnapshot: true })
     }
   }, [isOpen, questions.length, handleAddQuestion])
+
+  useEffect(() => {
+    if (!isOpen) return
+    editorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    const form = editorRef.current?.closest('form')
+    const preventUnappliedSubmit = (event: Event) => {
+      event.preventDefault()
+      event.stopPropagation()
+      toast.info(
+        isVi
+          ? 'Hãy áp dụng hoặc hủy phần câu hỏi đang soạn trước khi lưu khóa học.'
+          : 'Apply or discard the question draft before saving the course.',
+      )
+      editorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }
+    form?.addEventListener('submit', preventUnappliedSubmit, true)
+    return () =>
+      form?.removeEventListener('submit', preventUnappliedSubmit, true)
+  }, [isOpen, isVi])
+
+  useEffect(() => {
+    if (showDiscardConfirm) editorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }, [showDiscardConfirm])
 
   if (!isOpen) return null
 
@@ -122,10 +133,46 @@ export function ExamQuestionStudioModal({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 dark:bg-black/60 backdrop-blur-xs p-2 sm:p-4 animate-in fade-in duration-150">
-      <div className="flex flex-col w-full max-w-6xl max-h-[94vh] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl shadow-2xl overflow-hidden animate-in zoom-in-95 duration-150">
+    <div ref={editorRef} className="w-full min-w-0 scroll-mt-24 space-y-3">
+      {showDiscardConfirm && (
+        <div
+          role="alert"
+          className="rounded-2xl border border-amber-200 bg-amber-50 p-4 dark:border-amber-900 dark:bg-amber-950/30 space-y-3"
+        >
+          <div>
+            <p className="text-sm font-bold text-amber-900 dark:text-amber-200">
+              {isVi ? 'Hủy các thay đổi câu hỏi?' : 'Discard question changes?'}
+            </p>
+            <p className="mt-1 text-xs text-amber-800 dark:text-amber-300">
+              {isVi
+                ? 'Các thay đổi chưa áp dụng và tệp vừa tải lên sẽ bị hủy.'
+                : 'Unapplied changes and newly uploaded files will be discarded.'}
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => setShowDiscardConfirm(false)}
+              className="rounded-xl border border-amber-300 px-4 py-2 text-xs font-bold text-amber-900 dark:text-amber-200 cursor-pointer"
+            >
+              {isVi ? 'Tiếp tục soạn' : 'Keep editing'}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setShowDiscardConfirm(false)
+                void handleSafeClose()
+              }}
+              className="rounded-xl bg-amber-700 px-4 py-2 text-xs font-bold text-white cursor-pointer"
+            >
+              {isVi ? 'Hủy thay đổi' : 'Discard changes'}
+            </button>
+          </div>
+        </div>
+      )}
+      <div className="flex flex-col w-full min-w-0 bg-white dark:bg-slate-900 border border-indigo-200 dark:border-indigo-900 rounded-2xl shadow-xs overflow-hidden">
         <ExamEditorHeader
-          exam={syntheticExam}
+          exam={{ title, course_title: subtitle }}
           isVi={isVi}
           is4Skills={is4Skills}
           isSystemPlacement={false}
@@ -148,11 +195,15 @@ export function ExamQuestionStudioModal({
           />
         )}
 
-        <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4 bg-slate-50/50 dark:bg-slate-950/40 min-h-[350px]">
+        <div className="p-4 sm:p-6 space-y-4 bg-slate-50/50 dark:bg-slate-950/40">
           {questions.length === 0 ? (
             <EmptyState
               icon={BookOpen}
-              title={isVi ? 'Ngân hàng câu hỏi hiện đang trống' : 'Question bank is currently empty'}
+              title={
+                isVi
+                  ? 'Ngân hàng câu hỏi hiện đang trống'
+                  : 'Question bank is currently empty'
+              }
               description={
                 isVi
                   ? 'Chọn loại kỹ năng bên dưới để thêm câu hỏi thủ công vào đề thi.'
@@ -209,32 +260,52 @@ export function ExamQuestionStudioModal({
                 </div>
               ) : (
                 filteredQuestions.map((q, filteredIdx) => {
-                  const actualIdx = questions.findIndex((item) => item.id === q.id)
+                  const actualIdx = questions.findIndex(
+                    (item) => item.id === q.id,
+                  )
                   const qIndex = actualIdx !== -1 ? actualIdx : filteredIdx
 
                   return (
                     <div key={q.id || qIndex}>
-                    <ExamQuestionCard
-                      question={q}
-                      index={qIndex}
-                      isVi={isVi}
-                      skillsMode={is4Skills ? '4SKILLS' : '2SKILLS'}
-                      isUploadingAudio={uploadingQuestionAudioIdx === qIndex}
-                      isUploadingImage={uploadingQuestionImageIdx === qIndex}
-                      onUpdate={(updates) => handleUpdateQuestion(qIndex, updates)}
-                      onOptionChange={(optIdx, val) => handleOptionChange(qIndex, optIdx, val)}
-                      onDuplicate={() => handleDuplicateQuestion(qIndex)}
-                      onDelete={() => handleDeleteQuestion(qIndex)}
-                      onRequestUploadAudio={() => {
-                        activeQuestionIdxRef.current = qIndex
-                        questionAudioInputRef.current?.click()
-                      }}
-                      onRequestUploadImage={() => {
-                        activeQuestionIdxRef.current = qIndex
-                        questionImageInputRef.current?.click()
-                      }}
-                    />
-                    <CourseQuestionContext index={qIndex} value={q.context_id} grammar={q.grammar_knowledge_id} isVi={isVi} onChange={(value) => handleUpdateQuestion(qIndex, { context_id: value })} onGrammarChange={(value) => handleUpdateQuestion(qIndex, { grammar_knowledge_id: value })} />
+                      <ExamQuestionCard
+                        question={q}
+                        index={qIndex}
+                        isVi={isVi}
+                        skillsMode={is4Skills ? '4SKILLS' : '2SKILLS'}
+                        showContextSelector={false}
+                        isUploadingAudio={uploadingQuestionAudioIdx === qIndex}
+                        isUploadingImage={uploadingQuestionImageIdx === qIndex}
+                        onUpdate={(updates) =>
+                          handleUpdateQuestion(qIndex, updates)
+                        }
+                        onOptionChange={(optIdx, val) =>
+                          handleOptionChange(qIndex, optIdx, val)
+                        }
+                        onDuplicate={() => handleDuplicateQuestion(qIndex)}
+                        onDelete={() => handleDeleteQuestion(qIndex)}
+                        onRequestUploadAudio={() => {
+                          activeQuestionIdxRef.current = qIndex
+                          questionAudioInputRef.current?.click()
+                        }}
+                        onRequestUploadImage={() => {
+                          activeQuestionIdxRef.current = qIndex
+                          questionImageInputRef.current?.click()
+                        }}
+                      />
+                      <CourseQuestionContext
+                        index={qIndex}
+                        value={q.context_id}
+                        grammar={q.grammar_knowledge_id}
+                        isVi={isVi}
+                        onChange={(value) =>
+                          handleUpdateQuestion(qIndex, { context_id: value })
+                        }
+                        onGrammarChange={(value) =>
+                          handleUpdateQuestion(qIndex, {
+                            grammar_knowledge_id: value,
+                          })
+                        }
+                      />
                     </div>
                   )
                 })
@@ -248,7 +319,11 @@ export function ExamQuestionStudioModal({
                 >
                   <Headphones className="w-3.5 h-3.5" />
                   <Plus className="w-3.5 h-3.5 -ml-0.5" />
-                  <span>{isVi ? 'Thêm câu Nghe (Listening)' : 'Add Listening Question'}</span>
+                  <span>
+                    {isVi
+                      ? 'Thêm câu Nghe (Listening)'
+                      : 'Add Listening Question'}
+                  </span>
                 </button>
 
                 <button
@@ -258,7 +333,9 @@ export function ExamQuestionStudioModal({
                 >
                   <BookOpen className="w-3.5 h-3.5" />
                   <Plus className="w-3.5 h-3.5 -ml-0.5" />
-                  <span>{isVi ? 'Thêm câu Đọc (Reading)' : 'Add Reading Question'}</span>
+                  <span>
+                    {isVi ? 'Thêm câu Đọc (Reading)' : 'Add Reading Question'}
+                  </span>
                 </button>
 
                 {is4Skills && !isLessonMode && (
@@ -289,9 +366,10 @@ export function ExamQuestionStudioModal({
           )}
         </div>
 
-        <div className="flex items-center justify-between px-6 py-3.5 border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+        <div className="flex flex-wrap items-center justify-between gap-3 px-4 sm:px-6 py-3.5 border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
           <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-            {questions.length} {isVi ? 'câu hỏi trong ngân hàng' : 'questions in bank'}
+            {questions.length}{' '}
+            {isVi ? 'câu hỏi trong ngân hàng' : 'questions in bank'}
           </span>
 
           <div className="flex items-center gap-2.5">
@@ -357,24 +435,7 @@ export function ExamQuestionStudioModal({
         />
       </div>
 
-      <ConfirmModal
-        isOpen={showDiscardConfirm}
-        onClose={() => setShowDiscardConfirm(false)}
-        onConfirm={() => {
-          setShowDiscardConfirm(false)
-          handleSafeClose()
-        }}
-        variant="warning"
-        icon="warning"
-        title={isVi ? 'Cảnh báo dữ liệu chưa được lưu' : 'Unsaved Questions Warning'}
-        message={
-          isVi
-            ? 'Bạn có chắc chắn muốn đóng cửa sổ? Dữ liệu câu hỏi đang biên soạn sẽ không được lưu và bị mất.'
-            : 'Are you sure you want to close? All unsaved questions and media will be discarded.'
-        }
-        confirmText={isVi ? 'Đồng ý đóng & hủy' : 'Discard & Close'}
-        cancelText={isVi ? 'Ở lại tiếp tục' : 'Stay'}
-      />
+
     </div>
   )
 }

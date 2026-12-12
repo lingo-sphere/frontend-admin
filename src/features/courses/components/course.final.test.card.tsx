@@ -11,7 +11,7 @@ import {
   ChevronUp,
   Plus,
 } from 'lucide-react'
-import { ExamQuestionStudioModal } from '@/features/courses/components/exam.question.studio.modal'
+import { ExamQuestionStudioEditor } from '@/features/courses/components/exam.question.studio.editor'
 import type { CourseFormData } from '@/features/courses/components/course.basic.info.tab'
 import { CourseFinalTestSkillsSection } from '@/features/courses/components/course.final.test.skills.section'
 import type { ExamQuestionItem } from '@/features/courses/hooks/use.exam.question.editor'
@@ -22,8 +22,12 @@ interface CourseFinalTestCardProps {
   isVi: boolean
 }
 
-export function CourseFinalTestCard({ formData, onChange, isVi }: CourseFinalTestCardProps) {
-  const [isStudioModalOpen, setIsStudioModalOpen] = useState(false)
+export function CourseFinalTestCard({
+  formData,
+  onChange,
+  isVi,
+}: CourseFinalTestCardProps) {
+  const [isStudioEditorOpen, setIsStudioEditorOpen] = useState(false)
   const [isExpanded, setIsExpanded] = useState(false)
 
   const finalQuestionsCount = formData.final_test_questions?.length || 0
@@ -42,7 +46,9 @@ export function CourseFinalTestCard({ formData, onChange, isVi }: CourseFinalTes
           </span>
           <div className="min-w-0">
             <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
-              {isVi ? '2. Bài kiểm tra Tốt nghiệp Khóa học (Final Test)' : '2. Course Final Test (Graduation Test)'}
+              {isVi
+                ? '2. Bài kiểm tra Tốt nghiệp Khóa học (Final Test)'
+                : '2. Course Final Test (Graduation Test)'}
             </h2>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
               {isVi
@@ -56,7 +62,9 @@ export function CourseFinalTestCard({ formData, onChange, isVi }: CourseFinalTes
           {finalQuestionsCount > 0 ? (
             <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-950/80 dark:text-emerald-300 text-[11px] font-extrabold border border-emerald-300/80 dark:border-emerald-700">
               <CheckCircle2 className="w-3 h-3 text-emerald-600" />
-              <span>{finalQuestionsCount} {isVi ? 'câu hỏi' : 'questions'}</span>
+              <span>
+                {finalQuestionsCount} {isVi ? 'câu hỏi' : 'questions'}
+              </span>
             </span>
           ) : (
             <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-950/80 dark:text-amber-300 text-[11px] font-semibold border border-amber-300/80 dark:border-amber-700">
@@ -75,8 +83,12 @@ export function CourseFinalTestCard({ formData, onChange, isVi }: CourseFinalTes
           >
             <span className="hidden sm:inline">
               {isExpanded
-                ? isVi ? 'Thu gọn' : 'Collapse'
-                : isVi ? 'Mở rộng' : 'Expand'}
+                ? isVi
+                  ? 'Thu gọn'
+                  : 'Collapse'
+                : isVi
+                ? 'Mở rộng'
+                : 'Expand'}
             </span>
             {isExpanded ? (
               <ChevronUp className="w-4 h-4 text-slate-500" />
@@ -90,82 +102,100 @@ export function CourseFinalTestCard({ formData, onChange, isVi }: CourseFinalTes
       {isExpanded && (
         <div className="p-5 sm:p-6 space-y-4">
           <div className="rounded-xl border border-slate-200/80 bg-white/90 p-4 sm:p-5 dark:border-slate-800 dark:bg-slate-900/90 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="space-y-1.5">
-          <div className="flex items-center gap-2">
-            <span className="text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
-              <FileSpreadsheet className="w-4 h-4 text-indigo-600" />
-              <span>{isVi ? 'Ngân hàng câu hỏi Final Test' : 'Question Bank'}</span>
-            </span>
-            {finalQuestionsCount > 0 ? (
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-950/80 dark:text-emerald-300 text-[11px] font-extrabold border border-emerald-300/80 dark:border-emerald-700">
-                <CheckCircle2 className="w-3 h-3 text-emerald-600" />
-                <span>{finalQuestionsCount} {isVi ? 'câu hỏi' : 'questions'}</span>
-              </span>
-            ) : (
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-950/80 dark:text-amber-300 text-[11px] font-semibold border border-amber-300/80 dark:border-amber-700">
-                <HelpCircle className="w-3 h-3 text-amber-600" />
-                <span>{isVi ? 'Chưa có câu hỏi' : 'Empty'}</span>
-              </span>
-            )}
-          </div>
-          <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
-            {isVi
-              ? 'Thêm câu hỏi thủ công bằng tay (kèm audio, hình ảnh, lời giải) và chỉnh sửa trực tiếp từng câu hỏi.'
-              : 'Add questions manually (with audio, images, explanations) with realtime editing.'}
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
-          <button
-            type="button"
-            onClick={() => setIsStudioModalOpen(true)}
-            className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition-all shadow-xs cursor-pointer"
-          >
-            {finalQuestionsCount > 0 ? (
-              <>
-                <Eye className="w-3.5 h-3.5" />
-                <span>
-                  {isVi
-                    ? `Soạn & Chỉnh sửa (${finalQuestionsCount} câu)`
-                    : `Edit Questions (${finalQuestionsCount})`}
+            <div className="space-y-1.5">
+              <div className="flex items-center gap-2">
+                <span className="text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
+                  <FileSpreadsheet className="w-4 h-4 text-indigo-600" />
+                  <span>
+                    {isVi ? 'Ngân hàng câu hỏi Final Test' : 'Question Bank'}
+                  </span>
                 </span>
-              </>
-            ) : (
-              <>
-                <Plus className="w-3.5 h-3.5" />
-                <span>{isVi ? 'Thêm câu hỏi thủ công' : 'Add Manually'}</span>
-              </>
-            )}
-          </button>
-        </div>
-      </div>
+                {finalQuestionsCount > 0 ? (
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-950/80 dark:text-emerald-300 text-[11px] font-extrabold border border-emerald-300/80 dark:border-emerald-700">
+                    <CheckCircle2 className="w-3 h-3 text-emerald-600" />
+                    <span>
+                      {finalQuestionsCount} {isVi ? 'câu hỏi' : 'questions'}
+                    </span>
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-950/80 dark:text-amber-300 text-[11px] font-semibold border border-amber-300/80 dark:border-amber-700">
+                    <HelpCircle className="w-3 h-3 text-amber-600" />
+                    <span>{isVi ? 'Chưa có câu hỏi' : 'Empty'}</span>
+                  </span>
+                )}
+              </div>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
+                {isVi
+                  ? 'Thêm câu hỏi thủ công bằng tay (kèm audio, hình ảnh, lời giải) và chỉnh sửa trực tiếp từng câu hỏi.'
+                  : 'Add questions manually (with audio, images, explanations) with realtime editing.'}
+              </p>
+            </div>
 
-      {formData.category === 'TOEIC_4_SKILLS' && (
-        <CourseFinalTestSkillsSection
-          formData={formData}
-          onChange={onChange}
-        />
-      )}
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => setIsStudioEditorOpen(true)}
+                className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition-all shadow-xs cursor-pointer"
+              >
+                {finalQuestionsCount > 0 ? (
+                  <>
+                    <Eye className="w-3.5 h-3.5" />
+                    <span>
+                      {isVi
+                        ? `Soạn & Chỉnh sửa (${finalQuestionsCount} câu)`
+                        : `Edit Questions (${finalQuestionsCount})`}
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>
+                      {isVi ? 'Thêm câu hỏi thủ công' : 'Add Manually'}
+                    </span>
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+
+          {formData.category === 'TOEIC_4_SKILLS' && (
+            <CourseFinalTestSkillsSection
+              formData={formData}
+              onChange={onChange}
+            />
+          )}
         </div>
       )}
 
-      {isStudioModalOpen && (
-        <ExamQuestionStudioModal
-          isOpen={isStudioModalOpen}
-          onClose={() => setIsStudioModalOpen(false)}
-          title={`${isVi ? 'Soạn Đề Thi Tốt Nghiệp Final Test - ' : 'Final Test Exam Editor - '}${formData.title || 'Khóa học'}`}
-          subtitle={isVi ? 'Đề thi tốt nghiệp đánh giá toàn diện năng lực' : 'Comprehensive graduation exam'}
-          is4Skills={formData.category === 'TOEIC_4_SKILLS'}
-          isVi={isVi}
-          initialQuestions={(formData.final_test_questions || []) as ExamQuestionItem[]}
-          initialGlobalAudioUrl={formData.final_test_audio_url || ''}
-          onSave={(q, audioUrl) => {
-            onChange({
-              final_test_questions: q,
-              final_test_audio_url: audioUrl || '',
-            })
-          }}
-        />
+      {isStudioEditorOpen && (
+        <div className={isExpanded ? 'px-5 pb-5 sm:px-6 sm:pb-6' : 'hidden'}>
+          <ExamQuestionStudioEditor
+            isOpen={isStudioEditorOpen}
+            onClose={() => setIsStudioEditorOpen(false)}
+            title={`${
+              isVi
+                ? 'Soạn Đề Thi Tốt Nghiệp Final Test - '
+                : 'Final Test Exam Editor - '
+            }${formData.title || 'Khóa học'}`}
+            subtitle={
+              isVi
+                ? 'Đề thi tốt nghiệp đánh giá toàn diện năng lực'
+                : 'Comprehensive graduation exam'
+            }
+            is4Skills={formData.category === 'TOEIC_4_SKILLS'}
+            isVi={isVi}
+            initialQuestions={
+              (formData.final_test_questions || []) as ExamQuestionItem[]
+            }
+            initialGlobalAudioUrl={formData.final_test_audio_url || ''}
+            onSave={(q, audioUrl) => {
+              onChange({
+                final_test_questions: q,
+                final_test_audio_url: audioUrl || '',
+              })
+            }}
+          />
+        </div>
       )}
     </div>
   )

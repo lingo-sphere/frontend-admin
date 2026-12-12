@@ -1,6 +1,6 @@
 // Card hiển thị và chỉnh sửa chi tiết câu hỏi đề thi trong quản trị.
 
-import { Copy, Trash2, Volume2, Image as ImageIcon, Loader2, X, Maximize2 } from 'lucide-react'
+import { Check, CircleCheck, Copy, Trash2, Volume2, Image as ImageIcon, Loader2, X, Maximize2 } from 'lucide-react'
 import { Popconfirm } from '@/components/popconfirm'
 import { CustomSelect, type SelectOption } from '@/components/custom.select'
 import { NumberInput } from '@/components/number.input'
@@ -29,6 +29,7 @@ interface ExamQuestionCardProps {
   index: number
   isVi: boolean
   skillsMode?: '2SKILLS' | '4SKILLS'
+  showContextSelector?: boolean
   isUploadingAudio: boolean
   isUploadingImage: boolean
   onUpdate: (updates: Partial<ExamQuestionItem>) => void
@@ -44,6 +45,7 @@ export function ExamQuestionCard({
   index: qIndex,
   isVi,
   skillsMode = '2SKILLS',
+  showContextSelector = true,
   isUploadingAudio,
   isUploadingImage,
   onUpdate,
@@ -95,7 +97,7 @@ export function ExamQuestionCard({
             />
           </div>
 
-          {(isListening || isReading) && (
+          {showContextSelector && (isListening || isReading) && (
             <div className="w-56 max-w-full">
               <ContextSelector
                 value={q.context_id}
@@ -260,46 +262,68 @@ export function ExamQuestionCard({
       })()}
 
       {!isSpeaking && !isWriting ? (
-        <div className="space-y-2 pt-1">
-          <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
-            {isVi ? 'Các lựa chọn đáp án (Chọn nút tròn ở đáp án ĐÚNG):' : 'Options (Mark the correct answer):'}
-          </label>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        <section className="space-y-4 rounded-2xl border border-slate-200/80 bg-slate-50/60 p-4 dark:border-slate-700 dark:bg-slate-800/30 sm:p-5">
+          <div className="flex items-start gap-3">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-indigo-100 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-300">
+              <CircleCheck className="size-4.5" aria-hidden="true" />
+            </span>
+            <div>
+              <h4 className="text-sm font-bold text-slate-800 dark:text-slate-100">
+                {isVi ? 'Các lựa chọn đáp án' : 'Answer options'}
+              </h4>
+              <p className="mt-1 text-xs leading-5 text-slate-500 dark:text-slate-400">
+                {isVi ? 'Nhập nội dung A–D và chọn một đáp án đúng.' : 'Enter options A–D and mark one correct answer.'}
+              </p>
+            </div>
+          </div>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             {LETTERS.map((letter, optIdx) => {
               const isCorrect = (q.correct_answer || 'A').toUpperCase() === letter
               return (
                 <div
                   key={letter}
-                  className={`flex items-center gap-2 p-2 rounded-xl border transition-all ${
+                  className={`min-w-0 rounded-2xl border p-3.5 transition-colors ${
                     isCorrect
-                      ? 'bg-emerald-50/70 dark:bg-emerald-950/30 border-emerald-400 dark:border-emerald-700 ring-1 ring-emerald-400/30'
-                      : 'bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700'
+                      ? 'border-emerald-400 bg-emerald-50/80 shadow-xs dark:border-emerald-600 dark:bg-emerald-950/30'
+                      : 'border-slate-200 bg-white hover:border-slate-300 dark:border-slate-700 dark:bg-slate-900 dark:hover:border-slate-500'
                   }`}
                 >
-                  <button
-                    type="button"
-                    onClick={() => onUpdate({ correct_answer: letter })}
-                    className={`w-6 h-6 rounded-full font-black text-xs flex items-center justify-center shrink-0 cursor-pointer transition-all ${
-                      isCorrect
-                        ? 'bg-emerald-600 text-white shadow-xs'
-                        : 'bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-300'
-                    }`}
-                    title={`Đặt ${letter} làm đáp án đúng`}
-                  >
-                    {letter}
-                  </button>
-                  <input
-                    type="text"
-                    value={q.options[optIdx] || ''}
-                    onChange={(e) => onOptionChange(optIdx, e.target.value)}
-                    placeholder={`Lựa chọn ${letter}...`}
-                    className="flex-1 bg-transparent text-xs text-slate-800 dark:text-slate-200 focus:outline-none"
-                  />
+                  <div className="mb-3 flex items-center justify-between gap-2">
+                    <span className={`flex size-8 shrink-0 items-center justify-center rounded-xl text-sm font-extrabold ${isCorrect ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'}`}>
+                      {letter}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => onUpdate({ correct_answer: letter })}
+                      aria-pressed={isCorrect}
+                      aria-label={isVi ? `Đặt ${letter} làm đáp án đúng` : `Mark ${letter} as correct`}
+                      className={`flex min-h-8 cursor-pointer items-center gap-2 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-500 ${
+                        isCorrect
+                          ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-300'
+                          : 'text-slate-500 hover:bg-slate-100 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-200'
+                      }`}
+                    >
+                      <span className={`flex size-4 items-center justify-center rounded-full border ${isCorrect ? 'border-emerald-600 bg-emerald-600 text-white' : 'border-slate-300 dark:border-slate-500'}`} aria-hidden="true">
+                        {isCorrect && <Check className="size-3" strokeWidth={3} />}
+                      </span>
+                      {isCorrect ? (isVi ? 'Đáp án đúng' : 'Correct answer') : (isVi ? 'Chọn đáp án này' : 'Mark as correct')}
+                    </button>
+                  </div>
+                  <label className="block">
+                    <span className="sr-only">{isVi ? `Nội dung đáp án ${letter}` : `Option ${letter} content`}</span>
+                    <input
+                      type="text"
+                      value={q.options[optIdx] || ''}
+                      onChange={(e) => onOptionChange(optIdx, e.target.value)}
+                      placeholder={isVi ? `Nhập nội dung đáp án ${letter}...` : `Enter option ${letter}...`}
+                      className="w-full min-w-0 rounded-xl border border-slate-200 bg-white px-3.5 py-3 text-sm leading-5 text-slate-800 outline-none transition-colors placeholder:text-slate-400 focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/15 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:focus:border-indigo-400"
+                    />
+                  </label>
                 </div>
               )
             })}
           </div>
-        </div>
+        </section>
       ) : (
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700">
           {isSpeaking && (

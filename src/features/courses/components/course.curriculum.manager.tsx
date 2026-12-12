@@ -2,13 +2,14 @@
 
 import { useState } from 'react'
 import { Film, Plus } from 'lucide-react'
-import { ExamQuestionStudioModal } from '@/features/courses/components/exam.question.studio.modal'
+import { ExamQuestionStudioEditor } from '@/features/courses/components/exam.question.studio.editor'
 import { CourseChapterCard } from '@/features/courses/components/course.chapter.card'
 import { CourseCurriculumHeader } from '@/features/courses/components/course.curriculum.header'
 import { CourseCurriculumOutline } from '@/features/courses/components/course.curriculum.outline'
 import { useCourseCurriculum } from '@/features/courses/hooks/use.course.curriculum'
 import type { CourseModule } from '@/features/courses/components/course.basic.info.tab'
 import type { ExamQuestionItem } from '@/features/courses/hooks/use.exam.question.editor'
+import { toast } from '@/store/toast.store'
 
 interface CourseCurriculumManagerProps {
   modules: CourseModule[]
@@ -75,8 +76,8 @@ export function CourseCurriculumManager({
         onAddModule={handleAddModule}
       />
 
-      {isSectionExpanded && (
-        <div className="p-5 sm:p-7 space-y-6">
+      {(isSectionExpanded || studioModalState.isOpen) && (
+        <div className={`p-5 sm:p-7 space-y-6 ${isSectionExpanded ? '' : 'hidden'}`}>
           <CourseCurriculumOutline
             isVi={isVi}
             modules={modules}
@@ -121,7 +122,12 @@ export function CourseCurriculumManager({
               isVi={isVi}
               is4Skills={is4Skills}
               onToggleExpand={() => toggleModuleExpand(mod.id)}
-              onRemoveModule={() => removeModule(mod.id)}
+              onRemoveModule={() => {
+                if (studioModalState.moduleId === mod.id) {
+                  setStudioModalState((prev) => ({ ...prev, isOpen: false }))
+                }
+                removeModule(mod.id)
+              }}
               onUpdateModule={(updated) => updateModule(mod.id, updated)}
               onMoveModuleUp={() => moveModuleUp(modIdx)}
               onMoveModuleDown={() => moveModuleDown(modIdx)}
@@ -136,6 +142,14 @@ export function CourseCurriculumManager({
                 updateLessonFields(mod.id, lesId, fields)
               }
               onOpenStudio={() => {
+                if (studioModalState.isOpen) {
+                  if (studioModalState.moduleId !== mod.id) {
+                    toast.info(isVi
+                      ? 'Hãy áp dụng hoặc hủy câu hỏi của chương đang soạn trước khi chuyển chương.'
+                      : 'Apply or discard the current chapter question draft before switching chapters.')
+                  }
+                  return
+                }
                 const questionsList =
                   mod.test_questions ||
                   mod.post_mini_questions ||
@@ -154,6 +168,20 @@ export function CourseCurriculumManager({
                   globalAudioUrl: audioUrl,
                 })
               }}
+              questionEditor={studioModalState.isOpen && studioModalState.moduleId === mod.id ? (
+                <ExamQuestionStudioEditor
+                  key={mod.id}
+                  isOpen={studioModalState.isOpen}
+                  onClose={() => setStudioModalState((prev) => ({ ...prev, isOpen: false }))}
+                  title={`${isVi ? 'Soạn Bài Kiểm Tra - ' : 'Assessment - '}${studioModalState.moduleTitle}`}
+                  subtitle={isVi ? 'Bài thi trắc nghiệm kết thúc chương học' : 'Chapter assessment test'}
+                  is4Skills={is4Skills}
+                  isVi={isVi}
+                  initialQuestions={studioModalState.questions}
+                  initialGlobalAudioUrl={studioModalState.globalAudioUrl}
+                  onSave={(questions, audioUrl) => handleApplyQuestions(mod.id, questions, audioUrl)}
+                />
+              ) : null}
               formatDurationDisplay={formatDurationDisplay}
             />
           ))}
@@ -179,22 +207,7 @@ export function CourseCurriculumManager({
         </div>
       )}
 
-      {studioModalState.isOpen && (
-        <ExamQuestionStudioModal
-          key={studioModalState.moduleId || 'studio-modal'}
-          isOpen={studioModalState.isOpen}
-          onClose={() => setStudioModalState((prev) => ({ ...prev, isOpen: false }))}
-          title={`${isVi ? 'Soạn Bài Kiểm Tra - ' : 'Assessment - '}${studioModalState.moduleTitle}`}
-          subtitle={isVi ? 'Bài thi trắc nghiệm kết thúc chương học' : 'Chapter assessment test'}
-          is4Skills={is4Skills}
-          isVi={isVi}
-          initialQuestions={studioModalState.questions}
-          initialGlobalAudioUrl={studioModalState.globalAudioUrl}
-          onSave={(q, audioUrl) => {
-            handleApplyQuestions(studioModalState.moduleId, q, audioUrl)
-          }}
-        />
-      )}
+
     </div>
   )
 }

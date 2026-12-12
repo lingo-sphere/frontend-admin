@@ -1,18 +1,10 @@
 // Header va thanh cong cu tim kiem, them cau hoi cho de thi.
 
-import {
-  BookOpen,
-  Mic,
-  PenTool,
-  Plus,
-  Search,
-  Volume2,
-  X,
-} from 'lucide-react'
+import { BookOpen, Mic, PenTool, Plus, Search, Volume2, X } from 'lucide-react'
 import type { ToeicExamItem } from '@/features/exams/services/exam.service'
 
 interface ExamEditorHeaderProps {
-  exam: ToeicExamItem
+  exam: Pick<ToeicExamItem, 'title' | 'course_title'>
   isVi: boolean
   is4Skills: boolean
   isSystemPlacement: boolean
@@ -25,7 +17,15 @@ interface ExamEditorHeaderProps {
   onClose: () => void
   onSearchChange: (val: string) => void
   onOpenGlobalAudioPicker: () => void
-  onAddQuestion: (targetSkill?: 'LISTENING' | 'READING' | 'SPEAKING' | 'WRITING' | string | number) => void
+  onAddQuestion: (
+    targetSkill?:
+      | 'LISTENING'
+      | 'READING'
+      | 'SPEAKING'
+      | 'WRITING'
+      | string
+      | number,
+  ) => void
 }
 
 export function ExamEditorHeader({
@@ -55,8 +55,12 @@ export function ExamEditorHeader({
             <div className="flex items-center gap-2 flex-wrap">
               <h2 className="text-base font-extrabold text-slate-900 dark:text-slate-100">
                 {isLessonMode
-                  ? isVi ? 'Bộ Câu Hỏi Ôn Tập Bài Học' : 'Lesson Practice Questions'
-                  : isVi ? 'Soạn Ngân Hàng Câu Hỏi Đề Thi' : 'Exam Question Bank Editor'}
+                  ? isVi
+                    ? 'Bộ Câu Hỏi Ôn Tập Bài Học'
+                    : 'Lesson Practice Questions'
+                  : isVi
+                  ? 'Soạn Ngân Hàng Câu Hỏi Đề Thi'
+                  : 'Exam Question Bank Editor'}
               </h2>
               <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-800">
                 {questionsCount} câu hỏi
@@ -95,13 +99,16 @@ export function ExamEditorHeader({
             <p className="text-xs text-slate-500 dark:text-slate-400 font-medium mt-0.5 line-clamp-1">
               {isLessonMode
                 ? exam.course_title || exam.title
-                : `${exam.title} ${exam.course_title ? `• ${exam.course_title}` : ''}`}
+                : `${exam.title} ${
+                    exam.course_title ? `• ${exam.course_title}` : ''
+                  }`}
             </p>
           </div>
         </div>
 
         <button
           type="button"
+          aria-label={isVi ? 'Đóng phần soạn câu hỏi' : 'Close question editor'}
           onClick={onClose}
           className="p-2 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-200/50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
         >
@@ -117,7 +124,11 @@ export function ExamEditorHeader({
               type="text"
               value={searchQuery}
               onChange={(e) => onSearchChange(e.target.value)}
-              placeholder={isVi ? 'Tìm kiếm theo nội dung, câu số...' : 'Search questions...'}
+              placeholder={
+                isVi
+                  ? 'Tìm kiếm theo nội dung, câu số...'
+                  : 'Search questions...'
+              }
               className="w-full pl-9 pr-3 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
             />
           </div>
@@ -153,12 +164,12 @@ export function ExamEditorHeader({
                       ? 'Đang tải...'
                       : 'Uploading...'
                     : globalAudioUrl
-                      ? isVi
-                        ? 'Đổi Audio Đề'
-                        : 'Change Audio'
-                      : isVi
-                        ? 'Gắn Audio Đề'
-                        : 'Set Audio'}
+                    ? isVi
+                      ? 'Đổi Audio Đề'
+                      : 'Change Audio'
+                    : isVi
+                    ? 'Gắn Audio Đề'
+                    : 'Set Audio'}
                 </span>
               </button>
 

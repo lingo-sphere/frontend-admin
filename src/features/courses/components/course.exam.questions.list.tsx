@@ -109,6 +109,7 @@ export function CourseExamQuestionsList({
             index={qIndex}
             isVi={isVi}
             skillsMode={formPlacementSkills}
+            showContextSelector={!enableCourseClassification}
             isUploadingAudio={uploadingQuestionAudioIdx === qIndex}
             isUploadingImage={uploadingQuestionImageIdx === qIndex}
             onUpdate={(updates) => onUpdateQuestion(qIndex, updates)}

@@ -1,6 +1,6 @@
 // Quản lý bài kiểm tra đánh giá kết thúc từng chương học.
 
-import { useState, useRef } from 'react'
+import { useState, useRef, type ReactNode } from 'react'
 import { Award, Clock, ChevronDown, ChevronUp } from 'lucide-react'
 import { NumberInput } from '@/components/number.input'
 import { mediaAdminService } from '@/features/media/services/media.service'
@@ -16,6 +16,7 @@ interface ChapterAssessmentCardProps {
   is4Skills?: boolean
   onUpdateModule: (updated: Partial<CourseModule>) => void
   onOpenStudio: () => void
+  questionEditor?: ReactNode
 }
 
 export function ChapterAssessmentCard({
@@ -25,6 +26,7 @@ export function ChapterAssessmentCard({
   is4Skills = false,
   onUpdateModule,
   onOpenStudio,
+  questionEditor,
 }: ChapterAssessmentCardProps) {
   const speakingFileInputRef = useRef<HTMLInputElement>(null)
   const writingFileInputRef = useRef<HTMLInputElement>(null)
@@ -219,13 +221,15 @@ export function ChapterAssessmentCard({
         </div>
       </div>
 
-      {isExpanded && (
-        <div className="p-4 sm:p-5 space-y-4">
+      {(isExpanded || Boolean(questionEditor)) && (
+        <div className={`p-4 sm:p-5 space-y-4 ${isExpanded ? '' : 'hidden'}`}>
           <ChapterAssessmentSummary
             questionCount={questionCount}
             isVi={isVi}
             onOpenStudio={onOpenStudio}
           />
+
+          {questionEditor}
 
           {is4Skills && (
             <ChapterSpeakingWritingCard
