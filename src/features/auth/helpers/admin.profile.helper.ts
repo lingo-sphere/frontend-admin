@@ -7,6 +7,7 @@ export interface AdminProfileData {
   role: string
   avatar_url?: string
   phone_number?: string
+  academic_title?: string
   bio?: string
   is_active: boolean
   last_active: string

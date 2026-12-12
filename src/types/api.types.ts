@@ -78,6 +78,7 @@ export interface UserProfile {
   placement_skills_type?: '2SKILLS' | '4SKILLS' | string | null
   placement_tested_at?: string | null
   is_score_manually_edited?: boolean
+  academic_title?: string | null
   bio?: string | null
   status: 'ACTIVE' | 'BLOCKED' | 'SUSPENDED' | string
   is_premium: boolean

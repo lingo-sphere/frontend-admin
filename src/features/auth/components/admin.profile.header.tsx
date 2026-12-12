@@ -229,6 +229,14 @@ export function AdminProfileHeader({
           </div>
 
           <p className="text-xs text-slate-500 dark:text-slate-400">
+            {profileData.academic_title ? (
+              <>
+                <span className="font-semibold text-indigo-600 dark:text-indigo-400">
+                  {profileData.academic_title}
+                </span>
+                {' • '}
+              </>
+            ) : null}
             {profileData.email} • ID: <span className="font-mono">{profileData.user_id}</span>
           </p>
 

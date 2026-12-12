@@ -2,6 +2,8 @@
 
 import { Image } from 'antd'
 import { Eye, UserCheck } from 'lucide-react'
+import { useNavigate } from 'react-router-dom'
+import { useAuthStore } from '@/features/auth/store/auth.store'
 import type { CourseFormData } from '@/features/courses/components/course.basic.info.tab'
 import { resolveMediaUrl } from '@/lib/media.utils'
 
@@ -11,6 +13,9 @@ interface CourseInstructorCardProps {
 }
 
 export function CourseInstructorCard({ formData, isVi }: CourseInstructorCardProps) {
+  const navigate = useNavigate()
+  const currentUserId = useAuthStore((state) => state.user?.user_id || state.profile?.user_id)
+  const isCurrentAuthor = Boolean(currentUserId && (!formData.author_id || formData.author_id === currentUserId))
   return (
     <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 dark:border-slate-800 dark:bg-slate-900/60 space-y-3.5">
         <div className="flex items-center justify-between">
@@ -64,9 +69,26 @@ export function CourseInstructorCard({ formData, isVi }: CourseInstructorCardPro
               <span className="text-[10px] font-semibold text-slate-400 dark:text-slate-500 block uppercase tracking-wider">
                 {isVi ? 'Chức danh / Học vị' : 'Academic Title'}
               </span>
-              <p className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 truncate">
-                {formData.author_title || (isVi ? 'Chưa cập nhật' : 'Not set')}
-              </p>
+              {formData.author_title ? (
+                <p className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 truncate">
+                  {formData.author_title}
+                </p>
+              ) : (
+                <div className="flex items-center gap-2 text-xs">
+                  <span className="font-medium text-slate-400 dark:text-slate-500">
+                    {isVi ? 'Chưa cập nhật' : 'Not set'}
+                  </span>
+                  {isCurrentAuthor && (
+                    <button
+                      type="button"
+                      onClick={() => navigate('/profile')}
+                      className="text-[11px] font-bold text-indigo-600 hover:underline dark:text-indigo-400 cursor-pointer"
+                    >
+                      {isVi ? 'Cập nhật tại Hồ sơ →' : 'Update in Profile →'}
+                    </button>
+                  )}
+                </div>
+              )}
             </div>
           </div>
         </div>

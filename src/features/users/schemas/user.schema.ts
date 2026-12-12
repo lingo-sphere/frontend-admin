@@ -34,6 +34,7 @@ export const UserProfileSchema = z.object({
   phone_number: z.string().nullable().optional(),
   date_of_birth: z.string().nullable().optional(),
   gender: z.string().nullable().optional(),
+  academic_title: z.string().nullable().optional(),
   bio: z.string().nullable().optional(),
   target_score: z.number().nullable().optional(),
   target_toeic_score: z.number().nullable().optional(),

@@ -5,7 +5,6 @@ import type { CourseFormData, CourseModule, CourseLesson } from '@/features/cour
 import type { QuizQuestionItem } from '@/features/courses/schemas/course.schema'
 import { generateSlug } from '@/features/courses/helpers/course.helper'
 import { authStore } from '@/features/auth/store/auth.store'
-import { getStaffAuthorTitle } from '@/features/rbac/utils/rbac.access'
 
 export interface VideoUploadTaskItem {
   lessonId: string
@@ -262,9 +261,8 @@ export async function parseCourseFolder(files: File[]): Promise<ParsedFolderResu
   }
   const author_name = currentUser?.full_name || currentProfile?.full_name || ''
   const author_email = currentUser?.email || currentProfile?.email || ''
-  const author_avatar = currentUser?.avatar_url || currentProfile?.avatar_url || ''
-  const authorRole = currentUser?.role || currentProfile?.role
-  const author_title = getStaffAuthorTitle(authorRole)
+  const author_avatar = currentProfile?.avatar_url || currentUser?.avatar_url || ''
+  const author_title = currentProfile?.academic_title?.trim() || ''
   const author_bio = currentProfile?.bio || ''
 
   const description = String(

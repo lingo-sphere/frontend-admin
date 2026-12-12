@@ -10,7 +10,6 @@ import { R2MediaUploader } from '@/features/media/components/r2.media.uploader'
 import { CustomSelect, type SelectOption } from '@/components/custom.select'
 import type { QuizQuestionItem } from '@/features/courses/schemas/course.schema'
 import { useAuthStore } from '@/features/auth/store/auth.store'
-import { getStaffAuthorTitle } from '@/features/rbac/utils/rbac.access'
 import { CourseInstructorCard } from '@/features/courses/components/course.instructor.card'
 import { CourseFinalTestCard } from '@/features/courses/components/course.final.test.card'
 import { generateSlug } from '@/features/courses/helpers/course.helper'
@@ -124,7 +123,7 @@ export function CourseBasicInfoTab({
           author_name: currentFullName,
           author_email: profile?.email || user?.email || '',
           author_avatar: profile?.avatar_url || user?.avatar_url || '',
-          author_title: getStaffAuthorTitle(profile?.role || user?.role),
+          author_title: profile?.academic_title?.trim() || '',
         })
       }
     }

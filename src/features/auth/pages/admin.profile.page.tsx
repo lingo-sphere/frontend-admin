@@ -29,6 +29,7 @@ export function AdminProfilePage() {
   const [form, setForm] = useState({
     name: '',
     phone: '',
+    academicTitle: '',
     bio: '',
     currentPassword: '',
     newPassword: '',
@@ -53,6 +54,7 @@ export function AdminProfilePage() {
           role: userRole,
           avatar_url: res.avatar_url || undefined,
           phone_number: res.phone_number || undefined,
+          academic_title: res.academic_title || undefined,
           bio: res.bio || undefined,
           is_active: res.status === 'ACTIVE',
           last_active: 'Vừa xong',
@@ -66,6 +68,7 @@ export function AdminProfilePage() {
           ...prev,
           name: loaded.full_name,
           phone: loaded.phone_number || '',
+          academicTitle: loaded.academic_title || '',
           bio: loaded.bio || '',
         }))
       } catch {
@@ -131,6 +134,7 @@ export function AdminProfilePage() {
       await userService.updateMyProfile({
         full_name: form.name.trim(),
         phone_number: form.phone.trim(),
+        academic_title: form.academicTitle.trim(),
         bio: form.bio.trim(),
       })
 
@@ -140,6 +144,7 @@ export function AdminProfilePage() {
               ...prev,
               full_name: form.name.trim(),
               phone_number: form.phone.trim(),
+              academic_title: form.academicTitle.trim() || undefined,
               bio: form.bio.trim(),
             }
           : null
@@ -211,9 +216,18 @@ export function AdminProfilePage() {
               name={form.name}
               email={profileData.email}
               phone={form.phone}
+              academicTitle={form.academicTitle}
               bio={form.bio}
+              roleName={
+                profileData.role === 'ADMIN'
+                  ? 'Quản Trị Viên (Admin)'
+                  : profileData.role === 'INSTRUCTOR'
+                    ? 'Giảng Viên (Instructor)'
+                    : profileData.role
+              }
               onNameChange={(val) => setForm((prev) => ({ ...prev, name: val }))}
               onPhoneChange={(val) => setForm((prev) => ({ ...prev, phone: val }))}
+              onAcademicTitleChange={(val) => setForm((prev) => ({ ...prev, academicTitle: val }))}
               onBioChange={(val) => setForm((prev) => ({ ...prev, bio: val }))}
             />
 
