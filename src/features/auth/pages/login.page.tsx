@@ -194,8 +194,8 @@ export function LoginPage({ initialError }: { initialError?: string } = {}) {
                   </h3>
                   <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-normal">
                     {isVi
-                      ? 'Nhập đề thông minh qua tệp nén ZIP, Excel và tự động tách audio, hình ảnh, lời giải chi tiết.'
-                      : 'Smart batch import via ZIP/Excel archives, auto-parsing media audio, images and explanations.'}
+                      ? 'Biên soạn ngân hàng câu hỏi trực quan theo từng kỹ năng kèm audio, hình ảnh và lời giải chi tiết.'
+                      : 'Author question banks interactively by skill with audio, images and detailed explanations.'}
                   </p>
                 </div>
               </div>

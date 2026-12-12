@@ -5,10 +5,9 @@ import { Save, Plus, Headphones, BookOpen, Mic, PenTool } from 'lucide-react'
 import { useExamQuestionEditor, type ExamQuestionItem } from '@/features/courses/hooks/use.exam.question.editor'
 import { ExamQuestionCard } from '@/features/exams/components/exam.question.card'
 import { CourseQuestionContext } from '@/features/courses/components/course.question.context'
-import { ExamZipDropzone } from '@/features/exams/components/exam.zip.dropzone'
 import { ExamEditorHeader } from '@/features/courses/components/exam.editor.header'
 import { ExamEditorGlobalAudio } from '@/features/courses/components/exam.editor.global.audio'
-import { downloadSampleZip } from '@/features/exams/helpers/zip.exam.helper'
+import { EmptyState } from '@/components/empty.state'
 import { ConfirmModal } from '@/components/confirm.modal'
 import type { ToeicExamItem } from '@/features/exams/services/exam.service'
 
@@ -22,16 +21,9 @@ export interface ExamQuestionStudioModalProps {
   isVi: boolean
   initialQuestions?: ExamQuestionItem[]
   initialGlobalAudioUrl?: string
-  initialMode?: 'MANUAL' | 'ZIP'
   onSave: (
     questions: ExamQuestionItem[],
-    globalAudioUrl: string,
-    meta?: {
-      title?: string
-      duration_minutes?: number
-      passing_score?: number
-      description?: string
-    }
+    globalAudioUrl: string
   ) => Promise<void> | void
 }
 
@@ -45,7 +37,6 @@ export function ExamQuestionStudioModal({
   isVi,
   initialQuestions = [],
   initialGlobalAudioUrl = '',
-  initialMode,
   onSave,
 }: ExamQuestionStudioModalProps) {
   const syntheticExam: ToeicExamItem = {
@@ -68,16 +59,10 @@ export function ExamQuestionStudioModal({
     globalAudioUrl,
     searchQuery,
     setSearchQuery,
-    isProcessingZip,
-    zipProcessStatus,
-    zipProgress,
-    isDragOverZip,
-    setIsDragOverZip,
     isSaving,
     uploadingGlobalAudio,
     uploadingQuestionAudioIdx,
     uploadingQuestionImageIdx,
-    zipFileInputRef,
     globalAudioInputRef,
     questionAudioInputRef,
     questionImageInputRef,
@@ -92,7 +77,6 @@ export function ExamQuestionStudioModal({
     handleOptionChange,
     handleUploadQuestionAudio,
     handleUploadQuestionImage,
-    handleZipFileSelected,
     handleSaveQuestions,
     cleanupSessionMedia,
     isDirty,
@@ -116,16 +100,11 @@ export function ExamQuestionStudioModal({
       autoInitializedManualRef.current = false
       return
     }
-    if (
-      initialMode === 'MANUAL' &&
-      !autoInitializedManualRef.current &&
-      questions.length === 0 &&
-      !isProcessingZip
-    ) {
+    if (!autoInitializedManualRef.current && questions.length === 0) {
       autoInitializedManualRef.current = true
-      handleAddQuestion('READING')
+      handleAddQuestion('READING', { silent: true, resetSnapshot: true })
     }
-  }, [isOpen, initialMode, questions.length, isProcessingZip, handleAddQuestion])
+  }, [isOpen, questions.length, handleAddQuestion])
 
   if (!isOpen) return null
 
@@ -158,7 +137,6 @@ export function ExamQuestionStudioModal({
           onClose={handleRequestClose}
           onSearchChange={setSearchQuery}
           onOpenGlobalAudioPicker={() => globalAudioInputRef.current?.click()}
-          onOpenZipPicker={() => zipFileInputRef.current?.click()}
           onAddQuestion={handleAddQuestion}
         />
 
@@ -171,31 +149,55 @@ export function ExamQuestionStudioModal({
         )}
 
         <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4 bg-slate-50/50 dark:bg-slate-950/40 min-h-[350px]">
-          {questions.length === 0 || isProcessingZip ? (
-            <ExamZipDropzone
-              isVi={isVi}
-              is4Skills={is4Skills}
-              isLessonMode={isLessonMode}
-              isProcessingZip={isProcessingZip}
-              zipProcessStatus={zipProcessStatus}
-              zipProgress={zipProgress}
-              isDragOverZip={isDragOverZip}
-              onDragOver={(e) => {
-                e.preventDefault()
-                setIsDragOverZip(true)
-              }}
-              onDragLeave={() => setIsDragOverZip(false)}
-              onDrop={(e) => {
-                e.preventDefault()
-                setIsDragOverZip(false)
-                const droppedFile = e.dataTransfer.files?.[0]
-                if (droppedFile) {
-                  handleZipFileSelected(droppedFile)
-                }
-              }}
-              onOpenZipPicker={() => zipFileInputRef.current?.click()}
-              onDownloadSampleZip={() => downloadSampleZip(isVi, is4Skills, isLessonMode)}
-              onAddQuestion={(skill) => handleAddQuestion(skill)}
+          {questions.length === 0 ? (
+            <EmptyState
+              icon={BookOpen}
+              title={isVi ? 'Ngân hàng câu hỏi hiện đang trống' : 'Question bank is currently empty'}
+              description={
+                isVi
+                  ? 'Chọn loại kỹ năng bên dưới để thêm câu hỏi thủ công vào đề thi.'
+                  : 'Choose a skill below to manually add a new question to this exam.'
+              }
+              action={
+                <div className="flex flex-wrap items-center justify-center gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => handleAddQuestion('LISTENING')}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition cursor-pointer shadow-xs"
+                  >
+                    <Headphones className="w-3.5 h-3.5" />
+                    <span>{isVi ? 'Thêm câu Nghe' : 'Add Listening'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleAddQuestion('READING')}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-bold transition cursor-pointer shadow-xs"
+                  >
+                    <BookOpen className="w-3.5 h-3.5" />
+                    <span>{isVi ? 'Thêm câu Đọc' : 'Add Reading'}</span>
+                  </button>
+                  {is4Skills && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => handleAddQuestion('SPEAKING')}
+                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs font-bold transition cursor-pointer shadow-xs"
+                      >
+                        <Mic className="w-3.5 h-3.5" />
+                        <span>{isVi ? 'Thêm câu Nói' : 'Add Speaking'}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleAddQuestion('WRITING')}
+                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold transition cursor-pointer shadow-xs"
+                      >
+                        <PenTool className="w-3.5 h-3.5" />
+                        <span>{isVi ? 'Thêm câu Viết' : 'Add Writing'}</span>
+                      </button>
+                    </>
+                  )}
+                </div>
+              }
             />
           ) : (
             <>
@@ -320,20 +322,6 @@ export function ExamQuestionStudioModal({
             </button>
           </div>
         </div>
-
-        <input
-          ref={zipFileInputRef}
-          type="file"
-          accept=".zip,.rar,.xlsx,.xls,.csv,application/zip,application/x-rar-compressed,application/vnd.rar,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-          onChange={(e) => {
-            const f = e.target.files?.[0]
-            if (f) handleZipFileSelected(f)
-          }}
-          onClick={(e) => {
-            ;(e.target as HTMLInputElement).value = ''
-          }}
-          className="hidden"
-        />
 
         <input
           ref={globalAudioInputRef}

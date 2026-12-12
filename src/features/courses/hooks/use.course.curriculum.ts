@@ -18,14 +18,12 @@ export function useCourseCurriculum({ modules, onChange }: UseCourseCurriculumPr
     moduleTitle: string
     questions: ExamQuestionItem[]
     globalAudioUrl: string
-    initialMode?: 'MANUAL' | 'ZIP'
   }>({
     isOpen: false,
     moduleId: '',
     moduleTitle: '',
     questions: [],
     globalAudioUrl: '',
-    initialMode: 'ZIP',
   })
 
   const totalLessons = modules.reduce((acc, m) => acc + (m.lessons?.length || 0), 0)
@@ -241,8 +239,7 @@ export function useCourseCurriculum({ modules, onChange }: UseCourseCurriculumPr
   const handleApplyQuestions = (
     moduleId: string,
     questions: ExamQuestionItem[],
-    audioUrl?: string,
-    meta?: { duration_minutes?: number }
+    audioUrl?: string
   ) => {
     updateModule(moduleId, {
       test_questions: questions,
@@ -251,13 +248,6 @@ export function useCourseCurriculum({ modules, onChange }: UseCourseCurriculumPr
       test_audio_url: audioUrl || '',
       challenge_audio_url: audioUrl || '',
       audio_url: audioUrl || '',
-      ...(meta?.duration_minutes && meta.duration_minutes > 0
-        ? {
-            duration_minutes: meta.duration_minutes,
-            challenge_duration_minutes: meta.duration_minutes,
-            post_mini_duration_minutes: meta.duration_minutes,
-          }
-        : {}),
     })
   }
 

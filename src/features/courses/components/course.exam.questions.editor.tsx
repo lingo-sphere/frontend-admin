@@ -2,7 +2,6 @@
 import { useState, useMemo, useCallback } from 'react'
 import type { ToeicExamItem } from '@/features/exams/services/exam.service'
 import { storage, STORAGE_KEYS } from '@/lib/storage'
-import { downloadSampleZip } from '@/features/exams/helpers/zip.exam.helper'
 import { ExamEditorHeader } from '@/features/courses/components/exam.editor.header'
 import { ExamEditorGlobalAudio } from '@/features/courses/components/exam.editor.global.audio'
 import { ExamConfigForm } from '@/features/courses/components/exam.config.form'
@@ -137,15 +136,9 @@ export function CourseExamQuestionsEditor({
     globalAudioUrl,
     searchQuery,
     setSearchQuery,
-    isProcessingZip,
-    zipProcessStatus,
-    zipProgress,
-    isDragOverZip,
-    setIsDragOverZip,
     uploadingGlobalAudio,
     uploadingQuestionAudioIdx,
     uploadingQuestionImageIdx,
-    zipFileInputRef,
     globalAudioInputRef,
     questionAudioInputRef,
     questionImageInputRef,
@@ -159,7 +152,6 @@ export function CourseExamQuestionsEditor({
     handleOptionChange,
     handleUploadQuestionAudio,
     handleUploadQuestionImage,
-    handleZipFileSelected,
     cleanupSessionMedia,
     sessionUploadedUrlsRef,
     isDirty,
@@ -168,23 +160,6 @@ export function CourseExamQuestionsEditor({
     exam: initialExam,
     is4Skills,
     isVi,
-    onSkillsAutoSwitched: (newSkills) => {
-      handleSkillsChange(newSkills)
-    },
-    onExamMetaLoaded: (meta) => {
-      if (typeof meta.duration_minutes === 'number' && meta.duration_minutes > 0) {
-        setFormDuration(meta.duration_minutes)
-      }
-      if (meta.title && meta.title.trim()) {
-        setFormTitle(meta.title.trim())
-      }
-      if (typeof meta.passing_score === 'number' && meta.passing_score > 0) {
-        setFormPassingScore(meta.passing_score)
-      }
-      if (meta.description) {
-        setFormDescription(meta.description)
-      }
-    },
     onExamUpdated: () => {},
     onClose: () => handleRequestCancel(),
   })
@@ -221,16 +196,6 @@ export function CourseExamQuestionsEditor({
   return (
     <>
       <div className="flex-1 flex flex-col justify-between space-y-5">
-        <input
-          ref={zipFileInputRef}
-          type="file"
-          accept=".zip,.rar,.xlsx,.xls,.csv,application/zip,application/x-rar-compressed,application/vnd.rar"
-          className="hidden"
-          onChange={(e) => {
-            const file = e.target.files?.[0]
-            if (file) handleZipFileSelected(file)
-          }}
-        />
         <input
           ref={globalAudioInputRef}
           type="file"
@@ -293,7 +258,6 @@ export function CourseExamQuestionsEditor({
               onClose={handleRequestCancel}
               onSearchChange={setSearchQuery}
               onOpenGlobalAudioPicker={() => globalAudioInputRef.current?.click()}
-              onOpenZipPicker={() => zipFileInputRef.current?.click()}
               onAddQuestion={handleAddQuestion}
             />
 
@@ -309,27 +273,9 @@ export function CourseExamQuestionsEditor({
               filteredQuestions={filteredQuestions}
               isVi={isVi}
               is4Skills={is4Skills}
-              isSystemPlacement={isSystemPlacement}
-              isProcessingZip={isProcessingZip}
-              zipProcessStatus={zipProcessStatus}
-              zipProgress={zipProgress}
-              isDragOverZip={isDragOverZip}
               formPlacementSkills={formPlacementSkills}
               uploadingQuestionAudioIdx={uploadingQuestionAudioIdx}
               uploadingQuestionImageIdx={uploadingQuestionImageIdx}
-              onDragOver={(e) => {
-                e.preventDefault()
-                setIsDragOverZip(true)
-              }}
-              onDragLeave={() => setIsDragOverZip(false)}
-              onDrop={(e) => {
-                e.preventDefault()
-                setIsDragOverZip(false)
-                const file = e.dataTransfer.files?.[0]
-                if (file) handleZipFileSelected(file)
-              }}
-              onOpenZipPicker={() => zipFileInputRef.current?.click()}
-              onDownloadSampleZip={() => downloadSampleZip(isVi, is4Skills)}
               onAddQuestion={handleAddQuestion}
               onUpdateQuestion={handleUpdateQuestion}
               onOptionChange={handleOptionChange}

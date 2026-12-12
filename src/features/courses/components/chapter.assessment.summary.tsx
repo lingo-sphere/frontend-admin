@@ -5,7 +5,7 @@ import { FileSpreadsheet, CheckCircle2, HelpCircle, Eye, Plus } from 'lucide-rea
 interface ChapterAssessmentSummaryProps {
   questionCount: number
   isVi: boolean
-  onOpenStudio: (mode?: 'MANUAL' | 'ZIP') => void
+  onOpenStudio: () => void
 }
 
 export function ChapterAssessmentSummary({
@@ -38,15 +38,15 @@ export function ChapterAssessmentSummary({
 
         <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
           {isVi
-            ? 'Hỗ trợ tự thêm câu hỏi bằng tay (kèm audio, hình ảnh) hoặc nạp nhanh gói ZIP / Excel và chỉnh sửa trực tiếp từng câu hỏi.'
-            : 'Add questions manually (with audio & images) or import ZIP / Excel packages with realtime editing.'}
+            ? 'Thêm câu hỏi thủ công bằng tay (kèm audio, hình ảnh, lời giải) và chỉnh sửa trực tiếp từng câu hỏi.'
+            : 'Add questions manually (with audio, images, explanations) with realtime editing.'}
         </p>
       </div>
 
       <div className="flex flex-wrap items-center gap-2 shrink-0">
         <button
           type="button"
-          onClick={() => onOpenStudio('MANUAL')}
+          onClick={onOpenStudio}
           className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition-all shadow-xs cursor-pointer"
         >
           {questionCount > 0 ? (
@@ -65,17 +65,6 @@ export function ChapterAssessmentSummary({
             </>
           )}
         </button>
-
-        {questionCount === 0 && (
-          <button
-            type="button"
-            onClick={() => onOpenStudio('ZIP')}
-            className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 py-2.5 px-4 rounded-xl border border-purple-200 dark:border-purple-800 bg-purple-50 hover:bg-purple-100 dark:bg-purple-950/40 dark:hover:bg-purple-900/50 text-purple-700 dark:text-purple-300 text-xs font-bold transition-all cursor-pointer"
-          >
-            <FileSpreadsheet className="w-3.5 h-3.5" />
-            <span>{isVi ? 'Nạp ZIP / Excel' : 'Import ZIP / Excel'}</span>
-          </button>
-        )}
       </div>
     </div>
   )

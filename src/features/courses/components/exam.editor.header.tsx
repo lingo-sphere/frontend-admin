@@ -1,7 +1,6 @@
 // Header va thanh cong cu tim kiem, them cau hoi cho de thi.
 
 import {
-  Archive,
   BookOpen,
   Mic,
   PenTool,
@@ -26,7 +25,6 @@ interface ExamEditorHeaderProps {
   onClose: () => void
   onSearchChange: (val: string) => void
   onOpenGlobalAudioPicker: () => void
-  onOpenZipPicker?: () => void
   onAddQuestion: (targetSkill?: 'LISTENING' | 'READING' | 'SPEAKING' | 'WRITING' | string | number) => void
 }
 
@@ -44,7 +42,6 @@ export function ExamEditorHeader({
   onClose,
   onSearchChange,
   onOpenGlobalAudioPicker,
-  onOpenZipPicker,
   onAddQuestion,
 }: ExamEditorHeaderProps) {
   return (
@@ -138,18 +135,6 @@ export function ExamEditorHeader({
             </button>
           ) : (
             <>
-              {onOpenZipPicker && (
-                <button
-                  type="button"
-                  onClick={onOpenZipPicker}
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-purple-200 dark:border-purple-800 bg-purple-50 dark:bg-purple-950/40 hover:bg-purple-100 text-purple-700 dark:text-purple-300 text-xs font-bold transition-colors cursor-pointer"
-                  title={isVi ? 'Nạp câu hỏi từ file ZIP / RAR / Excel' : 'Import questions from ZIP / RAR / Excel'}
-                >
-                  <Archive className="w-3.5 h-3.5" />
-                  <span>{isVi ? 'Nạp ZIP / Excel' : 'Import ZIP'}</span>
-                </button>
-              )}
-
               <button
                 type="button"
                 onClick={onOpenGlobalAudioPicker}

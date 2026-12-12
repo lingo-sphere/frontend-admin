@@ -24,13 +24,7 @@ interface CourseFinalTestCardProps {
 
 export function CourseFinalTestCard({ formData, onChange, isVi }: CourseFinalTestCardProps) {
   const [isStudioModalOpen, setIsStudioModalOpen] = useState(false)
-  const [studioMode, setStudioMode] = useState<'MANUAL' | 'ZIP'>('ZIP')
   const [isExpanded, setIsExpanded] = useState(false)
-
-  const openStudio = (mode: 'MANUAL' | 'ZIP') => {
-    setStudioMode(mode)
-    setIsStudioModalOpen(true)
-  }
 
   const finalQuestionsCount = formData.final_test_questions?.length || 0
 
@@ -52,8 +46,8 @@ export function CourseFinalTestCard({ formData, onChange, isVi }: CourseFinalTes
             </h2>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
               {isVi
-                ? 'Soạn câu hỏi thủ công trực tiếp từng câu hoặc nạp nhanh đề thi tốt nghiệp từ file ZIP / Excel.'
-                : 'Author graduation exam questions manually or import from ZIP / Excel package.'}
+                ? 'Soạn ngân hàng câu hỏi đề thi tốt nghiệp thủ công trực tiếp từng câu kèm audio và hình ảnh.'
+                : 'Author graduation exam questions manually with audio and images.'}
             </p>
           </div>
         </div>
@@ -116,15 +110,15 @@ export function CourseFinalTestCard({ formData, onChange, isVi }: CourseFinalTes
           </div>
           <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
             {isVi
-              ? 'Hỗ trợ tự thêm câu hỏi bằng tay (kèm audio, hình ảnh) hoặc nạp nhanh gói ZIP / Excel và chỉnh sửa trực tiếp từng câu hỏi.'
-              : 'Add questions manually (with audio & images) or import ZIP / Excel packages with realtime editing.'}
+              ? 'Thêm câu hỏi thủ công bằng tay (kèm audio, hình ảnh, lời giải) và chỉnh sửa trực tiếp từng câu hỏi.'
+              : 'Add questions manually (with audio, images, explanations) with realtime editing.'}
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2 shrink-0">
           <button
             type="button"
-            onClick={() => openStudio('MANUAL')}
+            onClick={() => setIsStudioModalOpen(true)}
             className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition-all shadow-xs cursor-pointer"
           >
             {finalQuestionsCount > 0 ? (
@@ -143,17 +137,6 @@ export function CourseFinalTestCard({ formData, onChange, isVi }: CourseFinalTes
               </>
             )}
           </button>
-
-          {finalQuestionsCount === 0 && (
-            <button
-              type="button"
-              onClick={() => openStudio('ZIP')}
-              className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 py-2.5 px-4 rounded-xl border border-purple-200 dark:border-purple-800 bg-purple-50 hover:bg-purple-100 dark:bg-purple-950/40 dark:hover:bg-purple-900/50 text-purple-700 dark:text-purple-300 text-xs font-bold transition-all cursor-pointer"
-            >
-              <FileSpreadsheet className="w-3.5 h-3.5" />
-              <span>{isVi ? 'Nạp ZIP / Excel' : 'Import ZIP / Excel'}</span>
-            </button>
-          )}
         </div>
       </div>
 
@@ -176,17 +159,10 @@ export function CourseFinalTestCard({ formData, onChange, isVi }: CourseFinalTes
           isVi={isVi}
           initialQuestions={(formData.final_test_questions || []) as ExamQuestionItem[]}
           initialGlobalAudioUrl={formData.final_test_audio_url || ''}
-          initialMode={studioMode}
-          onSave={(q, audioUrl, meta) => {
+          onSave={(q, audioUrl) => {
             onChange({
               final_test_questions: q,
               final_test_audio_url: audioUrl || '',
-              ...(meta?.duration_minutes && meta.duration_minutes > 0
-                ? { final_test_duration_minutes: meta.duration_minutes }
-                : {}),
-              ...(meta?.passing_score && meta.passing_score > 0
-                ? { final_test_passing_score: meta.passing_score }
-                : {}),
             })
           }}
         />

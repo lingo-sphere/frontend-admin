@@ -4,7 +4,6 @@ import { useState, useEffect, useRef, useMemo } from 'react'
 import type { ToeicExamItem } from '@/features/exams/services/exam.service'
 import { examAdminService } from '@/features/exams/services/exam.service'
 import { mediaAdminService } from '@/features/media/services/media.service'
-import { parseAndUploadZipExam } from '@/features/exams/helpers/zip.exam.helper'
 import { toast } from '@/store/toast.store'
 
 import type {
@@ -22,25 +21,13 @@ export type { ExamQuestionItem, RawExamQuestion, UseExamQuestionEditorParams }
 export function useExamQuestionEditor({
   isOpen,
   exam,
-  is4Skills,
-  isLessonMode = false,
   initialQuestions,
   initialGlobalAudioUrl,
   isVi,
   onExamUpdated,
-  onExamMetaLoaded,
-  onSkillsAutoSwitched,
   onSave,
   onClose,
 }: UseExamQuestionEditorParams) {
-  const effectiveIs4Skills =
-    is4Skills !== undefined
-      ? is4Skills
-      : exam?.placement_type === '4SKILLS' ||
-        exam?.skills_enabled === 'ALL' ||
-        exam?.skills_enabled === 'FULL' ||
-        false
-
   const examIdKey = exam?._id || exam?.id || 'new'
 
   const initialBundle = useMemo(
@@ -50,26 +37,14 @@ export function useExamQuestionEditor({
 
   const [questions, setQuestions] = useState<ExamQuestionItem[]>(() => initialBundle.qs)
   const [globalAudioUrl, setGlobalAudioUrl] = useState<string>(() => initialBundle.audio)
-  const [importedExamMeta, setImportedExamMeta] = useState<{
-    title?: string
-    duration_minutes?: number
-    passing_score?: number
-    description?: string
-  } | null>(null)
   const [searchQuery, setSearchQuery] = useState<string>('')
   const [partFilter, setPartFilter] = useState<string>('ALL')
-
-  const [isProcessingZip, setIsProcessingZip] = useState<boolean>(false)
-  const [zipProcessStatus, setZipProcessStatus] = useState<string>('')
-  const [zipProgress, setZipProgress] = useState<{ current: number; total: number } | null>(null)
-  const [isDragOverZip, setIsDragOverZip] = useState<boolean>(false)
 
   const [isSaving, setIsSaving] = useState<boolean>(false)
   const [uploadingGlobalAudio, setUploadingGlobalAudio] = useState<boolean>(false)
   const [uploadingQuestionAudioIdx, setUploadingQuestionAudioIdx] = useState<number | null>(null)
   const [uploadingQuestionImageIdx, setUploadingQuestionImageIdx] = useState<number | null>(null)
 
-  const zipFileInputRef = useRef<HTMLInputElement>(null)
   const globalAudioInputRef = useRef<HTMLInputElement>(null)
   const questionAudioInputRef = useRef<HTMLInputElement>(null)
   const questionImageInputRef = useRef<HTMLInputElement>(null)
@@ -113,9 +88,6 @@ export function useExamQuestionEditor({
     }
 
     if (prevExamKeyRef.current !== currentExamKey) {
-      if (prevExamKeyRef.current !== null && isProcessingZip) {
-        return
-      }
       if (prevExamKeyRef.current !== null && questions.length > 0 && initialBundle.qs.length === 0) {
         return
       }
@@ -129,7 +101,7 @@ export function useExamQuestionEditor({
       setSearchQuery('')
       setPartFilter('ALL')
     }
-  }, [isOpen, currentExamKey, initialBundle, isProcessingZip, questions.length])
+  }, [isOpen, currentExamKey, initialBundle, questions.length])
 
   const isDirty = useMemo(() => {
     if (!initialSnapshot) return false
@@ -159,7 +131,10 @@ export function useExamQuestionEditor({
     return matchesFilter && matchesSearch
   })
 
-  const handleAddQuestion = (targetSkill: 'LISTENING' | 'READING' | 'SPEAKING' | 'WRITING' | number | string = 'READING') => {
+  const handleAddQuestion = (
+    targetSkill: 'LISTENING' | 'READING' | 'SPEAKING' | 'WRITING' | number | string = 'READING',
+    options?: { silent?: boolean; resetSnapshot?: boolean }
+  ) => {
     const skill: 'LISTENING' | 'READING' | 'SPEAKING' | 'WRITING' =
       targetSkill === 'SPEAKING' || targetSkill === 'speaking'
         ? 'SPEAKING'
@@ -193,8 +168,19 @@ export function useExamQuestionEditor({
       min_words: isWriting ? 100 : undefined,
     }
 
-    setQuestions((prev) => [...prev, newQuestion])
-    toast.success(isVi ? 'Đã thêm 1 câu hỏi mới!' : 'Added 1 new question!')
+    if (options?.resetSnapshot) {
+      const nextQuestions = [...questions, newQuestion]
+      setQuestions(nextQuestions)
+      const snap = getQuestionsSnapshot(nextQuestions, globalAudioUrl)
+      initialSnapshotRef.current = snap
+      setInitialSnapshot(snap)
+    } else {
+      setQuestions((prev) => [...prev, newQuestion])
+    }
+
+    if (!options?.silent) {
+      toast.success(isVi ? 'Đã thêm 1 câu hỏi mới!' : 'Added 1 new question!')
+    }
   }
 
   const handleUploadGlobalAudio = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -362,71 +348,11 @@ export function useExamQuestionEditor({
     }
   }
 
-  const handleZipFileSelected = async (file: File) => {
-    if (!file) return
-    setIsProcessingZip(true)
-    setZipProcessStatus(isVi ? 'Đang đọc và trích xuất dữ liệu...' : 'Reading archive file...')
-    setZipProgress(null)
-
-    try {
-      const result = await parseAndUploadZipExam(
-        file,
-        isVi,
-        (status, current, total) => {
-          setZipProcessStatus(status)
-          if (current !== undefined && total !== undefined) {
-            setZipProgress({ current, total })
-          }
-        },
-        effectiveIs4Skills,
-        isLessonMode,
-        (switchedSkills) => {
-          onSkillsAutoSwitched?.(switchedSkills)
-        }
-      )
-
-      setQuestions(result.questions)
-      if (!isLessonMode && result.globalAudioUrl) {
-        sessionUploadedUrlsRef.current.add(result.globalAudioUrl)
-        setGlobalAudioUrl(result.globalAudioUrl)
-      }
-      if (result.examInfo) {
-        setImportedExamMeta(result.examInfo)
-        onExamMetaLoaded?.(result.examInfo)
-      }
-      result.questions.forEach((q) => {
-        if (q.media_url) sessionUploadedUrlsRef.current.add(q.media_url)
-        if (q.image_url) sessionUploadedUrlsRef.current.add(q.image_url)
-      })
-
-      const autoSwitchedMsg =
-        result.detectedSkillMode === '4SKILLS' && !effectiveIs4Skills
-          ? isVi
-            ? ' (Đã tự động chuyển cấu hình sang 4 Kỹ năng LRWS)'
-            : ' (Auto-switched config to 4 Skills LRWS)'
-          : ''
-
-      toast.success(
-        isVi
-          ? `Đã nạp thành công ${result.questions.length} câu hỏi (${result.audioCount} audio, ${result.imageCount} ảnh)${autoSwitchedMsg}!`
-          : `Successfully imported ${result.questions.length} questions from archive!`
-      )
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Lỗi xử lý file nén.'
-      toast.error(msg)
-    } finally {
-      setIsProcessingZip(false)
-      setZipProcessStatus('')
-      setZipProgress(null)
-      if (zipFileInputRef.current) zipFileInputRef.current.value = ''
-    }
-  }
-
   const handleSaveQuestions = async () => {
     if (onSave) {
       setIsSaving(true)
       try {
-        await onSave(questions, globalAudioUrl, importedExamMeta || undefined)
+        await onSave(questions, globalAudioUrl)
         syncSavedState(questions, globalAudioUrl)
         onClose()
       } finally {
@@ -507,16 +433,10 @@ export function useExamQuestionEditor({
     setSearchQuery,
     partFilter,
     setPartFilter,
-    isProcessingZip,
-    zipProcessStatus,
-    zipProgress,
-    isDragOverZip,
-    setIsDragOverZip,
     isSaving,
     uploadingGlobalAudio,
     uploadingQuestionAudioIdx,
     uploadingQuestionImageIdx,
-    zipFileInputRef,
     globalAudioInputRef,
     questionAudioInputRef,
     questionImageInputRef,
@@ -531,7 +451,6 @@ export function useExamQuestionEditor({
     handleOptionChange,
     handleUploadQuestionAudio,
     handleUploadQuestionImage,
-    handleZipFileSelected,
     handleSaveQuestions,
     sessionUploadedUrlsRef,
     isDirty,

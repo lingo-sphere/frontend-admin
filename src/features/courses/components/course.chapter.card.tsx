@@ -38,7 +38,7 @@ interface CourseChapterCardProps {
     value: string | number | boolean
   ) => void
   onUpdateLessonFields: (lessonId: string, fields: Partial<CourseLesson>) => void
-  onOpenStudio: (mode?: 'MANUAL' | 'ZIP') => void
+  onOpenStudio: () => void
   formatDurationDisplay: (seconds?: number, minutes?: number) => string
 }
 
