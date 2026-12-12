@@ -9,6 +9,7 @@ import {
   Quote,
   RotateCcw,
   Scale,
+  ShieldAlert,
   Sparkles,
   TriangleAlert,
   UserCheck,
@@ -18,13 +19,37 @@ import { useAuthStore } from '@/features/auth/store/auth.store'
 import { GradingClaimBadge } from '@/features/submissions/components/grading.claim.badge'
 import { IndependentGradingStatus } from '@/features/submissions/components/independent.grading.status'
 import type { GradingClaim } from '@/features/submissions/helpers/grading.claim'
+import {
+  evaluateDiscrepancy,
+  type CriterionComparisonItem,
+  type DiscrepantArea,
+  type DiscrepancyEvaluation,
+} from '@/features/submissions/helpers/grading.comparison'
+
+interface DiscrepancyRecheckInfo {
+  triggered?: boolean
+  confirmed?: boolean
+  reasons?: string[]
+  flagged_areas?: DiscrepantArea[]
+  initial_teacher_score?: number | null
+  final_teacher_score?: number | null
+  revised_after_recheck?: boolean
+  recheck_note?: string | null
+  confirmed_at?: string | null
+}
 
 interface Comparison {
   grading_claims?: GradingClaim[]
   read_only?: boolean
   grading_status: string
   ai_score: number | null
+  ai_raw_score?: number | null
+  ai_criteria_scores?: Record<string, number | null> | null
+  max_score?: number
+  grading_standard?: 'PRACTICAL' | 'TOEIC' | string
   ai_outcome?: string
+  discrepancy?: DiscrepancyEvaluation | null
+  criteria_comparison?: CriterionComparisonItem[] | null
   delivery_status?: string
   official_score?: number | null
   section?: string
@@ -35,8 +60,11 @@ interface Comparison {
     reviewer_name?: string | null
     label?: string
     score: number
+    raw_score?: number | null
+    max_score?: number
     outcome?: string
     feedback: string
+    discrepancy_recheck?: DiscrepancyRecheckInfo | null
   }>
   consensus: {
     score?: number
@@ -146,8 +174,25 @@ export function IndependentGradingComparison({ endpoint }: { endpoint: string })
   const isFinalized = data.grading_status === 'FINALIZED'
 
   const aiScore = typeof data.ai_score === 'number' ? data.ai_score : null
+  const primaryRating = ratings[0]
+  const recheckInfo = primaryRating?.discrepancy_recheck || null
+  const criteriaComparison = Array.isArray(data.criteria_comparison)
+    ? data.criteria_comparison.filter((item) => item.ai_score != null || item.teacher_score != null)
+    : []
+  const discrepancy =
+    data.discrepancy ||
+    evaluateDiscrepancy({
+      aiScore,
+      teacherScore,
+      aiRawScore: data.ai_raw_score ?? null,
+      teacherRawScore: primaryRating?.raw_score ?? null,
+      maxScore: primaryRating?.max_score ?? data.max_score ?? 100,
+      gradingStandard: data.grading_standard || 'PRACTICAL',
+      aiOutcome: data.ai_outcome ?? null,
+      teacherOutcome: data.consensus?.outcome ?? primaryRating?.outcome ?? null,
+    })
   const gap = aiScore != null && teacherScore != null ? Math.round((teacherScore - aiScore) * 10) / 10 : null
-  const agreement = agreementLevel(gap)
+  const agreement = agreementLevel(discrepancy, Boolean(recheckInfo?.confirmed))
 
   const officialLabel = approvedAi
     ? 'Điểm chính thức (theo AI)'
@@ -290,7 +335,7 @@ export function IndependentGradingComparison({ endpoint }: { endpoint: string })
 
             {agreement && gap != null && (
               <div
-                className={`flex items-center gap-3 rounded-2xl border px-4 py-3 md:min-w-[230px] ${agreement.className}`}
+                className={`flex items-center gap-3 rounded-2xl border px-4 py-3 md:min-w-[240px] ${agreement.className}`}
               >
                 <span className={`flex size-10 shrink-0 items-center justify-center rounded-xl ${agreement.iconClass}`}>
                   <agreement.icon className="size-5" />
@@ -298,13 +343,111 @@ export function IndependentGradingComparison({ endpoint }: { endpoint: string })
                 <div className="min-w-0">
                   <p className="text-[11px] font-bold uppercase tracking-wider opacity-80">Lệch AI ↔ GV</p>
                   <p className="text-lg font-black tabular-nums leading-tight">
-                    {gap > 0 ? '+' : ''}
-                    {gap} điểm
+                    {discrepancy.unit === 'TOEIC_RAW' && discrepancy.raw_delta != null
+                      ? `${discrepancy.raw_delta > 0 ? '+' : ''}${discrepancy.raw_delta} bậc (/${discrepancy.max_score})`
+                      : `${gap > 0 ? '+' : ''}${gap} điểm`}
                   </p>
                   <p className="text-[11px] font-semibold">{agreement.label}</p>
                 </div>
               </div>
             )}
+          </div>
+        )}
+
+        {recheckInfo?.triggered && (
+          <div className="rounded-2xl border border-amber-200/90 bg-amber-50/75 p-4 text-xs leading-5 text-amber-950 dark:border-amber-800/70 dark:bg-amber-950/35 dark:text-amber-200 space-y-1.5">
+            <p className="flex items-center gap-2 font-bold">
+              <ShieldAlert className="size-4 shrink-0 text-amber-600 dark:text-amber-400" />
+              <span>
+                {recheckInfo.confirmed
+                  ? 'Giáo viên đã rà soát lại bài gốc và xác nhận giữ quyết định dù lệch lớn với AI'
+                  : 'Giáo viên đã rà soát và điều chỉnh lại điểm sau cảnh báo chênh lệch lớn'}
+              </span>
+            </p>
+            {recheckInfo.revised_after_recheck &&
+              recheckInfo.initial_teacher_score != null &&
+              recheckInfo.final_teacher_score != null && (
+                <p className="font-mono text-[11px] text-amber-800 dark:text-amber-300">
+                  Điều chỉnh khi rà soát: {recheckInfo.initial_teacher_score}/100 → {recheckInfo.final_teacher_score}/100
+                </p>
+              )}
+            {recheckInfo.recheck_note && (
+              <p className="whitespace-pre-wrap text-slate-700 dark:text-slate-200">
+                <strong className="font-semibold">Lý do xác nhận:</strong> {recheckInfo.recheck_note}
+              </p>
+            )}
+            {Array.isArray(recheckInfo.flagged_areas) && recheckInfo.flagged_areas.length > 0 && (
+              <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                <span className="font-semibold text-amber-800 dark:text-amber-300">
+                  Mục đã được đánh dấu rà soát:
+                </span>
+                {recheckInfo.flagged_areas.map((area) => (
+                  <span
+                    key={area.key}
+                    className="rounded-md border border-amber-300/80 bg-white/80 px-2 py-0.5 text-[11px] font-medium text-amber-900 dark:border-amber-700 dark:bg-slate-900/70 dark:text-amber-200"
+                  >
+                    {area.label}
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {criteriaComparison.length > 0 && (
+          <div className="space-y-3 rounded-2xl border border-slate-200/80 bg-slate-50/60 p-4 dark:border-slate-800 dark:bg-slate-950/40">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                Đối chiếu chi tiết theo từng tiêu chí (AI ↔ Giáo viên)
+              </p>
+              <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                Tiêu chí lệch &gt; 15 điểm được đánh dấu đỏ
+              </span>
+            </div>
+            <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+              {criteriaComparison.map((item) => {
+                const abs = item.delta_points != null ? Math.abs(item.delta_points) : null
+                const tone =
+                  abs == null
+                    ? 'border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900'
+                    : item.is_large
+                      ? 'border-rose-300 bg-rose-50/70 dark:border-rose-800/70 dark:bg-rose-950/30'
+                      : abs > 5
+                        ? 'border-amber-200 bg-amber-50/60 dark:border-amber-800/70 dark:bg-amber-950/25'
+                        : 'border-emerald-200/80 bg-white dark:border-emerald-900/50 dark:bg-slate-900'
+                const deltaPill =
+                  abs == null
+                    ? 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400'
+                    : item.is_large
+                      ? 'bg-rose-600 text-white'
+                      : abs > 5
+                        ? 'bg-amber-500 text-white'
+                        : 'bg-emerald-600/15 text-emerald-700 dark:text-emerald-300'
+                return (
+                  <div key={item.key} className={`rounded-xl border p-3 ${tone}`}>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="truncate text-xs font-semibold text-slate-800 dark:text-slate-100" title={item.label}>
+                        {item.label}
+                      </span>
+                      {item.delta_points != null && (
+                        <span className={`shrink-0 rounded-full px-2 py-0.5 font-mono text-[10.5px] font-bold tabular-nums ${deltaPill}`}>
+                          {item.delta_points > 0 ? '+' : ''}
+                          {item.delta_points}đ
+                        </span>
+                      )}
+                    </div>
+                    <div className="mt-2 flex items-center justify-between text-[11px] font-mono tabular-nums">
+                      <span className="text-indigo-600 dark:text-indigo-400">
+                        AI: <strong>{item.ai_score ?? '—'}</strong>
+                      </span>
+                      <span className="text-teal-700 dark:text-teal-300">
+                        GV: <strong>{item.teacher_score ?? '—'}</strong>
+                      </span>
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
           </div>
         )}
 
@@ -328,10 +471,24 @@ export function IndependentGradingComparison({ endpoint }: { endpoint: string })
   )
 }
 
-function agreementLevel(gap: number | null) {
-  if (gap == null) return null
-  const abs = Math.abs(gap)
-  if (abs <= 5) {
+function agreementLevel(discrepancy: DiscrepancyEvaluation, recheckedConfirmed: boolean) {
+  if (discrepancy.delta_points == null && discrepancy.raw_delta == null) return null
+  if (discrepancy.is_large) {
+    return {
+      label: recheckedConfirmed
+        ? 'Chênh lệch lớn · Đã rà soát xác nhận'
+        : 'Chênh lệch lớn (cần đối chiếu rubric)',
+      icon: TriangleAlert,
+      className:
+        'border-rose-200 bg-rose-50 text-rose-800 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-200',
+      iconClass: 'bg-rose-600 text-white',
+    }
+  }
+  const isClose =
+    discrepancy.unit === 'TOEIC_RAW' && discrepancy.raw_delta != null
+      ? Math.abs(discrepancy.raw_delta) === 0
+      : discrepancy.absolute_delta_points != null && discrepancy.absolute_delta_points <= 5
+  if (isClose) {
     return {
       label: 'AI và giáo viên thống nhất',
       icon: CheckCircle2,
@@ -340,21 +497,12 @@ function agreementLevel(gap: number | null) {
       iconClass: 'bg-emerald-600 text-white',
     }
   }
-  if (abs <= 15) {
-    return {
-      label: 'Chênh lệch vừa phải',
-      icon: Scale,
-      className:
-        'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-200',
-      iconClass: 'bg-amber-500 text-white',
-    }
-  }
   return {
-    label: 'Chênh lệch lớn, nên xem lại',
-    icon: TriangleAlert,
+    label: 'Chênh lệch vừa phải',
+    icon: Scale,
     className:
-      'border-rose-200 bg-rose-50 text-rose-800 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-200',
-    iconClass: 'bg-rose-600 text-white',
+      'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-200',
+    iconClass: 'bg-amber-500 text-white',
   }
 }
 

@@ -30,6 +30,7 @@ import {
 } from '@/features/submissions/helpers/submission.table.config'
 import { type CourseSimple } from '@/features/courses/hooks/use.course.learners.data'
 import { progressService, type CourseTestSession } from '@/features/progress/services/progress.service'
+import { evaluateDiscrepancy } from '@/features/submissions/helpers/grading.comparison'
 import { userService } from '@/features/users/services/user.service'
 
 const { RangePicker } = DatePicker
@@ -57,6 +58,20 @@ const statuses: Record<string, string> = {
 
 function getSessionTeacherAssessment(row: SessionRow): SubmissionTeacherAssessmentData | null {
   if (row.blind_required) return null
+  const autoScore =
+    typeof row.original_auto_result?.score === 'number' && Number.isFinite(row.original_auto_result.score)
+      ? row.original_auto_result.score
+      : null
+  const buildDiscrepancy = (teacherScore: number) => {
+    if (autoScore == null) return null
+    const disc = evaluateDiscrepancy({ aiScore: autoScore, teacherScore, gradingStandard: 'PRACTICAL' })
+    if (!disc.is_large || disc.delta_points == null) return null
+    return {
+      isLarge: true,
+      label: `Lệch ${disc.delta_points > 0 ? '+' : ''}${Math.round(disc.delta_points)}đ`,
+      rechecked: true,
+    }
+  }
   const consensus = row.teacher_consensus_summary
   if (consensus && typeof consensus.score === 'number' && Number.isFinite(consensus.score)) {
     const firstRating = consensus.ratings?.[0]
@@ -65,6 +80,7 @@ function getSessionTeacherAssessment(row: SessionRow): SubmissionTeacherAssessme
       reviewer: firstRating?.label || row.teacher_name || 'Giáo viên',
       feedback: consensus.feedback?.trim() || row.teacher_feedback?.trim() || null,
       reviewedAt: consensus.finalized_at || row.reviewed_at || null,
+      discrepancy: buildDiscrepancy(consensus.score),
     }
   }
   if (typeof row.teacher_score === 'number' && Number.isFinite(row.teacher_score)) {
@@ -73,6 +89,7 @@ function getSessionTeacherAssessment(row: SessionRow): SubmissionTeacherAssessme
       reviewer: row.teacher_name || 'Giáo viên',
       feedback: row.teacher_feedback?.trim() || null,
       reviewedAt: row.reviewed_at || null,
+      discrepancy: buildDiscrepancy(row.teacher_score),
     }
   }
   return null

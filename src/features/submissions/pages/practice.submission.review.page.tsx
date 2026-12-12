@@ -672,6 +672,21 @@ function PracticeReviewContent({
               teacherGrade?.overall ??
               (item.review?.status === 'RESOLVED' || decision === 'KEEP' ? item.overall_score : null)
             }
+            gradingStandard={item.grading_standard}
+            aiRawScore={item.original_ai_raw_score}
+            teacherRawScore={
+              teacherGrade?.raw ??
+              item.review?.teacher_grading?.raw_score ??
+              item.review?.raw_score ??
+              null
+            }
+            maxScore={item.max_score}
+            recheckedByTeacher={Boolean(
+              (item.review as { grading_comparison?: { rechecked_by_teacher?: boolean } } | null)?.grading_comparison?.rechecked_by_teacher
+            )}
+            recheckNote={
+              (item.review as { grading_comparison?: { recheck_note?: string | null } } | null)?.grading_comparison?.recheck_note ?? null
+            }
           />
 
           <WritingTaskAssessmentSummary

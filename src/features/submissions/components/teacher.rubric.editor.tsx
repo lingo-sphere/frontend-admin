@@ -20,6 +20,7 @@ import type {
   TeacherDraft,
   ScorePolicy,
 } from '@/features/submissions/helpers/teacher.grading'
+import type { DiscrepantArea } from '@/features/submissions/helpers/grading.comparison'
 
 export function TeacherRubricEditor({
   rubric,
@@ -29,6 +30,8 @@ export function TeacherRubricEditor({
   pending,
   error,
   disabled = false,
+  flaggedAreas,
+  fieldIdPrefix,
 }: {
   rubric: TeacherRubric
   value: TeacherDraft
@@ -37,10 +40,13 @@ export function TeacherRubricEditor({
   pending?: boolean
   error?: string | null
   disabled?: boolean
+  flaggedAreas?: DiscrepantArea[]
+  fieldIdPrefix?: string
 }) {
   const criteria = Array.isArray(rubric.criteria) ? rubric.criteria : []
   const speaking =
     rubric.skill === 'SPEAKING' || Boolean(rubric.task_policy?.version?.startsWith('speaking-task-gate-'))
+  const flaggedOutcome = (flaggedAreas || []).find((a) => a.kind === 'TASK_OUTCOME') || null
   return (
     <fieldset
       disabled={disabled}
@@ -109,6 +115,8 @@ export function TeacherRubricEditor({
         onChange={onChange}
         disabled={disabled}
         speaking={speaking}
+        flaggedOutcome={flaggedOutcome}
+        outcomeAnchorId={fieldIdPrefix ? `${fieldIdPrefix}-task-outcome` : undefined}
       />
       {!!rubric.quick_feedback?.length && (
         <GradingFormSection
@@ -135,7 +143,13 @@ export function TeacherRubricEditor({
           </div>
         </GradingFormSection>
       )}
-      <TeacherRubricScoreFields rubric={rubric} value={value} onChange={onChange} />
+      <TeacherRubricScoreFields
+        rubric={rubric}
+        value={value}
+        onChange={onChange}
+        flaggedAreas={flaggedAreas}
+        fieldIdPrefix={fieldIdPrefix}
+      />
       <div className="space-y-4 rounded-2xl border border-indigo-200 bg-indigo-50/60 p-4 dark:border-indigo-900 dark:bg-indigo-950/20 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">

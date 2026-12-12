@@ -1,11 +1,12 @@
 // Bảng chấm điểm độc lập của giáo viên cho các bài nộp khóa học và kỹ năng.
 import { GradingClaimBadge } from '@/features/submissions/components/grading.claim.badge'
 import type { GradingClaim } from '@/features/submissions/helpers/grading.claim'
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { TeacherQuestionNavigation } from '@/features/submissions/components/teacher.question.navigation'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Button, Image, Spin } from 'antd'
 import {
+  ArrowUp,
   CalendarDays,
   CheckCircle2,
   FileText,
@@ -13,6 +14,7 @@ import {
   Mic,
   PenLine,
   RotateCcw,
+  ShieldAlert,
   ShieldCheck,
   LockKeyhole,
   Save,
@@ -37,6 +39,48 @@ import {
 } from '@/features/submissions/components/grading.evidence.layout'
 import { practiceDateLabel } from '@/features/submissions/helpers/practice.submission.display'
 import { TeacherReviewConfirmation } from '@/features/submissions/components/teacher.review.confirmation'
+import { GradingCheckbox, GradingTextArea } from '@/features/submissions/components/grading.form.controls'
+import type { DiscrepantArea } from '@/features/submissions/helpers/grading.comparison'
+
+interface DiscrepancyRecheckAudit {
+  triggered?: boolean
+  confirmed?: boolean
+  reasons?: string[]
+  standard?: 'PRACTICAL' | 'TOEIC'
+  unit?: 'POINTS_100' | 'TOEIC_RAW'
+  threshold_points?: number
+  flagged_areas?: DiscrepantArea[]
+  initial_teacher_score?: number | null
+  initial_teacher_raw_score?: number | null
+  final_teacher_score?: number | null
+  final_teacher_raw_score?: number | null
+  revised_after_recheck?: boolean
+  recheck_note?: string | null
+  triggered_at?: string | null
+  confirmed_at?: string | null
+}
+
+interface RecheckPromptState {
+  recheck_token: string
+  reasons: string[]
+  standard: 'PRACTICAL' | 'TOEIC'
+  unit: 'POINTS_100' | 'TOEIC_RAW'
+  threshold_points: number
+  teacher_score: number | null
+  teacher_raw_score: number | null
+  max_score: number
+  teacher_outcome: string | null
+  flagged_areas?: DiscrepantArea[]
+  message: string
+  triggered_at?: string | null
+}
+
+interface SubmitIndependentResponse {
+  recheck_required?: boolean
+  recheck_token?: string
+  lease_until?: string
+  recheck_prompt?: Omit<RecheckPromptState, 'recheck_token'>
+}
 
 interface Question {
   index: number
@@ -58,6 +102,7 @@ interface TeacherAssessmentView {
   reviewer_name?: string | null
   submitted_at?: string | null
   criteria_scores?: Record<string, number | null> | null
+  discrepancy_recheck?: DiscrepancyRecheckAudit | null
 }
 
 const CRITERION_FALLBACK_LABELS: Record<string, string> = {
@@ -119,6 +164,7 @@ interface Evidence {
   can_view_comparison: boolean
   lease_token?: string
   lease_until?: string
+  pending_recheck?: RecheckPromptState | null
   blocked_reason?: string
   delivery_status?: string
   skill: string
@@ -284,8 +330,40 @@ function IndependentForm({
   const [confirmed, setConfirmed] = useState(false)
   const [mediaError, setMediaError] = useState(false)
   const [questionGrades, setQuestionGrades] = useState<Record<number, string>>({})
+  const [recheckState, setRecheckState] = useState<RecheckPromptState | null>(
+    () => evidence.pending_recheck || null
+  )
+  const [recheckConfirmed, setRecheckConfirmed] = useState(false)
+  const [recheckNote, setRecheckNote] = useState('')
+  const recheckPanelRef = useRef<HTMLDivElement>(null)
+  const rubricSectionRef = useRef<HTMLFieldSetElement>(null)
   const questionNavigationId = useId()
   const getQuestionId = (index: number) => `${questionNavigationId}-question-${index}`
+  const flaggedAreas = recheckState?.flagged_areas || []
+  const flaggedQuestionByIndex = new Map(
+    flaggedAreas
+      .filter((a): a is DiscrepantArea & { question_index: number } => a.kind === 'OBJECTIVE_QUESTION' && typeof a.question_index === 'number')
+      .map((a) => [a.question_index, a])
+  )
+  const jumpToFlaggedArea = (area: DiscrepantArea) => {
+    const targetId =
+      area.kind === 'CRITERION'
+        ? `${questionNavigationId}-criterion-${area.key}`
+        : area.kind === 'TASK_OUTCOME'
+          ? `${questionNavigationId}-task-outcome`
+          : area.kind === 'HOLISTIC_SCORE'
+            ? `${questionNavigationId}-holistic-raw`
+            : area.kind === 'OBJECTIVE_QUESTION' && typeof area.question_index === 'number'
+              ? getQuestionId(area.question_index)
+              : ''
+    const el = targetId ? document.getElementById(targetId) : null
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      el.focus({ preventScroll: true })
+    } else {
+      rubricSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }
+  }
   const hasRubricInput = Boolean(draft.outcome || draft.reason || Object.keys(draft.scores).length)
   const displayAssessment = evidence.finalized_assessment || evidence.own_assessment
   const isLockedView = Boolean(
@@ -298,10 +376,40 @@ function IndependentForm({
     evidence.content,
     `${endpoint}/preview`
   )
+  const currentCalculatedScore =
+    evidence.skill === 'OBJECTIVE'
+      ? evidence.questions.length > 0 &&
+        evidence.questions.every((q) => Boolean(questionGrades[q.index]))
+        ? Math.round(
+            (100 * evidence.questions.filter((q) => questionGrades[q.index] === 'yes').length) /
+              evidence.questions.length
+          )
+        : null
+      : preview.grade?.overall ?? null
+  const currentOutcome = evidence.skill === 'OBJECTIVE' ? 'ON_TASK' : draft.outcome || 'ON_TASK'
+  const hasChangedSinceRecheck = Boolean(
+    recheckState &&
+      ((currentCalculatedScore !== null &&
+        recheckState.teacher_score !== null &&
+        currentCalculatedScore !== recheckState.teacher_score) ||
+        (recheckState.teacher_outcome &&
+          currentOutcome &&
+          currentOutcome !== recheckState.teacher_outcome))
+  )
+  const shouldConfirmRecheck = Boolean(
+    recheckState && recheckConfirmed && recheckNote.trim().length >= 10
+  )
+
+  useEffect(() => {
+    if (recheckState) {
+      recheckPanelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    }
+  }, [recheckState])
+
   const save = useMutation({
     mutationKey: ['independent-submit', endpoint],
     mutationFn: () =>
-      api.post(`${endpoint}/submit`, {
+      api.post<SubmitIndependentResponse>(`${endpoint}/submit`, {
         source_hash: evidence.source_hash,
         lease_token: evidence.lease_token,
         evidence_confirmed: confirmed,
@@ -312,10 +420,29 @@ function IndependentForm({
           index: q.index,
           is_correct: questionGrades[q.index] === 'yes',
         })),
+        ...(recheckState
+          ? {
+              discrepancy_recheck_confirmed: shouldConfirmRecheck,
+              recheck_token: recheckState.recheck_token,
+              recheck_note: recheckNote.trim(),
+            }
+          : {}),
       }),
-    onSuccess: () => {
+    onSuccess: (response) => {
+      if (response && response.recheck_required && response.recheck_token && response.recheck_prompt) {
+        setRecheckState({
+          ...response.recheck_prompt,
+          recheck_token: response.recheck_token,
+        })
+        setRecheckConfirmed(false)
+        return
+      }
+      setRecheckState(null)
+      setRecheckConfirmed(false)
+      setRecheckNote('')
       void client.invalidateQueries({ queryKey: ['independent-assessment', endpoint] })
       void client.invalidateQueries({ queryKey: ['practice-submissions'] })
+      void client.invalidateQueries({ queryKey: ['course-test-sessions'] })
       void client.invalidateQueries({ queryKey: ['independent-comparison', endpoint] })
     },
   })
@@ -337,6 +464,18 @@ function IndependentForm({
     ? !evidence.audio_url &&
       !evidence.recordings.some((r) => r.audio_url || r.audio_data || r.recording_media_id)
     : !evidence.questions.length
+  const recheckBlocker =
+    recheckState && !hasChangedSinceRecheck
+      ? !recheckConfirmed
+        ? 'Hãy rà soát lại bài làm gốc (điều chỉnh lại điểm nếu cần) hoặc tick xác nhận giữ nguyên kết quả chấm.'
+        : recheckNote.trim().length < 10
+        ? 'Nhập lý do xác nhận sau khi rà soát (tối thiểu 10 ký tự).'
+        : recheckNote.trim().length > 1000
+        ? 'Lý do xác nhận tối đa 1000 ký tự.'
+        : ''
+      : recheckNote.trim().length > 1000
+      ? 'Lý do xác nhận tối đa 1000 ký tự.'
+      : ''
   const blockers = [
     !priorExposure ? 'Chọn xác nhận việc đã xem kết quả AI trước đây.' : '',
     !confirmed ? 'Xác nhận đã kiểm tra bài làm gốc.' : '',
@@ -357,6 +496,7 @@ function IndependentForm({
       : !preview.grade || preview.pending
       ? 'Hoàn thành phiếu chấm hợp lệ để tính điểm.'
       : '',
+    recheckBlocker,
   ].filter(Boolean)
   const task = evidence.task
   const promptTexts = [
@@ -691,6 +831,48 @@ function IndependentForm({
               </p>
             </div>
           )}
+          {displayAssessment.discrepancy_recheck?.triggered && (
+            <div className="rounded-xl border border-amber-200/90 bg-amber-50/70 p-4 text-xs leading-5 text-amber-900 dark:border-amber-800/70 dark:bg-amber-950/35 dark:text-amber-200 space-y-1.5">
+              <p className="flex items-center gap-1.5 font-semibold">
+                <ShieldAlert aria-hidden="true" className="size-4 shrink-0 text-amber-600 dark:text-amber-400" />
+                <span>
+                  {displayAssessment.discrepancy_recheck.confirmed
+                    ? 'Phiếu đã qua bước rà soát lần 2 và được giáo viên xác nhận (chênh lệch lớn so với đánh giá tự động).'
+                    : 'Giáo viên đã rà soát và điều chỉnh lại điểm sau cảnh báo chênh lệch lớn.'}
+                </span>
+              </p>
+              {displayAssessment.discrepancy_recheck.revised_after_recheck &&
+                displayAssessment.discrepancy_recheck.initial_teacher_score != null &&
+                displayAssessment.discrepancy_recheck.final_teacher_score != null && (
+                  <p className="font-mono text-[11px] text-amber-800 dark:text-amber-300">
+                    Điểm trước rà soát: {displayAssessment.discrepancy_recheck.initial_teacher_score}/100 → Sau rà soát:{' '}
+                    {displayAssessment.discrepancy_recheck.final_teacher_score}/100
+                  </p>
+                )}
+              {displayAssessment.discrepancy_recheck.recheck_note && (
+                <p className="whitespace-pre-wrap text-slate-700 dark:text-slate-200">
+                  <strong className="font-semibold">Lý do xác nhận:</strong>{' '}
+                  {displayAssessment.discrepancy_recheck.recheck_note}
+                </p>
+              )}
+              {Array.isArray(displayAssessment.discrepancy_recheck.flagged_areas) &&
+                displayAssessment.discrepancy_recheck.flagged_areas.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                    <span className="font-semibold text-amber-800 dark:text-amber-300">
+                      Mục đã rà soát:
+                    </span>
+                    {displayAssessment.discrepancy_recheck.flagged_areas.map((area) => (
+                      <span
+                        key={area.key}
+                        className="rounded-md border border-amber-300/80 bg-white/80 px-2 py-0.5 text-[11px] font-medium text-amber-900 dark:border-amber-700 dark:bg-slate-900/70 dark:text-amber-200"
+                      >
+                        {area.label}
+                      </span>
+                    ))}
+                  </div>
+                )}
+            </div>
+          )}
         </section>
       ) : (
         !evidence.read_only &&
@@ -731,6 +913,7 @@ function IndependentForm({
                 />
               )}
               <fieldset
+                ref={rubricSectionRef}
                 disabled={save.isPending || !evidence.can_submit}
                 className="min-w-0 space-y-4"
               >
@@ -760,6 +943,7 @@ function IndependentForm({
                     disabled={save.isPending || !evidence.can_submit}
                     grade={questionGrades[q.index] || ''}
                     onGradeChange={(val) => setQuestionGrades((v) => ({ ...v, [q.index]: val }))}
+                    flagged={flaggedQuestionByIndex.get(q.index) || null}
                   />
                 ))}
                 {evidence.rubric && (
@@ -770,6 +954,8 @@ function IndependentForm({
                     calculated={preview.grade}
                     pending={preview.pending}
                     error={hasRubricInput ? preview.error : null}
+                    flaggedAreas={flaggedAreas}
+                    fieldIdPrefix={questionNavigationId}
                   />
                 )}
                 <TeacherReviewConfirmation
@@ -783,6 +969,147 @@ function IndependentForm({
                 />
               </fieldset>
             </div>
+            {recheckState && (
+              <div
+                ref={recheckPanelRef}
+                role="alert"
+                aria-live="assertive"
+                className="space-y-4 rounded-2xl border-2 border-amber-300 bg-amber-50/90 p-5 shadow-sm dark:border-amber-700/80 dark:bg-amber-950/35"
+              >
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="flex items-start gap-3">
+                    <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-amber-500 text-white shadow-sm">
+                      <ShieldAlert aria-hidden="true" className="size-5" />
+                    </span>
+                    <div className="space-y-1">
+                      <h4 className="text-sm font-bold text-amber-950 dark:text-amber-100">
+                        Nhắc kiểm tra lại trước khi chốt điểm — Phát hiện chênh lệch lớn
+                      </h4>
+                      <p className="text-xs leading-5 text-amber-900/90 dark:text-amber-200/90">
+                        {recheckState.message ||
+                          'Kết quả chấm có độ chênh lệch lớn so với đánh giá tự động. Vui lòng kiểm tra kỹ bài làm gốc và từng tiêu chí rubric trước khi chốt điểm.'}
+                      </p>
+                    </div>
+                  </div>
+                  <Button
+                    size="small"
+                    icon={<ArrowUp aria-hidden="true" size={14} />}
+                    onClick={() =>
+                      rubricSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+                    }
+                  >
+                    Quay lên chấm lại
+                  </Button>
+                </div>
+
+                {flaggedAreas.length > 0 && (
+                  <div className="space-y-2.5 rounded-xl border border-amber-300/80 bg-white/95 p-4 dark:border-amber-700/70 dark:bg-slate-900/80">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <p className="text-xs font-bold text-slate-900 dark:text-white">
+                        Các phần đang lệch nhiều nhất với đánh giá tự động ({flaggedAreas.length} mục — bấm để nhảy thẳng tới đúng chỗ):
+                      </p>
+                      <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                        Không cần dò lại toàn bộ phiếu từ đầu
+                      </span>
+                    </div>
+                    <div className="grid gap-2 sm:grid-cols-2">
+                      {flaggedAreas.map((area) => (
+                        <button
+                          key={area.key}
+                          type="button"
+                          onClick={() => jumpToFlaggedArea(area)}
+                          className={`group flex items-start justify-between gap-2.5 rounded-xl border p-3 text-left transition cursor-pointer ${
+                            area.severity === 'HIGH'
+                              ? 'border-rose-200 bg-rose-50/70 hover:border-rose-400 hover:bg-rose-50 dark:border-rose-800/70 dark:bg-rose-950/35 dark:hover:border-rose-600'
+                              : 'border-amber-200 bg-amber-50/70 hover:border-amber-400 hover:bg-amber-50 dark:border-amber-800/70 dark:bg-amber-950/35 dark:hover:border-amber-600'
+                          }`}
+                        >
+                          <div className="min-w-0 space-y-1">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span className="text-xs font-bold text-slate-900 dark:text-white">
+                                {area.label}
+                              </span>
+                              <span
+                                className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
+                                  area.severity === 'HIGH'
+                                    ? 'bg-rose-600 text-white'
+                                    : 'bg-amber-500 text-white'
+                                }`}
+                              >
+                                {area.severity === 'HIGH' ? 'Lệch rất cao' : 'Cần rà soát'}
+                              </span>
+                              {area.teacher_value != null && area.teacher_value !== '' && (
+                                <span className="font-mono text-[10.5px] font-semibold text-slate-500 dark:text-slate-400">
+                                  (Bạn chấm:{' '}
+                                  {area.kind === 'TASK_OUTCOME'
+                                    ? assessmentOutcomeBadge(String(area.teacher_value))?.label || String(area.teacher_value)
+                                    : area.kind === 'CRITERION'
+                                      ? `${area.teacher_value}/100`
+                                      : String(area.teacher_value)}
+                                  )
+                                </span>
+                              )}
+                            </div>
+                            <p className="text-[11px] leading-4 text-slate-600 dark:text-slate-300">
+                              {area.hint}
+                            </p>
+                          </div>
+                          <ArrowUp
+                            aria-hidden="true"
+                            className="mt-0.5 size-4 shrink-0 text-slate-400 transition group-hover:-translate-y-0.5 group-hover:text-indigo-600 dark:group-hover:text-indigo-400"
+                          />
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                <div className="rounded-xl border border-amber-200/90 bg-white/80 p-3.5 text-xs leading-5 text-slate-700 dark:border-amber-800/70 dark:bg-slate-900/70 dark:text-slate-200 space-y-1.5">
+                  <p className="font-semibold text-slate-900 dark:text-white">
+                    Gợi ý rà soát nhanh (điểm AI vẫn được giữ ẩn để bảo toàn chấm độc lập):
+                  </p>
+                  <ul className="list-disc space-y-1 pl-5">
+                    <li>Kiểm tra lại xem có gõ nhầm điểm tiêu chí hoặc chọn nhầm mức đáp ứng yêu cầu đề không.</li>
+                    <li>
+                      {evidence.skill === 'SPEAKING'
+                        ? 'Nghe lại bản ghi âm gốc và đối chiếu từng tiêu chí phát âm, độ trôi chảy, yêu cầu đề.'
+                        : evidence.skill === 'WRITING'
+                        ? 'Đọc lại bài viết gốc, kiểm tra số từ, lạc đề/một phần yêu cầu và dẫn chứng.'
+                        : 'Kiểm tra lại đáp án đúng/sai của từng câu hỏi trắc nghiệm.'}
+                    </li>
+                    <li>
+                      {hasChangedSinceRecheck
+                        ? 'Bạn đã thay đổi đánh giá trên phiếu — hãy bấm lưu để hệ thống kiểm tra lại độ chênh lệch.'
+                        : 'Nếu sau khi kiểm tra kỹ bạn vẫn giữ nguyên đánh giá này, hãy tick xác nhận và ghi rõ lý do bên dưới để chốt điểm.'}
+                    </li>
+                  </ul>
+                </div>
+
+                <div className="space-y-3 rounded-xl border border-amber-200 bg-white p-4 dark:border-amber-800/80 dark:bg-slate-900">
+                  <GradingCheckbox
+                    disabled={save.isPending || !evidence.can_submit}
+                    checked={recheckConfirmed}
+                    onChange={(e) => setRecheckConfirmed(e.target.checked)}
+                    label="Tôi đã kiểm tra lại toàn bộ bài làm gốc, điểm từng tiêu chí và chắc chắn với kết quả chấm này."
+                  />
+                  <GradingTextArea
+                    label={
+                      hasChangedSinceRecheck
+                        ? 'Ghi chú rà soát (không bắt buộc nếu điểm mới không còn lệch lớn)'
+                        : 'Lý do xác nhận sau khi rà soát (tối thiểu 10 ký tự)'
+                    }
+                    required={!hasChangedSinceRecheck}
+                    disabled={save.isPending || !evidence.can_submit}
+                    maxLength={1000}
+                    rows={3}
+                    value={recheckNote}
+                    onChange={(e) => setRecheckNote(e.target.value)}
+                    placeholder="Ví dụ: Đã nghe/đọc lại toàn bộ bài gốc, học viên bỏ sót ý thứ 2 và mắc nhiều lỗi ngữ pháp cơ bản nên mức điểm này đúng với rubric…"
+                    hint="Lý do này được lưu cùng hồ sơ đối chiếu để đảm bảo tính minh bạch khi rà soát chất lượng chấm."
+                  />
+                </div>
+              </div>
+            )}
             {save.isError && (
               <p role="alert" className="text-sm text-rose-700">
                 {save.error.message}
@@ -796,7 +1123,11 @@ function IndependentForm({
             <div className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-slate-50/70 p-4 dark:border-slate-700 dark:bg-slate-950/30 xl:flex-row xl:items-center xl:justify-between">
               <p className="flex items-start gap-2 text-xs leading-5 text-slate-500 dark:text-slate-400">
                 <LockKeyhole aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-                Lưu phiếu sẽ chốt điểm cho học viên. Hoàn tất các mục và xác nhận trước khi lưu.
+                {recheckState
+                  ? hasChangedSinceRecheck
+                    ? 'Bạn vừa điều chỉnh phiếu chấm. Bấm lưu để kiểm tra lại và chốt điểm.'
+                    : 'Hoàn tất xác nhận rà soát và nhập lý do để chốt điểm lần cuối cho học viên.'
+                  : 'Lưu phiếu sẽ chốt điểm cho học viên. Hoàn tất các mục và xác nhận trước khi lưu.'}
               </p>
               <div className="flex flex-col gap-3 sm:flex-row xl:shrink-0">
                 {priorExposure === 'yes' && (
@@ -819,7 +1150,11 @@ function IndependentForm({
                   loading={save.isPending}
                   disabled={Boolean(blockers.length)}
                 >
-                  Lưu và chốt điểm giáo viên
+                  {recheckState
+                    ? hasChangedSinceRecheck && !shouldConfirmRecheck
+                      ? 'Kiểm tra lại & Lưu điểm mới'
+                      : 'Xác nhận đã rà soát & Chốt điểm'
+                    : 'Lưu và chốt điểm giáo viên'}
                 </Button>
               </div>
             </div>

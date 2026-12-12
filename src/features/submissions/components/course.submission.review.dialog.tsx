@@ -199,7 +199,20 @@ function CourseAiSubmissionReviewDialog({
         />
         {!!submission.late_ai_evaluation && <details className="rounded-xl border border-amber-200 p-3 text-sm"><summary>Kết quả AI về muộn — chỉ tham khảo</summary><p>Giáo viên quyết định điểm chính thức từ bài làm và rubric.</p><p>Điểm AI tham khảo: {String((submission.late_ai_evaluation as Record<string, unknown>).overall_score ?? '—')}/100</p><p className="whitespace-pre-wrap">{String((submission.late_ai_evaluation as Record<string, unknown>).detailed_feedback || '')}</p><WritingTaskAssessmentSummary evaluation={submission.late_ai_evaluation as Record<string, unknown>} title="Nhận xét AI về muộn" /></details>}
         <WritingTaskAssessmentSummary evaluation={submission.ai_evaluation as Record<string, unknown> | undefined} title="Đánh giá AI ban đầu" />
-        <GradingComparison aiScore={submission.ai_score} teacherScore={decision === 'KEEP' ? submission.ai_score : grade?.overall ?? submission.teacher_score} />
+        <GradingComparison
+          aiScore={submission.ai_score}
+          teacherScore={decision === 'KEEP' ? submission.ai_score : grade?.overall ?? submission.teacher_score}
+          gradingStandard={rubric?.standard}
+          aiRawScore={originalEvaluation?.raw_score}
+          teacherRawScore={grade?.raw ?? savedGrade?.raw_score}
+          maxScore={rubric?.max_score ?? savedGrade?.max_score}
+          recheckedByTeacher={Boolean(
+            (submission as unknown as { grading_comparison?: { rechecked_by_teacher?: boolean } }).grading_comparison?.rechecked_by_teacher
+          )}
+          recheckNote={
+            (submission as unknown as { grading_comparison?: { recheck_note?: string | null } }).grading_comparison?.recheck_note ?? null
+          }
+        />
         <WritingTaskAssessmentSummary evaluation={submission.teacher_grading as Record<string, unknown> | undefined} title="Đánh giá giáo viên đã lưu" />
         <div className="space-y-3">
           <span className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider flex items-center gap-1.5">

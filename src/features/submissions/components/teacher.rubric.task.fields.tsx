@@ -1,6 +1,6 @@
 // Nhập mức hoàn thành nhiệm vụ và dẫn chứng từ bài làm gốc theo rubric.
 import { useId } from 'react'
-import { Info, Quote, Target } from 'lucide-react'
+import { AlertTriangle, Info, Quote, Target } from 'lucide-react'
 import {
   GradingFormSection,
   GradingNumberInput,
@@ -9,6 +9,7 @@ import {
 } from '@/features/submissions/components/grading.form.controls'
 import { selectQuickOutcome } from '@/features/submissions/helpers/teacher.quick.feedback'
 import type { TeacherDraft, TeacherRubric } from '@/features/submissions/helpers/teacher.grading'
+import type { DiscrepantArea } from '@/features/submissions/helpers/grading.comparison'
 
 export function TeacherRubricTaskFields({
   rubric,
@@ -16,12 +17,16 @@ export function TeacherRubricTaskFields({
   onChange,
   disabled,
   speaking,
+  flaggedOutcome,
+  outcomeAnchorId,
 }: {
   rubric: TeacherRubric
   value: TeacherDraft
   onChange: (value: TeacherDraft) => void
   disabled: boolean
   speaking: boolean
+  flaggedOutcome?: DiscrepantArea | null
+  outcomeAnchorId?: string
 }) {
   const id = useId()
   if (!rubric.task_policy) return null
@@ -33,13 +38,44 @@ export function TeacherRubricTaskFields({
     >
       <div className="grid min-w-0 items-start gap-5 lg:grid-cols-2">
         <div className="min-w-0 space-y-5">
-          <div className="space-y-2">
-            <label
-              htmlFor={`${id}-outcome`}
-              className="text-sm font-medium text-slate-700 dark:text-slate-200"
-            >
-              Mức đáp ứng đề
-            </label>
+          <div
+            id={outcomeAnchorId}
+            tabIndex={flaggedOutcome ? -1 : undefined}
+            className={`scroll-mt-28 space-y-2 ${
+              flaggedOutcome
+                ? `rounded-xl border-2 p-3.5 ${
+                    flaggedOutcome.severity === 'HIGH'
+                      ? 'border-rose-400 bg-rose-50/50 ring-2 ring-rose-500/15 dark:border-rose-600 dark:bg-rose-950/25'
+                      : 'border-amber-400 bg-amber-50/50 ring-2 ring-amber-500/15 dark:border-amber-600 dark:bg-amber-950/25'
+                  }`
+                : ''
+            }`}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <label
+                htmlFor={`${id}-outcome`}
+                className="text-sm font-medium text-slate-700 dark:text-slate-200"
+              >
+                Mức đáp ứng đề
+              </label>
+              {flaggedOutcome && (
+                <span
+                  className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10.5px] font-bold ${
+                    flaggedOutcome.severity === 'HIGH'
+                      ? 'border-rose-300 bg-rose-100 text-rose-800 dark:border-rose-800 dark:bg-rose-950/60 dark:text-rose-200'
+                      : 'border-amber-300 bg-amber-100 text-amber-800 dark:border-amber-800 dark:bg-amber-950/60 dark:text-amber-200'
+                  }`}
+                >
+                  <AlertTriangle aria-hidden="true" className="size-3" />
+                  Cần rà soát
+                </span>
+              )}
+            </div>
+            {flaggedOutcome && (
+              <p className="text-[11px] leading-5 text-amber-900 dark:text-amber-200">
+                {flaggedOutcome.hint}
+              </p>
+            )}
             <GradingSelect<TeacherDraft['outcome']>
               id={`${id}-outcome`}
               disabled={disabled}
@@ -56,7 +92,7 @@ export function TeacherRubricTaskFields({
             />
           </div>
           {speaking &&
-            rubric.task_policy.version === 'independent-task-v2' &&
+            (rubric.task_policy.version === 'independent-task-v2' || rubric.task_policy.requires_audio_failure_reason) &&
             value.outcome === 'UNGRADABLE' && (
               <div className="space-y-2">
                 <label
@@ -85,7 +121,7 @@ export function TeacherRubricTaskFields({
                 />
               </div>
             )}
-          {rubric.task_policy.coverage_mode === 'REFERENCE_COVERAGE' && (
+          {rubric.task_policy.version === 'independent-task-v2' && rubric.task_policy.coverage_mode === 'REFERENCE_COVERAGE' && (
             <div className="space-y-2">
               <label
                 htmlFor={`${id}-coverage`}

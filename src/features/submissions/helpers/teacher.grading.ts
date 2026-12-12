@@ -2,7 +2,7 @@ export interface TeacherRubric {
   skill?: string
   exercise_type?: string
   quick_feedback?: Array<{ code: string; label: string; comment: string; criteria: readonly string[] }>
-  task_policy?: { version: string; requirements: Array<{ id: string; text: string }>; partial_caps_enabled: boolean; coverage_mode?: string | null; coverage_available?: boolean }
+  task_policy?: { version: string; requirements: Array<{ id: string; text: string }>; partial_caps_enabled: boolean; coverage_mode?: string | null; coverage_available?: boolean; requires_audio_failure_reason?: boolean }
   version: string; standard: string; max_score: number; aggregation: string; description: string; bands: string[]
   criteria: Array<{ key: string; label: string; applicable: boolean; weight: number; guidance: string }>
 }
@@ -54,10 +54,10 @@ export function teacherDraftIssues(rubric: TeacherRubric | null | undefined, dra
       if (!draft.referenceCoverage?.trim() || !Number.isFinite(coverage) || coverage < 0 || coverage > 100) issues.push('Nhập độ bao phủ văn bản từ 0 đến 100.')
       else if (draft.outcome === 'ON_TASK' ? coverage < 80 : coverage <= 0 || coverage >= 80) issues.push('Độ bao phủ chưa khớp mức đáp ứng đề.')
     }
-    if (rubric.skill === 'SPEAKING' && draft.outcome === 'UNGRADABLE') {
-      if (!draft.ungradableReason) issues.push('Chọn lý do bài nói không thể chấm.')
-      else if (draft.ungradableReason === 'TECHNICAL_AUDIO') issues.push('Audio lỗi kỹ thuật cần khôi phục/thu lại; không dùng để chốt 0.')
-    }
+  }
+  if ((rubric.task_policy?.requires_audio_failure_reason || (rubric.task_policy?.version === 'independent-task-v2' && rubric.skill === 'SPEAKING')) && draft.outcome === 'UNGRADABLE') {
+    if (!draft.ungradableReason) issues.push('Chọn lý do bài nói không thể chấm.')
+    else if (draft.ungradableReason === 'TECHNICAL_AUDIO') issues.push('Audio lỗi kỹ thuật cần khôi phục/thu lại; không dùng để chốt 0.')
   }
   for (const key of draft.selectedAiFeedback || []) {
     const comment = draft.aiFeedback?.[key]?.trim()
