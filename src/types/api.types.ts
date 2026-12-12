@@ -499,6 +499,7 @@ export interface AppNotification {
   priority: NotificationPriority | string
   is_read: boolean
   is_pinned?: boolean
+  pinned_at?: string | null
   recipient_id?: string
   recipient_type?: string
   notification_type?: string

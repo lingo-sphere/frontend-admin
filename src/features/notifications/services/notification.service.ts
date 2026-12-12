@@ -95,8 +95,18 @@ export const notificationService = {
     return api.delete<{ message: string }>(API_CONFIG.ENDPOINTS.NOTIFICATIONS.CLEAR_ALL)
   },
 
-  async togglePin(id: string, isPinned: boolean): Promise<{ message: string }> {
-    return api.put<{ message: string }>(API_CONFIG.ENDPOINTS.NOTIFICATIONS.TOGGLE_PIN(id), { is_pinned: isPinned })
+  async togglePin(
+    id: string,
+    isPinned: boolean,
+    replaceNotificationId?: string,
+  ): Promise<{ message: string }> {
+    const payload: { is_pinned: boolean; replace_notification_id?: string } = {
+      is_pinned: isPinned,
+    }
+    if (replaceNotificationId) {
+      payload.replace_notification_id = replaceNotificationId
+    }
+    return api.put<{ message: string }>(API_CONFIG.ENDPOINTS.NOTIFICATIONS.TOGGLE_PIN(id), payload)
   },
 
   async getAllTemplates(): Promise<NotificationTemplate[]> {

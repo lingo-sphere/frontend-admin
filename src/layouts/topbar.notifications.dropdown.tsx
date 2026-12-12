@@ -19,10 +19,12 @@ import {
   Target,
   Cpu,
   Trophy,
+  Pin,
 } from 'lucide-react'
 import type { AppNotification } from '@/types/api.types'
 import { formatRelativeTime } from '@/lib/format'
 import { usePreventScrollChain } from '@/hooks/use.prevent.scroll.chain'
+import { sortNotificationsPinFirst } from '@/features/notifications/hooks/use.notifications.admin.query'
 
 interface TopbarNotificationsDropdownProps {
   notificationRef: RefObject<HTMLDivElement | null>
@@ -185,8 +187,9 @@ export function TopbarNotificationsDropdown({
 
   usePreventScrollChain(notificationRef, notificationOpen)
 
+  const sortedNotifications = sortNotificationsPinFirst(notifications)
   const displayedNotifications =
-    filter === 'unread' ? notifications.filter((n) => !n.is_read) : notifications
+    filter === 'unread' ? sortedNotifications.filter((n) => !n.is_read) : sortedNotifications
 
   return (
     <div className="relative" ref={notificationRef}>
@@ -322,6 +325,12 @@ export function TopbarNotificationsDropdown({
                       <div className="min-w-0 flex-1 space-y-1">
                         <div className="flex items-center justify-between gap-1.5">
                           <div className="flex items-center gap-1.5 flex-wrap">
+                            {notif.is_pinned && (
+                              <span className="inline-flex items-center gap-0.5 rounded-md px-1.5 py-0.5 text-[9px] font-black bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30">
+                                <Pin size={9} className="stroke-[2.5]" />
+                                <span>{isVietnamese ? 'Ghim' : 'Pinned'}</span>
+                              </span>
+                            )}
                             <span className={`inline-flex items-center rounded-md px-1.5 py-0.5 text-[9.5px] font-extrabold border ${meta.tagClass}`}>
                               {meta.tagLabel}
                             </span>

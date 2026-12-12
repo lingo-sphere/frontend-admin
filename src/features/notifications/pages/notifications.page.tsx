@@ -18,12 +18,18 @@ import { toast } from '@/store/toast.store'
 import { Pagination } from '@/components/pagination'
 import { NotificationFilterBar } from '@/features/notifications/components/notification.filter.bar'
 import { NotificationListItem } from '@/features/notifications/components/notification.list.item'
+import { NotificationPinReplaceModal } from '@/features/notifications/components/notification.pin.replace.modal'
 import { Popconfirm } from '@/components/popconfirm'
 import { CreateNotificationModal } from '@/features/notifications/components/create.notification.modal'
 import {
   useNotificationsAdminQuery,
   useNotificationAdminMutations,
+  sortNotificationsPinFirst,
 } from '@/features/notifications/hooks/use.notifications.admin.query'
+import {
+  MAX_PINNED_NOTIFICATIONS,
+  type Notification,
+} from '@/features/notifications/data/notifications.data'
 import { usePermission } from '@/features/rbac/hooks/use.permission'
 
 export function NotificationsPage() {
@@ -51,6 +57,12 @@ export function NotificationsPage() {
   const [currentPage, setCurrentPage] = useState(1)
   const [pageSize, setPageSize] = useState(8)
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false)
+  const [pinReplaceTarget, setPinReplaceTarget] = useState<Notification | null>(null)
+
+  const pinnedNotifications = useMemo(
+    () => sortNotificationsPinFirst(notifications.filter((n) => n.is_pinned)),
+    [notifications],
+  )
 
   const handleToggleRead = (id: string, current: boolean) => {
     markAsRead.mutate(
@@ -62,12 +74,68 @@ export function NotificationsPage() {
   }
 
   const handleTogglePin = (id: string, current: boolean) => {
+    if (!current && pinnedNotifications.length >= MAX_PINNED_NOTIFICATIONS) {
+      const target = notifications.find((n) => n.id === id) || null
+      if (target) {
+        setPinReplaceTarget(target)
+      }
+      return
+    }
+
     togglePin.mutate(
       { id, isPinned: !current },
       {
-        onError: () => toast.error('Không thể cập nhật trạng thái ghim'),
-      }
+        onSuccess: () => {
+          if (!current) {
+            setCurrentPage(1)
+            toast.success(
+              isVietnamese
+                ? 'Đã ghim thông báo lên đầu danh sách'
+                : 'Pinned notification to top',
+            )
+          } else {
+            toast.success(isVietnamese ? 'Đã bỏ ghim thông báo' : 'Unpinned notification')
+          }
+        },
+        onError: (err) => {
+          const message =
+            err instanceof Error && err.message
+              ? err.message
+              : isVietnamese
+                ? 'Không thể cập nhật trạng thái ghim'
+                : 'Failed to update pin status'
+          toast.error(message)
+        },
+      },
     )
+  }
+
+  const handleConfirmReplacePin = async (
+    unpinNotificationId: string,
+    targetNotificationId: string,
+  ) => {
+    try {
+      await togglePin.mutateAsync({
+        id: targetNotificationId,
+        isPinned: true,
+        replaceNotificationId: unpinNotificationId,
+      })
+      setCurrentPage(1)
+      toast.success(
+        isVietnamese
+          ? 'Đã gỡ ghim cũ và ghim thông báo mới lên đầu'
+          : 'Replaced pinned notification successfully',
+      )
+    } catch (err) {
+      const message =
+        err instanceof Error && err.message
+          ? err.message
+          : isVietnamese
+            ? 'Không thể thay thế thông báo ghim'
+            : 'Failed to replace pinned notification'
+      toast.error(message)
+      throw err
+    }
   }
 
   const handleDelete = (id: string) => {
@@ -102,7 +170,7 @@ export function NotificationsPage() {
   }
 
   const filteredNotifications = useMemo(() => {
-    return notifications.filter((n) => {
+    const filtered = notifications.filter((n) => {
       const titleVi = n.title_vi || ''
       const contentVi = n.content_vi || ''
       const matchSearch =
@@ -126,6 +194,7 @@ export function NotificationsPage() {
 
       return matchSearch && matchCategory && matchPriority && matchStatus
     })
+    return sortNotificationsPinFirst(filtered)
   }, [notifications, searchTerm, selectedCategories, selectedPriorities, selectedStatuses])
 
   const totalPages = Math.ceil(filteredNotifications.length / pageSize)
@@ -246,11 +315,15 @@ export function NotificationsPage() {
 
         <StatCard
           title={isVietnamese ? 'Được Ghim' : 'Pinned'}
-          value={stats.pinned.toLocaleString()}
-          subtitle={isVietnamese ? 'Thông báo ưu tiên cao nhất' : 'High priority pinned'}
+          value={`${stats.pinned} / ${MAX_PINNED_NOTIFICATIONS}`}
+          subtitle={
+            isVietnamese
+              ? `Tối đa ${MAX_PINNED_NOTIFICATIONS} thông báo ghim lên đầu`
+              : `Up to ${MAX_PINNED_NOTIFICATIONS} pinned on top`
+          }
           icon={Bookmark}
           color="amber"
-          trend={stats.pinned > 0 ? `${stats.pinned}` : undefined}
+          trend={stats.pinned > 0 ? `${stats.pinned}/${MAX_PINNED_NOTIFICATIONS}` : undefined}
           trendType="neutral"
         />
 
@@ -328,6 +401,15 @@ export function NotificationsPage() {
           onSuccess={() => refetch()}
         />
       )}
+
+      <NotificationPinReplaceModal
+        isOpen={Boolean(pinReplaceTarget)}
+        isVietnamese={isVietnamese}
+        targetNotification={pinReplaceTarget}
+        pinnedNotifications={pinnedNotifications}
+        onClose={() => setPinReplaceTarget(null)}
+        onConfirmReplace={handleConfirmReplacePin}
+      />
     </div>
   )
 }
