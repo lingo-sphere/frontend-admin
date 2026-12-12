@@ -272,6 +272,7 @@ export function ExamQuestionStudioEditor({
                         index={qIndex}
                         isVi={isVi}
                         skillsMode={is4Skills ? '4SKILLS' : '2SKILLS'}
+                        showContextSelector={false}
                         isUploadingAudio={uploadingQuestionAudioIdx === qIndex}
                         isUploadingImage={uploadingQuestionImageIdx === qIndex}
                         onUpdate={(updates) =>
