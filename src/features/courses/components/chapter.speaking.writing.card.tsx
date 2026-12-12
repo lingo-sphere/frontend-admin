@@ -1,5 +1,5 @@
 // Component quản lý đề thi và tài liệu đính kèm cho kỹ năng Nói & Viết trong bài kiểm tra chương.
-import { RefObject } from 'react'
+import { useState, type RefObject } from 'react'
 import {
   Sparkles,
   Mic,
@@ -8,6 +8,8 @@ import {
   Loader2,
   Upload,
   Trash2,
+  ChevronDown,
+  ChevronUp,
 } from 'lucide-react'
 import { CourseAssessmentConfigFields } from '@/features/courses/components/course.assessment.config.fields'
 import type { CourseModule } from '@/features/courses/components/course.basic.info.tab'
@@ -34,14 +36,21 @@ export function ChapterSpeakingWritingCard({
   writingFileInputRef,
   onUpdateModule,
 }: ChapterSpeakingWritingCardProps) {
+  const [isExpanded, setIsExpanded] = useState(false)
+
   return (
-    <div className="rounded-xl border border-indigo-200/80 bg-indigo-50/40 p-3.5 dark:border-indigo-900/50 dark:bg-indigo-950/20 space-y-3">
-      <div className="flex items-center justify-between gap-2 border-b border-indigo-100 dark:border-indigo-900/50 pb-2">
-        <div className="flex items-center gap-2">
-          <div className="p-1 rounded-md bg-indigo-600 text-white shadow-xs">
+    <div className="rounded-xl border border-indigo-200/80 bg-indigo-50/40 dark:border-indigo-900/50 dark:bg-indigo-950/20 overflow-hidden">
+      <div
+        onClick={() => setIsExpanded((prev) => !prev)}
+        className={`flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 p-3.5 cursor-pointer select-none transition-colors hover:bg-indigo-50/70 dark:hover:bg-indigo-950/40 ${
+          isExpanded ? 'border-b border-indigo-100 dark:border-indigo-900/50' : ''
+        }`}
+      >
+        <div className="flex items-center gap-2 min-w-0">
+          <div className="p-1 rounded-md bg-indigo-600 text-white shadow-xs shrink-0">
             <Sparkles className="w-3.5 h-3.5" />
           </div>
-          <div>
+          <div className="min-w-0">
             <h4 className="text-xs font-bold text-slate-900 dark:text-slate-100">
               {isVi
                 ? `Đề Thi & Tài Liệu Kỹ Năng Nói & Viết - Chương ${chapterIndex + 1}`
@@ -54,12 +63,32 @@ export function ChapterSpeakingWritingCard({
             </p>
           </div>
         </div>
-        <span className="px-2 py-0.5 rounded-full text-[9px] font-extrabold bg-indigo-100 text-indigo-700 dark:bg-indigo-900/60 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
-          4 Kỹ Năng
-        </span>
+
+        <div className="flex items-center gap-2 shrink-0">
+          <span className="px-2 py-0.5 rounded-full text-[9px] font-extrabold bg-indigo-100 text-indigo-700 dark:bg-indigo-900/60 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
+            4 Kỹ Năng
+          </span>
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation()
+              setIsExpanded((prev) => !prev)
+            }}
+            className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-white/80 hover:bg-white dark:bg-slate-900/80 dark:hover:bg-slate-800 border border-indigo-200/70 dark:border-indigo-800/70 text-slate-700 dark:text-slate-200 text-xs font-semibold transition-colors cursor-pointer"
+          >
+            <span className="hidden sm:inline">
+              {isExpanded
+                ? isVi ? 'Thu gọn' : 'Collapse'
+                : isVi ? 'Mở rộng' : 'Expand'}
+            </span>
+            {isExpanded ? <ChevronUp className="w-3.5 h-3.5 text-slate-500" /> : <ChevronDown className="w-3.5 h-3.5 text-slate-500" />}
+          </button>
+        </div>
       </div>
 
-      <CourseAssessmentConfigFields value={module.assessment_config} onChange={assessment_config => onUpdateModule({ assessment_config })} />
+      {isExpanded && (
+        <div className="p-3.5 space-y-3">
+          <CourseAssessmentConfigFields value={module.assessment_config} onChange={assessment_config => onUpdateModule({ assessment_config })} />
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
         <div className="rounded-xl border border-slate-200/90 bg-white dark:border-slate-800 dark:bg-slate-900 p-3 space-y-2.5 shadow-2xs">
           <div className="flex items-center justify-between">
@@ -203,6 +232,8 @@ export function ChapterSpeakingWritingCard({
           </div>
         </div>
       </div>
+        </div>
+      )}
     </div>
   )
 }

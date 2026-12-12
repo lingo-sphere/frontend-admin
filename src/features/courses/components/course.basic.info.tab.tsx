@@ -1,6 +1,7 @@
 // Tab thông tin cơ bản của khóa học tích hợp trình soạn thảo Rich Text.
 
-import { useMemo, useEffect } from 'react'
+import { useMemo, useEffect, useState } from 'react'
+import { ChevronDown, ChevronUp, Info } from 'lucide-react'
 import type { CourseAssessmentConfig } from '@/features/courses/components/course.assessment.config.fields'
 import { NumberInput } from '@/components/number.input'
 import { RichTextEditor } from '@/components/rich.text.editor'
@@ -104,6 +105,7 @@ export function CourseBasicInfoTab({
 }: CourseBasicInfoTabProps) {
   const user = useAuthStore((state) => state.user)
   const profile = useAuthStore((state) => state.profile)
+  const [isBasicInfoExpanded, setIsBasicInfoExpanded] = useState(false)
 
   const categoryOptions: SelectOption[] = useMemo(() => {
     return Object.entries(categoryLabels).map(([key, label]) => ({
@@ -130,32 +132,84 @@ export function CourseBasicInfoTab({
 
   return (
     <div className="space-y-6">
-      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-slate-900">
-        <div className="flex items-center justify-between gap-4 mb-5 pb-3 border-b border-slate-200 dark:border-slate-800">
-          <h2 className="text-base font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
-            <span>{isVi ? '1. Thông tin cơ bản khóa học' : '1. Basic Course Information'}</span>
-          </h2>
-          <div className="flex items-center gap-2.5">
-            <label className="text-xs font-semibold text-slate-600 dark:text-slate-400 cursor-pointer" onClick={() => onChange({ is_published: !formData.is_published })}>
-              {isVi ? 'Công khai khóa học' : 'Published'}
-            </label>
+      <div className="rounded-2xl border border-slate-200 bg-white shadow-xs dark:border-slate-800 dark:bg-slate-900 overflow-hidden">
+        <div
+          onClick={() => setIsBasicInfoExpanded((prev) => !prev)}
+          className={`flex flex-wrap items-center justify-between gap-4 p-5 sm:px-6 cursor-pointer select-none transition-colors hover:bg-slate-50/70 dark:hover:bg-slate-800/40 ${
+            isBasicInfoExpanded ? 'border-b border-slate-200 dark:border-slate-800' : ''
+          }`}
+        >
+          <div className="flex items-center gap-2.5 min-w-0">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-600/15 text-indigo-600 dark:bg-indigo-500/20 dark:text-indigo-400 ring-1 ring-indigo-500/30">
+              <Info className="h-5 w-5" />
+            </span>
+            <div className="min-w-0">
+              <h2 className="text-base font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+                <span>{isVi ? '1. Thông tin cơ bản khóa học' : '1. Basic Course Information'}</span>
+              </h2>
+              {!isBasicInfoExpanded && (
+                <p className="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">
+                  {formData.title
+                    ? formData.title
+                    : isVi
+                      ? 'Nhấn để mở và thiết lập tên, danh mục, giá, mô tả, ảnh bìa...'
+                      : 'Click to expand and configure title, category, price, description...'}
+                </p>
+              )}
+            </div>
+          </div>
+
+          <div className="flex items-center gap-3 shrink-0">
+            <div
+              className="flex items-center gap-2.5"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <label
+                className="text-xs font-semibold text-slate-600 dark:text-slate-400 cursor-pointer"
+                onClick={() => onChange({ is_published: !formData.is_published })}
+              >
+                {isVi ? 'Công khai khóa học' : 'Published'}
+              </label>
+              <button
+                type="button"
+                onClick={() => onChange({ is_published: !formData.is_published })}
+                className={`relative inline-flex h-5 w-10 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
+                  formData.is_published ? 'bg-indigo-600' : 'bg-slate-300 dark:bg-slate-700'
+                }`}
+              >
+                <span
+                  className={`inline-block h-4 w-4 transform rounded-full bg-white shadow-md transition duration-200 ease-in-out ${
+                    formData.is_published ? 'translate-x-5' : 'translate-x-0'
+                  }`}
+                />
+              </button>
+            </div>
+
             <button
               type="button"
-              onClick={() => onChange({ is_published: !formData.is_published })}
-              className={`relative inline-flex h-5 w-10 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
-                formData.is_published ? 'bg-indigo-600' : 'bg-slate-300 dark:bg-slate-700'
-              }`}
+              onClick={(e) => {
+                e.stopPropagation()
+                setIsBasicInfoExpanded((prev) => !prev)
+              }}
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold transition-colors cursor-pointer"
             >
-              <span
-                className={`inline-block h-4 w-4 transform rounded-full bg-white shadow-md transition duration-200 ease-in-out ${
-                  formData.is_published ? 'translate-x-5' : 'translate-x-0'
-                }`}
-              />
+              <span className="hidden sm:inline">
+                {isBasicInfoExpanded
+                  ? isVi ? 'Thu gọn' : 'Collapse'
+                  : isVi ? 'Mở rộng' : 'Expand'}
+              </span>
+              {isBasicInfoExpanded ? (
+                <ChevronUp className="w-4 h-4 text-slate-500" />
+              ) : (
+                <ChevronDown className="w-4 h-4 text-slate-500" />
+              )}
             </button>
           </div>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        {isBasicInfoExpanded && (
+          <div className="p-5 sm:p-6">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           <div className="lg:col-span-7 space-y-4">
             <div>
               <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
@@ -290,6 +344,8 @@ export function CourseBasicInfoTab({
             <CourseInstructorCard formData={formData} isVi={isVi} />
           </div>
         </div>
+          </div>
+        )}
       </div>
 
       <CourseFinalTestCard formData={formData} onChange={onChange} isVi={isVi} />

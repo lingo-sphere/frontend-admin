@@ -1,7 +1,8 @@
 // Component giao diện cấu hình tiêu chuẩn đánh giá Nói và Viết cho khóa học TOEIC 4 kỹ năng.
+import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Input, InputNumber, Tag, Tooltip } from 'antd'
-import { Mic, PenTool, Scale, Info, Sliders } from 'lucide-react'
+import { Mic, PenTool, Scale, Info, Sliders, ChevronDown, ChevronUp } from 'lucide-react'
 import { api } from '@/services/api.client'
 import { CustomSelect } from '@/components/custom.select'
 
@@ -67,12 +68,15 @@ export function CourseAssessmentConfigFields({
   value?: CourseAssessmentConfig
   onChange: (val: CourseAssessmentConfig) => void
 }) {
+  const [isExpanded, setIsExpanded] = useState(false)
+
   const profiles = useQuery({
     queryKey: ['measurement-profiles'],
     queryFn: () =>
       api.get<Array<{ _id: string; name: string; version: string; comparison_group: string }>>(
         '/progress/measurement-profiles'
       ),
+    enabled: isExpanded,
   })
 
   const measurementProfileOptions = [
@@ -86,13 +90,18 @@ export function CourseAssessmentConfigFields({
   const isWritingSentence = value.writing?.exercise_type === 'SENTENCE_COMPLETION'
 
   return (
-    <div className="rounded-2xl border border-slate-200/90 bg-white/90 dark:border-slate-800 dark:bg-slate-900/90 p-4 sm:p-5 space-y-5 shadow-xs">
-      <div className="flex items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
-        <div className="flex items-center gap-2.5">
-          <div className="p-1.5 rounded-xl bg-indigo-50 text-indigo-600 dark:bg-indigo-950/50 dark:text-indigo-400">
+    <div className="rounded-2xl border border-slate-200/90 bg-white/90 dark:border-slate-800 dark:bg-slate-900/90 shadow-xs overflow-hidden">
+      <div
+        onClick={() => setIsExpanded((prev) => !prev)}
+        className={`flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 p-4 sm:px-5 cursor-pointer select-none transition-colors hover:bg-slate-50/70 dark:hover:bg-slate-800/40 ${
+          isExpanded ? 'border-b border-slate-100 dark:border-slate-800' : ''
+        }`}
+      >
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div className="p-1.5 rounded-xl bg-indigo-50 text-indigo-600 dark:bg-indigo-950/50 dark:text-indigo-400 shrink-0">
             <Sliders className="w-4 h-4" />
           </div>
-          <div>
+          <div className="min-w-0">
             <h5 className="text-xs font-bold text-slate-800 dark:text-slate-100 uppercase tracking-wider">
               Cấu hình đánh giá Nói / Viết (Assessment Rubric)
             </h5>
@@ -101,12 +110,27 @@ export function CourseAssessmentConfigFields({
             </p>
           </div>
         </div>
-        <Tag color="purple" className="m-0 font-semibold text-[10px] uppercase">
-          AI Evaluator
-        </Tag>
+        <div className="flex items-center gap-2 shrink-0">
+          <Tag color="purple" className="m-0 font-semibold text-[10px] uppercase">
+            AI Evaluator
+          </Tag>
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation()
+              setIsExpanded((prev) => !prev)
+            }}
+            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold transition-colors cursor-pointer"
+          >
+            <span className="hidden sm:inline">{isExpanded ? 'Thu gọn' : 'Mở rộng'}</span>
+            {isExpanded ? <ChevronUp className="w-3.5 h-3.5 text-slate-500" /> : <ChevronDown className="w-3.5 h-3.5 text-slate-500" />}
+          </button>
+        </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      {isExpanded && (
+        <div className="p-4 sm:p-5 space-y-5">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div className="space-y-1.5">
           <label className="text-xs font-bold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
             <span>Nhóm đề tương đương để đo tiến bộ</span>
@@ -494,6 +518,8 @@ export function CourseAssessmentConfigFields({
           })}
         </div>
       </div>
+        </div>
+      )}
     </div>
   )
 }

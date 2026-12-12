@@ -1,10 +1,13 @@
 // Component quan ly va hien thi toan bo noi dung cua mot chuong hoc.
 
+import { useState } from 'react'
 import {
   Plus,
   BookOpen,
   Film,
   Award,
+  ChevronDown,
+  ChevronUp,
 } from 'lucide-react'
 import { ChapterLessonCard } from '@/features/courses/components/chapter.lesson.card'
 import { ChapterAssessmentCard } from '@/features/courses/components/chapter.assessment.card'
@@ -61,6 +64,14 @@ export function CourseChapterCard({
   onOpenStudio,
   formatDurationDisplay,
 }: CourseChapterCardProps) {
+  const [isBasicInfoExpanded, setIsBasicInfoExpanded] = useState(false)
+  const [isLessonsExpanded, setIsLessonsExpanded] = useState(false)
+
+  const handleAddLesson = () => {
+    setIsLessonsExpanded(true)
+    onAddLesson()
+  }
+
   const modDuration = module.lessons.reduce(
     (acc, l) => acc + (Number(l.duration_minutes) || 0),
     0
@@ -103,71 +114,104 @@ export function CourseChapterCard({
         passingScore={passingScore}
         onToggleExpand={onToggleExpand}
         onRemoveModule={onRemoveModule}
-        onAddLesson={onAddLesson}
+        onAddLesson={handleAddLesson}
         onMoveModuleUp={onMoveModuleUp}
         onMoveModuleDown={onMoveModuleDown}
       />
 
       {isExpanded && (
         <div className="p-4 sm:p-6 space-y-6 bg-slate-50/50 dark:bg-slate-950/50">
-          <div className="rounded-2xl border border-slate-200/90 bg-white p-4 dark:border-slate-800 dark:bg-slate-900 shadow-2xs space-y-3">
-            <div className="flex items-center gap-2 pb-2 border-b border-slate-100 dark:border-slate-800">
-              <BookOpen className="w-4 h-4 text-indigo-600" />
-              <h4 className="text-xs font-extrabold uppercase tracking-wide text-slate-800 dark:text-slate-200">
-                {isVi ? `Thông Tin Cơ Bản Chương ${moduleIndex + 1}` : `Chapter ${moduleIndex + 1} Basic Information`}
-              </h4>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="space-y-1.5">
-                <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
-                  {isVi ? 'Tiêu đề chương học' : 'Chapter Title'} <span className="text-rose-500">*</span>
-                </label>
-                <input
-                  type="text"
-                  value={module.title}
-                  onChange={(e) => onUpdateModule({ title: e.target.value })}
-                  placeholder={isVi ? 'VD: Phương pháp xử lý bẫy Part 1 & Từ vựng...' : 'e.g. Part 1 Traps and Core Vocabulary...'}
-                  className="w-full h-10 px-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-indigo-500 focus:bg-white dark:bg-slate-950 dark:border-slate-700 dark:text-slate-100"
-                />
+          <div className="rounded-2xl border border-slate-200/90 bg-white dark:border-slate-800 dark:bg-slate-900 shadow-2xs overflow-hidden">
+            <div
+              onClick={() => setIsBasicInfoExpanded((prev) => !prev)}
+              className={`flex items-center justify-between gap-2 p-4 cursor-pointer select-none transition-colors hover:bg-slate-50/70 dark:hover:bg-slate-800/40 ${
+                isBasicInfoExpanded ? 'border-b border-slate-100 dark:border-slate-800' : ''
+              }`}
+            >
+              <div className="flex items-center gap-2 min-w-0">
+                <BookOpen className="w-4 h-4 text-indigo-600 shrink-0" />
+                <h4 className="text-xs font-extrabold uppercase tracking-wide text-slate-800 dark:text-slate-200 truncate">
+                  {isVi ? `Thông Tin Cơ Bản Chương ${moduleIndex + 1}` : `Chapter ${moduleIndex + 1} Basic Information`}
+                </h4>
               </div>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation()
+                  setIsBasicInfoExpanded((prev) => !prev)
+                }}
+                className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold transition-colors cursor-pointer shrink-0"
+              >
+                <span className="hidden sm:inline">
+                  {isBasicInfoExpanded
+                    ? isVi ? 'Thu gọn' : 'Collapse'
+                    : isVi ? 'Mở rộng' : 'Expand'}
+                </span>
+                {isBasicInfoExpanded ? (
+                  <ChevronUp className="w-3.5 h-3.5 text-slate-500" />
+                ) : (
+                  <ChevronDown className="w-3.5 h-3.5 text-slate-500" />
+                )}
+              </button>
+            </div>
 
-              <div className="space-y-1.5">
-                <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
-                  {isVi ? 'Mô tả ngắn về chương' : 'Chapter Description'}
-                </label>
-                <input
-                  type="text"
-                  value={module.description}
-                  onChange={(e) => onUpdateModule({ description: e.target.value })}
-                  placeholder={isVi ? 'VD: Nắm vững 300 từ vựng miêu tả tranh và cách nghe động từ...' : 'Summary of topics covered...'}
-                  className="w-full h-10 px-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-indigo-500 focus:bg-white dark:bg-slate-950 dark:border-slate-700 dark:text-slate-100"
-                />
+            {isBasicInfoExpanded && (
+              <div className="p-4 space-y-3">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
+                      {isVi ? 'Tiêu đề chương học' : 'Chapter Title'} <span className="text-rose-500">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      value={module.title}
+                      onChange={(e) => onUpdateModule({ title: e.target.value })}
+                      placeholder={isVi ? 'VD: Phương pháp xử lý bẫy Part 1 & Từ vựng...' : 'e.g. Part 1 Traps and Core Vocabulary...'}
+                      className="w-full h-10 px-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-indigo-500 focus:bg-white dark:bg-slate-950 dark:border-slate-700 dark:text-slate-100"
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
+                      {isVi ? 'Mô tả ngắn về chương' : 'Chapter Description'}
+                    </label>
+                    <input
+                      type="text"
+                      value={module.description}
+                      onChange={(e) => onUpdateModule({ description: e.target.value })}
+                      placeholder={isVi ? 'VD: Nắm vững 300 từ vựng miêu tả tranh và cách nghe động từ...' : 'Summary of topics covered...'}
+                      className="w-full h-10 px-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-indigo-500 focus:bg-white dark:bg-slate-950 dark:border-slate-700 dark:text-slate-100"
+                    />
+                  </div>
+                </div>
+
+                <div className="pt-3 border-t border-slate-100 dark:border-slate-800">
+                  <R2MediaUploader
+                    type="document"
+                    value={module.theory_file_url || ''}
+                    fileName={module.theory_file_name || ''}
+                    onChange={(url) => onUpdateModule({ theory_file_url: url })}
+                    onFileNameChange={(name) => onUpdateModule({ theory_file_name: name })}
+                    folder={`${chapterFolder}/documents`}
+                    label={isVi ? `Tài liệu lý thuyết / Đề cương Chương ${moduleIndex + 1} (PDF, Docx, PPT...)` : `Chapter ${moduleIndex + 1} Theory Document`}
+                    isVi={isVi}
+                  />
+                </div>
               </div>
-            </div>
-
-            <div className="pt-3 border-t border-slate-100 dark:border-slate-800">
-              <R2MediaUploader
-                type="document"
-                value={module.theory_file_url || ''}
-                fileName={module.theory_file_name || ''}
-                onChange={(url) => onUpdateModule({ theory_file_url: url })}
-                onFileNameChange={(name) => onUpdateModule({ theory_file_name: name })}
-                folder={`${chapterFolder}/documents`}
-                label={isVi ? `Tài liệu lý thuyết / Đề cương Chương ${moduleIndex + 1} (PDF, Docx, PPT...)` : `Chapter ${moduleIndex + 1} Theory Document`}
-                isVi={isVi}
-              />
-            </div>
+            )}
           </div>
 
           <div className="relative pl-5 sm:pl-7 border-l-2 border-indigo-200 dark:border-indigo-900 ml-2 sm:ml-3 space-y-6">
             <div className="relative space-y-3">
-              <div className="absolute -left-[29px] sm:-left-[37px] top-0 w-6 h-6 rounded-full bg-indigo-600 text-white flex items-center justify-center shadow-xs ring-4 ring-indigo-100 dark:ring-indigo-950">
+              <div className="absolute -left-[29px] sm:-left-[37px] top-3 w-6 h-6 rounded-full bg-indigo-600 text-white flex items-center justify-center shadow-xs ring-4 ring-indigo-100 dark:ring-indigo-950">
                 <Film className="w-3 h-3" />
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
+              <div
+                onClick={() => setIsLessonsExpanded((prev) => !prev)}
+                className="flex flex-wrap items-center justify-between gap-2 p-3 sm:px-4 rounded-2xl border border-slate-200/90 bg-white dark:border-slate-800 dark:bg-slate-900 cursor-pointer select-none transition-colors hover:bg-slate-50/70 dark:hover:bg-slate-800/40 shadow-2xs"
+              >
+                <div className="min-w-0">
                   <h4 className="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-slate-100 flex items-center gap-2">
                     <span>
                       {isVi
@@ -184,9 +228,29 @@ export function CourseChapterCard({
                       : `Lessons are numbered ${moduleIndex + 1}.1, ${moduleIndex + 1}.2... in learning order`}
                   </p>
                 </div>
+
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    setIsLessonsExpanded((prev) => !prev)
+                  }}
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold transition-colors cursor-pointer shrink-0"
+                >
+                  <span className="hidden sm:inline">
+                    {isLessonsExpanded
+                      ? isVi ? 'Thu gọn' : 'Collapse'
+                      : isVi ? 'Mở rộng' : 'Expand'}
+                  </span>
+                  {isLessonsExpanded ? (
+                    <ChevronUp className="w-4 h-4 text-slate-500" />
+                  ) : (
+                    <ChevronDown className="w-4 h-4 text-slate-500" />
+                  )}
+                </button>
               </div>
 
-              {!hasLessons ? (
+              {isLessonsExpanded && (!hasLessons ? (
                 <div className="text-center py-8 border-2 border-dashed border-slate-300 rounded-2xl bg-white/70 dark:border-slate-800 dark:bg-slate-900/50 space-y-2">
                   <Film className="w-8 h-8 text-slate-400 mx-auto" />
                   <p className="text-xs font-bold text-slate-700 dark:text-slate-300">
@@ -242,7 +306,7 @@ export function CourseChapterCard({
                     </button>
                   </div>
                 </div>
-              )}
+              ))}
             </div>
 
             <div className="relative pt-2">

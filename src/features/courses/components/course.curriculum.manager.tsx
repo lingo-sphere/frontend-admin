@@ -1,5 +1,6 @@
 // Quan ly toan dien chuong trinh giang day cua khoa hoc.
 
+import { useState } from 'react'
 import { Film, Plus } from 'lucide-react'
 import { ExamQuestionStudioModal } from '@/features/courses/components/exam.question.studio.modal'
 import { CourseChapterCard } from '@/features/courses/components/course.chapter.card'
@@ -26,6 +27,8 @@ export function CourseCurriculumManager({
   is4Skills = false,
   courseFolder,
 }: CourseCurriculumManagerProps) {
+  const [isSectionExpanded, setIsSectionExpanded] = useState(false)
+
   const {
     expandedModules,
     studioModalState,
@@ -52,25 +55,34 @@ export function CourseCurriculumManager({
     scrollToChapter,
   } = useCourseCurriculum({ modules, onChange })
 
+  const handleAddModule = () => {
+    setIsSectionExpanded(true)
+    addModule()
+  }
+
   return (
-    <div className="rounded-3xl border border-slate-200/90 bg-white p-5 sm:p-7 shadow-xs dark:border-slate-800 dark:bg-slate-900 space-y-6">
+    <div className="rounded-3xl border border-slate-200/90 bg-white shadow-xs dark:border-slate-800 dark:bg-slate-900 overflow-hidden">
       <CourseCurriculumHeader
         isVi={isVi}
         modulesCount={modules.length}
         totalLessons={totalLessons}
         totalMinutes={totalMinutes}
         totalTests={totalTests}
+        isSectionExpanded={isSectionExpanded}
         areAllExpanded={areAllExpanded}
+        onToggleSectionExpand={() => setIsSectionExpanded((prev) => !prev)}
         onToggleExpandAll={toggleExpandAll}
-        onAddModule={addModule}
+        onAddModule={handleAddModule}
       />
 
-      <CourseCurriculumOutline
-        isVi={isVi}
-        modules={modules}
-        expandedModules={expandedModules}
-        onScrollToChapter={scrollToChapter}
-      />
+      {isSectionExpanded && (
+        <div className="p-5 sm:p-7 space-y-6">
+          <CourseCurriculumOutline
+            isVi={isVi}
+            modules={modules}
+            expandedModules={expandedModules}
+            onScrollToChapter={scrollToChapter}
+          />
 
       {modules.length === 0 ? (
         <div className="py-16 px-4 rounded-3xl border-2 border-dashed border-indigo-200 dark:border-indigo-900/60 text-center space-y-4 bg-gradient-to-b from-indigo-50/30 to-slate-50/50 dark:from-indigo-950/20 dark:to-slate-950/40">
@@ -149,7 +161,7 @@ export function CourseCurriculumManager({
           <div className="pt-2">
             <button
               type="button"
-              onClick={addModule}
+              onClick={handleAddModule}
               className="w-full flex items-center justify-center gap-2 py-3.5 rounded-2xl border-2 border-dashed border-indigo-300 dark:border-indigo-800 bg-indigo-50/40 hover:bg-indigo-50 dark:bg-indigo-950/20 dark:hover:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300 text-xs font-extrabold transition-all shadow-2xs cursor-pointer group"
             >
               <span className="w-6 h-6 rounded-lg bg-indigo-600 text-white flex items-center justify-center group-hover:scale-110 transition-transform">
@@ -162,6 +174,8 @@ export function CourseCurriculumManager({
               </span>
             </button>
           </div>
+        </div>
+      )}
         </div>
       )}
 

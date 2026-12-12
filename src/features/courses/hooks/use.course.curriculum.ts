@@ -10,7 +10,7 @@ interface UseCourseCurriculumProps {
 }
 
 export function useCourseCurriculum({ modules, onChange }: UseCourseCurriculumProps) {
-  const [expandedModules, setExpandedModules] = useState<string[]>(modules.map((m) => m.id))
+  const [expandedModules, setExpandedModules] = useState<string[]>([])
 
   const [studioModalState, setStudioModalState] = useState<{
     isOpen: boolean
@@ -119,6 +119,7 @@ export function useCourseCurriculum({ modules, onChange }: UseCourseCurriculumPr
   }
 
   const addLesson = (moduleId: string) => {
+    setExpandedModules((prev) => (prev.includes(moduleId) ? prev : [...prev, moduleId]))
     onChange(
       modules.map((m) => {
         if (m.id !== moduleId) return m

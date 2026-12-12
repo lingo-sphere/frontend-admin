@@ -48,7 +48,7 @@ export function ChapterLessonCard({
   onRemove,
   formatDurationDisplay,
 }: ChapterLessonCardProps) {
-  const [isExpanded, setIsExpanded] = useState<boolean>(!lesson.video_url)
+  const [isExpanded, setIsExpanded] = useState<boolean>(false)
 
   const hasVideo = Boolean(lesson.video_url && lesson.video_url.trim().length > 0)
   const durationLabel = formatDurationDisplay(lesson.duration_seconds, lesson.duration_minutes)
