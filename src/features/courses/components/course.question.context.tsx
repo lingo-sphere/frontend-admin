@@ -23,8 +23,9 @@ export function CourseQuestionContext({
   const { contexts, isLoading, error } = usePracticeContexts()
   const grammarTree = useGrammarTree()
   const id = `course-question-context-${index}`
+  const selectClassName =
+    '!w-full !rounded-full !border-slate-200 !bg-white !px-4 !text-[13px] !font-medium hover:!border-indigo-300 dark:!border-slate-700 dark:!bg-slate-900 dark:!text-slate-200'
   const selectClassNames = {
-    root: '!w-full !rounded-full !border-slate-200 !bg-white !px-4 !text-[13px] !font-medium hover:!border-indigo-300 dark:!border-slate-700 dark:!bg-slate-900 dark:!text-slate-200',
     placeholder: '!text-slate-400',
     popup: {
       root: '!rounded-2xl !border !border-slate-200 !p-2 !shadow-xl dark:!border-slate-700 dark:!bg-slate-900',
@@ -32,7 +33,7 @@ export function CourseQuestionContext({
   }
   return (
     <ConfigProvider
-      theme={{ token: { borderRadius: 20, controlHeight: 40, fontSize: 13 } }}
+      theme={{ token: { borderRadius: 8, controlHeight: 40, fontSize: 13 } }}
     >
       <div className="mt-3 grid grid-cols-1 gap-4 rounded-2xl border border-slate-200/80 bg-slate-50/60 p-4 dark:border-slate-700 dark:bg-slate-800/30 sm:grid-cols-2">
         <div className="min-w-0 space-y-2">
@@ -50,7 +51,9 @@ export function CourseQuestionContext({
                 ? `Ngữ cảnh câu ${index + 1}`
                 : `Context for question ${index + 1}`
             }
+            className={selectClassName}
             classNames={selectClassNames}
+            popupMatchSelectWidth
             suffixIcon={
               <ChevronDown
                 className="size-4 text-slate-400"
@@ -105,7 +108,9 @@ export function CourseQuestionContext({
                 ? `Ngữ pháp câu ${index + 1}`
                 : `Grammar topic for question ${index + 1}`
             }
+            className={selectClassName}
             classNames={selectClassNames}
+            popupMatchSelectWidth
             suffixIcon={
               <ChevronDown
                 className="size-4 text-slate-400"
