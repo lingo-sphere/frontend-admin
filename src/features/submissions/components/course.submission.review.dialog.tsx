@@ -5,6 +5,7 @@ import { api } from '@/services/api.client';
 import { useAuthStore } from '@/features/auth/store/auth.store';
 import { usePermission } from '@/features/rbac/hooks/use.permission';
 import { GradingWorkspace } from '@/features/submissions/components/grading.workspace';
+import { RichTextContent } from '@/components/rich.text.content';
 import { TeacherReviewDecisionSelect, type TeacherReviewDecision } from '@/features/submissions/components/teacher.review.decision';
 import { SubmissionReviewSummary } from '@/features/submissions/components/submission.review.summary';
 import { GradingComparison } from '@/features/submissions/components/grading.comparison';
@@ -177,7 +178,7 @@ function CourseAiSubmissionReviewDialog({
         {modeNavigation}
         {readOnly && <p className="rounded-lg border p-3 text-sm">Tab này chỉ dùng đối chiếu. Điểm học viên được chốt từ phiếu của một giáo viên; không sửa qua phiếu phúc khảo cũ.</p>}
 
-        {!!submission.task_snapshot && <section className="rounded-xl border border-slate-200 p-3 text-sm space-y-2"><h4 className="font-semibold">Đề bài gốc</h4>{Boolean((submission.task_snapshot as Record<string, unknown>).prompt_file_url) && <a className="block text-indigo-600 underline" href={resolveMediaUrl(String((submission.task_snapshot as Record<string, unknown>).prompt_file_url))} target="_blank" rel="noopener noreferrer">Mở hình ảnh / tư liệu đề bài</a>}<p className="whitespace-pre-wrap">{String((submission.task_snapshot as Record<string, unknown>).task_prompt || '')}</p>{['instruction', 'source_text', 'reference_text', 'task_requirements'].map(key => {
+        {!!submission.task_snapshot && <section className="rounded-xl border border-slate-200 p-3 text-sm space-y-2"><h4 className="font-semibold">Đề bài gốc</h4>{Boolean((submission.task_snapshot as Record<string, unknown>).prompt_file_url) && <a className="block text-indigo-600 underline" href={resolveMediaUrl(String((submission.task_snapshot as Record<string, unknown>).prompt_file_url))} target="_blank" rel="noopener noreferrer">Mở hình ảnh / tư liệu đề bài</a>}<RichTextContent html={String((submission.task_snapshot as Record<string, unknown>).task_prompt || '')} className="text-sm" />{['instruction', 'source_text', 'reference_text', 'task_requirements'].map(key => {
           const value = (submission.task_snapshot as Record<string, unknown>)[key];
           return value ? <p key={key} className="whitespace-pre-wrap">{Array.isArray(value) ? value.map(item => typeof item === 'object' ? JSON.stringify(item) : String(item)).join('\n') : String(value)}</p> : null;
         })}</section>}

@@ -12,6 +12,7 @@ import {
   ChevronUp,
 } from 'lucide-react'
 import { CourseAssessmentConfigFields } from '@/features/courses/components/course.assessment.config.fields'
+import { RichTextEditor } from '@/components/rich.text.editor'
 import type { CourseModule } from '@/features/courses/components/course.basic.info.tab'
 import { resolveMediaUrl } from '@/lib/media.utils'
 
@@ -103,12 +104,11 @@ export function ChapterSpeakingWritingCard({
             )}
           </div>
 
-          <textarea
-            rows={2}
+          <RichTextEditor
             value={module.speaking_prompt || ''}
-            onChange={(e) => onUpdateModule({ speaking_prompt: e.target.value })}
+            onChange={(val) => onUpdateModule({ speaking_prompt: val })}
             placeholder={isVi ? 'Nhập chủ đề luyện nói cho chương này...' : 'Enter speaking prompt for this chapter...'}
-            className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-950 p-2 text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-amber-500 leading-relaxed resize-none"
+            minHeight={130}
           />
 
           <div className="space-y-1">
@@ -174,12 +174,11 @@ export function ChapterSpeakingWritingCard({
             )}
           </div>
 
-          <textarea
-            rows={2}
+          <RichTextEditor
             value={module.writing_prompt || ''}
-            onChange={(e) => onUpdateModule({ writing_prompt: e.target.value })}
+            onChange={(val) => onUpdateModule({ writing_prompt: val })}
             placeholder={isVi ? 'Nhập câu hỏi hoặc đề bài viết luận cho chương này...' : 'Enter writing prompt for this chapter...'}
-            className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-950 p-2 text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-emerald-500 leading-relaxed resize-none"
+            minHeight={130}
           />
 
           <div className="space-y-1">

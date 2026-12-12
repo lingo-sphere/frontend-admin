@@ -1,14 +1,13 @@
 // Quản lý đề thi và tài liệu đính kèm cho kỹ năng Nói & Viết TOEIC 4 kỹ năng.
 import React, { useRef, useState } from 'react'
-import { Input, Button, Tag } from 'antd'
+import { Button, Tag } from 'antd'
 import { Sparkles, Mic, PenTool, FileDown, Trash2, Loader2, Upload, ChevronDown, ChevronUp } from 'lucide-react'
 import { CourseAssessmentConfigFields } from '@/features/courses/components/course.assessment.config.fields'
+import { RichTextEditor } from '@/components/rich.text.editor'
 import { mediaAdminService } from '@/features/media/services/media.service'
 import { toast } from '@/store/toast.store'
 import { resolveMediaUrl } from '@/lib/media.utils'
 import type { CourseFormData } from '@/features/courses/components/course.basic.info.tab'
-
-const { TextArea } = Input
 
 interface CourseFinalTestSkillsSectionProps {
   formData: CourseFormData
@@ -157,12 +156,11 @@ export function CourseFinalTestSkillsSection({
             <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-400 block">
               Nội dung câu hỏi / Chủ đề nói:
             </span>
-            <TextArea
-              autoSize={{ minRows: 3, maxRows: 6 }}
+            <RichTextEditor
               value={formData.final_test_speaking_prompt || ''}
-              onChange={(e) => onChange({ ...formData, final_test_speaking_prompt: e.target.value })}
+              onChange={(val) => onChange({ ...formData, final_test_speaking_prompt: val })}
               placeholder="Nhập câu hỏi hoặc chủ đề luyện nói cho học viên (ví dụ: Please introduce yourself and talk about your favorite vacation in 1-2 minutes)..."
-              className="rounded-xl text-xs"
+              minHeight={140}
             />
           </div>
 
@@ -240,12 +238,11 @@ export function CourseFinalTestSkillsSection({
             <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-400 block">
               Nội dung đề bài luận:
             </span>
-            <TextArea
-              autoSize={{ minRows: 3, maxRows: 6 }}
+            <RichTextEditor
               value={formData.final_test_writing_prompt || ''}
-              onChange={(e) => onChange({ ...formData, final_test_writing_prompt: e.target.value })}
+              onChange={(val) => onChange({ ...formData, final_test_writing_prompt: val })}
               placeholder="Nhập đề bài viết luận cho học viên (ví dụ: Write a paragraph of 100-150 words describing advantages and disadvantages of remote work)..."
-              className="rounded-xl text-xs"
+              minHeight={140}
             />
           </div>
 

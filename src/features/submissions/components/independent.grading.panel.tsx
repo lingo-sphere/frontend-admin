@@ -22,6 +22,7 @@ import { api } from '@/services/api.client'
 import { TeacherQuestionReviewCard } from '@/features/submissions/components/teacher.question.review.card'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { resolveMediaUrl } from '@/features/media/utils/media.utils'
+import { RichTextContent } from '@/components/rich.text.content'
 import { TeacherRubricEditor } from '@/features/submissions/components/teacher.rubric.editor'
 import { SeekableAudioPlayer } from '@/features/submissions/components/seekable.audio.player'
 import {
@@ -481,9 +482,7 @@ function IndependentForm({
             </p>
           )}
           {[...new Set(promptTexts)].map((p, i) => (
-            <p key={i} className="whitespace-pre-wrap break-words text-sm leading-7">
-              {p}
-            </p>
+            <RichTextContent key={i} html={p} className="text-sm leading-7" />
           ))}
           {Array.isArray(task.task_requirements) && (
             <ul className="list-disc space-y-1 pl-5 text-sm">
