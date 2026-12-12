@@ -1,7 +1,8 @@
-import { useDashboardLocale } from '@/features/dashboard/hooks/use.dashboard.locale'
-// Component bảng danh sách khóa học và đội ngũ giảng dạy theo phong cách Vuexy Admin.
+// Bảng danh sách khóa học và đội ngũ giảng dạy theo phong cách Vuexy Admin.
+
 import { useState, useMemo, useRef, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { Image } from 'antd'
 import {
   Search,
   ChevronLeft,
@@ -11,10 +12,10 @@ import {
   Layers,
   Eye,
   X,
-  ExternalLink,
   Users,
   GraduationCap,
 } from 'lucide-react'
+import { useDashboardLocale } from '@/features/dashboard/hooks/use.dashboard.locale'
 import { resolveMediaUrl, IMAGE_FALLBACK_PLACEHOLDER } from '@/lib/media.utils'
 import type { Course } from '@/features/courses/schemas/course.schema'
 
@@ -426,53 +427,17 @@ export function VuexyProjectsTableCard({ courses, isLoading = false }: VuexyProj
       </div>
 
       {previewImage && (
-        <div
-          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-200"
-          onClick={() => setPreviewImage(null)}
-        >
-          <div
-            className="bg-white dark:bg-[#2f3349] rounded-2xl max-w-2xl w-full overflow-hidden shadow-2xl border border-slate-200 dark:border-slate-700"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="p-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <BookOpen className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
-                <h6 className="text-sm font-semibold text-slate-800 dark:text-slate-100 line-clamp-1">
-                  {previewImage.title}
-                </h6>
-              </div>
-              <button
-                type="button"
-                onClick={() => setPreviewImage(null)}
-                aria-label={t('closePreview')}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <div className="p-4 bg-slate-900/5 dark:bg-black/20 flex items-center justify-center max-h-[70vh] overflow-hidden">
-              <img
-                src={previewImage.url}
-                alt={previewImage.title}
-                className="max-h-[65vh] w-auto max-w-full rounded-xl object-contain shadow-md"
-              />
-            </div>
-
-            <div className="p-3 bg-slate-50 dark:bg-slate-800/50 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs">
-              <span className="text-slate-400">{t('coverDescription')}</span>
-              <a
-                href={previewImage.url}
-                target="_blank"
-                rel="noreferrer"
-                className="flex items-center gap-1 text-indigo-600 dark:text-indigo-400 hover:underline font-semibold"
-              >
-                <span>{t('openNewTab')}</span>
-                <ExternalLink className="w-3.5 h-3.5" />
-              </a>
-            </div>
-          </div>
-        </div>
+        <Image
+          style={{ display: 'none' }}
+          src={previewImage.url}
+          alt={previewImage.title}
+          preview={{
+            open: true,
+            onOpenChange: (open) => {
+              if (!open) setPreviewImage(null)
+            },
+          }}
+        />
       )}
     </div>
   )

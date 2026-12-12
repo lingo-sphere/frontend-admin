@@ -1,7 +1,7 @@
 // Quản lý bài kiểm tra đánh giá kết thúc từng chương học.
 
 import { useState, useRef } from 'react'
-import { Award, Clock } from 'lucide-react'
+import { Award, Clock, ChevronDown, ChevronUp } from 'lucide-react'
 import { NumberInput } from '@/components/number.input'
 import { mediaAdminService } from '@/features/media/services/media.service'
 import { toast } from '@/store/toast.store'
@@ -31,6 +31,7 @@ export function ChapterAssessmentCard({
 
   const [isUploadingSpeakingFile, setIsUploadingSpeakingFile] = useState(false)
   const [isUploadingWritingFile, setIsUploadingWritingFile] = useState(false)
+  const [isExpanded, setIsExpanded] = useState(false)
 
   const questionsList =
     module.test_questions ||
@@ -119,14 +120,19 @@ export function ChapterAssessmentCard({
   }
 
   return (
-    <div className="rounded-2xl border-2 border-indigo-500/30 bg-gradient-to-br from-indigo-50/70 via-white to-purple-50/40 p-4 sm:p-5 dark:border-indigo-500/30 dark:from-indigo-950/40 dark:via-slate-900 dark:to-purple-950/20 shadow-xs space-y-4">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-indigo-200/60 dark:border-indigo-900/60">
-        <div className="flex items-center gap-3">
+    <div className="rounded-2xl border-2 border-indigo-500/30 bg-gradient-to-br from-indigo-50/70 via-white to-purple-50/40 dark:border-indigo-500/30 dark:from-indigo-950/40 dark:via-slate-900 dark:to-purple-950/20 shadow-xs overflow-hidden">
+      <div
+        onClick={() => setIsExpanded((prev) => !prev)}
+        className={`flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 sm:px-5 cursor-pointer select-none transition-colors hover:bg-indigo-50/40 dark:hover:bg-indigo-950/30 ${
+          isExpanded ? 'border-b border-indigo-200/60 dark:border-indigo-900/60' : ''
+        }`}
+      >
+        <div className="flex items-center gap-3 min-w-0">
           <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-tr from-indigo-600 to-violet-600 text-white shadow-sm ring-4 ring-indigo-500/20 shrink-0">
             <Award className="h-5 w-5" />
           </div>
-          <div>
-            <div className="flex items-center gap-2">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
               <span className="px-2 py-0.5 rounded-md bg-indigo-600 text-white text-[10px] font-black tracking-wider uppercase">
                 {isVi ? `Bài Test Chương ${chapterIndex + 1}` : `Chapter ${chapterIndex + 1} Test`}
               </span>
@@ -142,7 +148,10 @@ export function ChapterAssessmentCard({
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+        <div
+          className="flex flex-wrap items-center gap-2 self-start sm:self-auto shrink-0"
+          onClick={(e) => e.stopPropagation()}
+        >
           <div className="flex items-center gap-1.5 bg-white dark:bg-slate-900 px-3 py-1.5 rounded-xl border border-indigo-200 dark:border-indigo-800 shadow-xs">
             <Clock className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
             <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-300">
@@ -190,26 +199,47 @@ export function ChapterAssessmentCard({
               <span className="text-xs font-bold text-indigo-600 dark:text-indigo-400">%</span>
             </div>
           </div>
+
+          <button
+            type="button"
+            onClick={() => setIsExpanded((prev) => !prev)}
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-white/90 hover:bg-white dark:bg-slate-800 dark:hover:bg-slate-700 border border-indigo-200/80 dark:border-indigo-800 text-slate-700 dark:text-slate-200 text-xs font-semibold transition-colors cursor-pointer"
+          >
+            <span className="hidden sm:inline">
+              {isExpanded
+                ? isVi ? 'Thu gọn' : 'Collapse'
+                : isVi ? 'Mở rộng' : 'Expand'}
+            </span>
+            {isExpanded ? (
+              <ChevronUp className="w-4 h-4 text-slate-500" />
+            ) : (
+              <ChevronDown className="w-4 h-4 text-slate-500" />
+            )}
+          </button>
         </div>
       </div>
 
-      <ChapterAssessmentSummary
-        questionCount={questionCount}
-        isVi={isVi}
-        onOpenStudio={onOpenStudio}
-      />
+      {isExpanded && (
+        <div className="p-4 sm:p-5 space-y-4">
+          <ChapterAssessmentSummary
+            questionCount={questionCount}
+            isVi={isVi}
+            onOpenStudio={onOpenStudio}
+          />
 
-      {is4Skills && (
-        <ChapterSpeakingWritingCard
-          module={module}
-          chapterIndex={chapterIndex}
-          isVi={isVi}
-          isUploadingSpeakingFile={isUploadingSpeakingFile}
-          isUploadingWritingFile={isUploadingWritingFile}
-          speakingFileInputRef={speakingFileInputRef}
-          writingFileInputRef={writingFileInputRef}
-          onUpdateModule={onUpdateModule}
-        />
+          {is4Skills && (
+            <ChapterSpeakingWritingCard
+              module={module}
+              chapterIndex={chapterIndex}
+              isVi={isVi}
+              isUploadingSpeakingFile={isUploadingSpeakingFile}
+              isUploadingWritingFile={isUploadingWritingFile}
+              speakingFileInputRef={speakingFileInputRef}
+              writingFileInputRef={writingFileInputRef}
+              onUpdateModule={onUpdateModule}
+            />
+          )}
+        </div>
       )}
 
       <input

@@ -1,11 +1,10 @@
 // Helper xu ly doc file Excel va khop noi video cung tai lieu PDF va anh thumbnail phuc vu tao nhanh khoa hoc.
 
 import * as XLSX from 'xlsx'
-import type { CourseFormData, CourseModule, CourseLesson, LessonQuestion } from '@/features/courses/components/course.basic.info.tab'
+import type { CourseFormData, CourseModule, CourseLesson } from '@/features/courses/components/course.basic.info.tab'
 import type { QuizQuestionItem } from '@/features/courses/schemas/course.schema'
 import { generateSlug } from '@/features/courses/helpers/course.helper'
 import { authStore } from '@/features/auth/store/auth.store'
-import { getStaffAuthorTitle } from '@/features/rbac/utils/rbac.access'
 
 export interface VideoUploadTaskItem {
   lessonId: string
@@ -15,14 +14,6 @@ export interface VideoUploadTaskItem {
   file: File
   durationSeconds?: number
   durationMinutes?: number
-}
-
-export interface LessonTheoryUploadTaskItem {
-  lessonId: string
-  lessonKey: string
-  moduleOrder: number
-  lessonOrder: number
-  file: File
 }
 
 export interface MatchedLessonItem {
@@ -38,10 +29,8 @@ export interface MatchedLessonItem {
   lessonTitle: string
   videoFilename: string
   isFreePreview: boolean
-  lessonTheoryFile?: string
   lessonTheoryText?: string
   matchedVideoFile?: File
-  matchedTheoryFile?: File
   videoDurationSeconds?: number
   videoDurationMinutes?: number
 }
@@ -57,11 +46,9 @@ export interface ParsedFolderResult {
   missingVideosCount: number
   matchedPdfsCount: number
   totalChapterQuestionsCount: number
-  totalLessonQuizzesCount: number
   totalFinalQuestionsCount: number
   videoFilesToUpload: VideoUploadTaskItem[]
   theoryFilesToUpload: { moduleOrder: number; file: File }[]
-  lessonTheoryFilesToUpload: LessonTheoryUploadTaskItem[]
   courseDocumentFileToUpload?: File
   courseThumbnailFileToUpload?: File
   finalTestAudioFileToUpload?: File
@@ -197,7 +184,6 @@ export async function parseCourseFolder(files: File[]): Promise<ParsedFolderResu
   const infoSheetName = sheetNames.find((s) => /info|thong_tin|course/i.test(s)) || sheetNames[0]
   const lessonsSheetName = sheetNames.find((s) => /lesson|bai_hoc|curriculum/i.test(s)) || sheetNames[1]
   const testsSheetName = sheetNames.find((s) => /chapter_test|chapter|kiem_tra/i.test(s))
-  const quizzesSheetName = sheetNames.find((s) => /quiz|on_tap/i.test(s))
   const finalTestsSheetName = sheetNames.find((s) => /final|tot_nghiep/i.test(s))
 
   const infoRaw = XLSX.utils.sheet_to_json<Record<string, unknown>>(workbook.Sheets[infoSheetName] || {})
@@ -206,9 +192,6 @@ export async function parseCourseFolder(files: File[]): Promise<ParsedFolderResu
     : []
   const chapterTestsRaw = testsSheetName
     ? XLSX.utils.sheet_to_json<Record<string, unknown>>(workbook.Sheets[testsSheetName] || {})
-    : []
-  const lessonQuizzesRaw = quizzesSheetName
-    ? XLSX.utils.sheet_to_json<Record<string, unknown>>(workbook.Sheets[quizzesSheetName] || {})
     : []
   const finalTestsRaw = finalTestsSheetName
     ? XLSX.utils.sheet_to_json<Record<string, unknown>>(workbook.Sheets[finalTestsSheetName] || {})
@@ -278,9 +261,8 @@ export async function parseCourseFolder(files: File[]): Promise<ParsedFolderResu
   }
   const author_name = currentUser?.full_name || currentProfile?.full_name || ''
   const author_email = currentUser?.email || currentProfile?.email || ''
-  const author_avatar = currentUser?.avatar_url || currentProfile?.avatar_url || ''
-  const authorRole = currentUser?.role || currentProfile?.role
-  const author_title = getStaffAuthorTitle(authorRole)
+  const author_avatar = currentProfile?.avatar_url || currentUser?.avatar_url || ''
+  const author_title = currentProfile?.academic_title?.trim() || ''
   const author_bio = currentProfile?.bio || ''
 
   const description = String(
@@ -532,47 +514,6 @@ export async function parseCourseFolder(files: File[]): Promise<ParsedFolderResu
     chapterTestsByModule.get(mOrder)!.push(item)
   })
 
-  const lessonQuizzesByModuleAndLesson = new Map<string, LessonQuestion[]>()
-  lessonQuizzesRaw.forEach((row, lqIdx) => {
-    const rawMOrder = row['Thứ tự chương (module_order)'] ?? row['module_order'] ?? 1
-    const mOrder = Number(rawMOrder)
-    if (!Number.isInteger(mOrder) || mOrder < 1) {
-      throw new Error(`Thứ tự chương (module_order) "${rawMOrder}" tại câu hỏi ôn tập số ${lqIdx + 1} không hợp lệ. Phải là số nguyên >= 1.`)
-    }
-    const rawLOrder = row['Thứ tự bài học (lesson_order)'] ?? row['lesson_order'] ?? 1
-    const lOrder = Number(rawLOrder)
-    if (!Number.isInteger(lOrder) || lOrder < 1) {
-      throw new Error(`Thứ tự bài học (lesson_order) "${rawLOrder}" tại câu hỏi ôn tập số ${lqIdx + 1} không hợp lệ. Phải là số nguyên >= 1.`)
-    }
-    const key = `${mOrder}-${lOrder}`
-    const qText = String(row['Câu hỏi ôn tập (question_text)'] ?? row['question_text'] ?? '').trim()
-    if (!qText) return
-    const optA = String(row['Đáp án A (option_a)'] ?? row['option_a'] ?? '').trim()
-    const optB = String(row['Đáp án B (option_b)'] ?? row['option_b'] ?? '').trim()
-    const optC = String(row['Đáp án C (option_c)'] ?? row['option_c'] ?? '').trim()
-    const optD = String(row['Đáp án D (option_d)'] ?? row['option_d'] ?? '').trim()
-    const options = [optA, optB, optC, optD].filter(Boolean)
-    const rawAnswer = String(row['Đáp án đúng (correct_answer)'] ?? row['correct_answer'] ?? '').trim().toUpperCase()
-    if (rawAnswer && !['A', 'B', 'C', 'D'].includes(rawAnswer)) {
-      throw new Error(`Đáp án đúng "${rawAnswer}" tại câu hỏi ôn tập bài học ${mOrder}.${lOrder} số ${lqIdx + 1} không hợp lệ theo chuẩn Backend (chỉ chấp nhận A, B, C hoặc D).`)
-    }
-    const correct_answer = rawAnswer || 'A'
-    const explanation = String(row['Lời giải thích (explanation)'] ?? row['explanation'] ?? '').trim()
-
-    const item: LessonQuestion = {
-      id: `quiz-m${mOrder}-l${lOrder}-q${lqIdx + 1}`,
-      question_text: qText,
-      options,
-      correct_answer,
-      explanation,
-    }
-
-    if (!lessonQuizzesByModuleAndLesson.has(key)) {
-      lessonQuizzesByModuleAndLesson.set(key, [])
-    }
-    lessonQuizzesByModuleAndLesson.get(key)!.push(item)
-  })
-
   const matchedLessons: MatchedLessonItem[] = []
   const modulesMap = new Map<
     number,
@@ -588,7 +529,6 @@ export async function parseCourseFolder(files: File[]): Promise<ParsedFolderResu
     }
   >()
   const videoFilesToUpload: VideoUploadTaskItem[] = []
-  const lessonTheoryFilesToUpload: LessonTheoryUploadTaskItem[] = []
   let matchedPdfsCount = matchedCourseDocumentFile ? 1 : 0
   let matchedCount = 0
   let missingCount = 0
@@ -664,24 +604,9 @@ export async function parseCourseFolder(files: File[]): Promise<ParsedFolderResu
     } else {
       throw new Error(`Cấu hình học thử (is_free_preview) "${rawPreview}" tại bài học dòng ${idx + 2} không hợp lệ theo chuẩn Backend. Giá trị hợp lệ: TRUE hoặc FALSE.`)
     }
-    const lTheoryFile = String(
-      row['File lý thuyết bài học (lesson_theory_file)'] ??
-      row['Tài liệu bài học (lesson_theory_file)'] ??
-      row['Tài liệu lý thuyết bài học (lesson_theory_file)'] ??
-      row['Slide bài học (lesson_theory_file)'] ??
-      row['lesson_theory_file'] ??
-      findRowString(row, [
-        'lesson_theory_file',
-        'file lý thuyết bài học',
-        'tài liệu bài học',
-        'lý thuyết bài học',
-        'slide bài học',
-      ])
-    ).trim()
     const lTheoryText = String(row['Tóm tắt lý thuyết bài học (lesson_theory_text)'] ?? row['lesson_theory_text'] ?? '').trim()
 
     const matchedVideo = videoFilename ? findMatchingFile(videoFilename, files) : undefined
-    const matchedTheory = lTheoryFile ? findMatchingFile(lTheoryFile, files) : undefined
     const lessonKey = `m${mOrder}-l${lOrder}`
     const lessonId = `lesson-${lessonKey}-${idx + 1}`
 
@@ -693,11 +618,6 @@ export async function parseCourseFolder(files: File[]): Promise<ParsedFolderResu
         durSec = readSec
         durMin = readSec >= 60 ? Math.round(readSec / 60) : Number((readSec / 60).toFixed(2))
       }
-    }
-
-    if (matchedTheory) {
-      matchedPdfsCount++
-      lessonTheoryFilesToUpload.push({ lessonId, lessonKey, moduleOrder: mOrder, lessonOrder: lOrder, file: matchedTheory })
     }
 
     if (matchedVideo) {
@@ -728,10 +648,8 @@ export async function parseCourseFolder(files: File[]): Promise<ParsedFolderResu
       lessonTitle: lTitle,
       videoFilename,
       isFreePreview: isFree,
-      lessonTheoryFile: lTheoryFile,
       lessonTheoryText: lTheoryText,
       matchedVideoFile: matchedVideo,
-      matchedTheoryFile: matchedTheory,
       videoDurationSeconds: durSec,
       videoDurationMinutes: durMin,
     })
@@ -754,8 +672,6 @@ export async function parseCourseFolder(files: File[]): Promise<ParsedFolderResu
       }
     }
 
-    const lessonQuizzes = lessonQuizzesByModuleAndLesson.get(`${mOrder}-${lOrder}`) || []
-
     modulesMap.get(mOrder)!.lessons.push({
       id: lessonId,
       title: lTitle,
@@ -765,11 +681,7 @@ export async function parseCourseFolder(files: File[]): Promise<ParsedFolderResu
       content: lTheoryText,
       is_preview: isFree,
       lesson_order: lOrder,
-      theory_file_name: matchedTheory?.name || lTheoryFile || undefined,
-      theory_file_url: undefined,
       pending_video_name: matchedVideo ? matchedVideo.name : undefined,
-      pending_theory_name: matchedTheory ? matchedTheory.name : undefined,
-      questions: lessonQuizzes,
     })
   }
 
@@ -830,11 +742,6 @@ export async function parseCourseFolder(files: File[]): Promise<ParsedFolderResu
     totalChapterQuestions += qList.length
   })
 
-  let totalLessonQuizzes = 0
-  lessonQuizzesByModuleAndLesson.forEach((qList) => {
-    totalLessonQuizzes += qList.length
-  })
-
   return {
     excelFileName: excelFile.name,
     courseInfo,
@@ -846,11 +753,9 @@ export async function parseCourseFolder(files: File[]): Promise<ParsedFolderResu
     missingVideosCount: missingCount,
     matchedPdfsCount,
     totalChapterQuestionsCount: totalChapterQuestions,
-    totalLessonQuizzesCount: totalLessonQuizzes,
     totalFinalQuestionsCount: finalTestQuestions.length,
     videoFilesToUpload,
     theoryFilesToUpload,
-    lessonTheoryFilesToUpload,
     courseDocumentFileToUpload: matchedCourseDocumentFile,
     courseThumbnailFileToUpload: matchedCourseThumbnailFile,
     finalTestAudioFileToUpload: matchedFinalTestAudioFile,

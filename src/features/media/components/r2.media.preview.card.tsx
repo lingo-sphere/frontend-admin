@@ -1,8 +1,6 @@
-/**
- * @file r2.media.preview.card.tsx
- * @description Thẻ hiển thị file media đã upload thành công kèm thumbnail, nút xem trước, đổi và xóa file
- */
+// Thẻ hiển thị file media đã upload kèm xem trước ảnh bằng Ant Design Image, đổi và xóa file.
 
+import { Image } from 'antd'
 import { Play, CheckCircle2, Eye, RefreshCw, ExternalLink, Trash2, FileText } from 'lucide-react'
 import { resolveStreamUrl } from '@/features/media/hooks/use.r2.uploader'
 
@@ -12,6 +10,8 @@ interface R2MediaPreviewCardProps {
   isDocument?: boolean
   fileName?: string
   isVi: boolean
+  isImagePreviewOpen?: boolean
+  onImagePreviewChange?: (open: boolean) => void
   onPreview: () => void
   onChangeFile: () => void
   onRemove: (e: React.MouseEvent) => void
@@ -23,11 +23,14 @@ export function R2MediaPreviewCard({
   isDocument,
   fileName,
   isVi,
+  isImagePreviewOpen = false,
+  onImagePreviewChange,
   onPreview,
   onChangeFile,
   onRemove,
 }: R2MediaPreviewCardProps) {
   const displayName = fileName || value.split('/').pop() || (isVi ? 'Tệp tin' : 'File')
+  const resolvedUrl = resolveStreamUrl(value) || value
 
   return (
     <div className="relative flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 p-3 rounded-xl border border-emerald-200 bg-emerald-50/50 dark:border-emerald-900/40 dark:bg-emerald-950/20">
@@ -49,11 +52,26 @@ export function R2MediaPreviewCard({
         }
       >
         {!isVideo && !isDocument && (
-          <div className="h-12 w-20 shrink-0 overflow-hidden rounded-lg border border-slate-200 bg-black/5 dark:border-slate-800 relative">
-            <img
-              src={resolveStreamUrl(value)}
-              alt="Preview"
-              className="h-full w-full object-cover group-hover:opacity-90 transition-opacity"
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="h-12 w-20 shrink-0 overflow-hidden rounded-lg border border-slate-200 bg-black/5 dark:border-slate-800 leading-none"
+          >
+            <Image
+              src={resolvedUrl}
+              alt={displayName}
+              width={80}
+              height={48}
+              className="h-12 w-20 object-cover rounded-lg"
+              preview={{
+                open: isImagePreviewOpen,
+                onOpenChange: (open) => onImagePreviewChange?.(open),
+                cover: (
+                  <span className="inline-flex items-center gap-1 text-[10px] font-bold text-white">
+                    <Eye className="w-3 h-3" />
+                    <span>{isVi ? 'Xem' : 'View'}</span>
+                  </span>
+                ),
+              }}
             />
           </div>
         )}
@@ -130,7 +148,7 @@ export function R2MediaPreviewCard({
         </button>
 
         <a
-          href={value}
+          href={resolvedUrl}
           target="_blank"
           rel="noreferrer"
           className="p-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-400 transition-colors"

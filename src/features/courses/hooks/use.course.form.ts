@@ -2,14 +2,14 @@
 
 import { useState, useEffect, useRef, type FormEvent } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
-import type { CourseFormData, CourseLesson, CourseModule } from '@/features/courses/components/course.basic.info.tab'
+import type { CourseFormData, CourseModule } from '@/features/courses/components/course.basic.info.tab'
 import type { Course } from '@/features/courses/schemas/course.schema'
 import { courseService } from '@/features/courses/services/course.service'
+import { userService } from '@/features/users/services/user.service'
 import { mediaService } from '@/features/media/services/media.service'
 import { collectCourseMediaUrls } from '@/features/courses/helpers/course.media.helper'
 import { pathToNavItem, navItemToPath } from '@/routes/navigation'
 import { authStore, useAuthStore } from '@/features/auth/store/auth.store'
-import { getStaffAuthorTitle } from '@/features/rbac/utils/rbac.access'
 import { toast } from '@/store/toast.store'
 import { validateCourseFormData, generateCourseR2Folder } from '@/features/courses/helpers/course.helper'
 import { queryClient } from '@/config/query.config'
@@ -18,6 +18,12 @@ import {
   uploadFolderResourcesToR2,
   type PendingFolderUploads,
 } from '@/features/courses/helpers/course.folder.upload.helper'
+
+const LEGACY_HARDCODED_AUTHOR_TITLES = new Set([
+  'Quản trị viên học thuật',
+  'Giảng viên chuyên môn',
+  'Nhân sự học thuật',
+])
 
 export function useCourseForm(editCourseId?: string, isVi: boolean = true) {
   const navigate = useNavigate()
@@ -63,8 +69,7 @@ export function useCourseForm(editCourseId?: string, isVi: boolean = true) {
     const resolvedName = profile?.full_name || user?.full_name || ''
     const resolvedEmail = profile?.email || user?.email || ''
     const resolvedAvatar = profile?.avatar_url || user?.avatar_url || ''
-    const resolvedRole = profile?.role || user?.role
-    const resolvedTitle = getStaffAuthorTitle(resolvedRole)
+    const resolvedTitle = profile?.academic_title?.trim() || ''
     const resolvedBio = profile?.bio || ''
 
     return {
@@ -105,22 +110,25 @@ export function useCourseForm(editCourseId?: string, isVi: boolean = true) {
   useEffect(() => {
     if (!isEditMode && (currentProfile || currentUser)) {
       setFormData((prev) => {
-        if (!prev.author_name) {
-          const resolvedName = currentProfile?.full_name || currentUser?.full_name || ''
-          const resolvedEmail = currentProfile?.email || currentUser?.email || ''
-          const resolvedAvatar = currentProfile?.avatar_url || currentUser?.avatar_url || ''
-          const resolvedRole = currentProfile?.role || currentUser?.role
-          const resolvedTitle = getStaffAuthorTitle(resolvedRole)
-          const resolvedBio = currentProfile?.bio || ''
+        const resolvedName = currentProfile?.full_name || currentUser?.full_name || ''
+        const resolvedEmail = currentProfile?.email || currentUser?.email || ''
+        const resolvedAvatar = currentProfile?.avatar_url || currentUser?.avatar_url || ''
+        const resolvedTitle = currentProfile?.academic_title?.trim() || ''
+        const resolvedBio = currentProfile?.bio || ''
 
+        if (
+          !prev.author_name ||
+          (resolvedTitle && prev.author_title !== resolvedTitle) ||
+          (resolvedBio && !prev.author_bio)
+        ) {
           return {
             ...prev,
-            author_id: currentUser?.user_id || currentProfile?.user_id || '',
-            author_name: resolvedName,
-            author_email: resolvedEmail,
-            author_avatar: resolvedAvatar,
-            author_title: resolvedTitle,
-            author_bio: resolvedBio,
+            author_id: prev.author_id || currentUser?.user_id || currentProfile?.user_id || '',
+            author_name: prev.author_name || resolvedName,
+            author_email: prev.author_email || resolvedEmail,
+            author_avatar: prev.author_avatar || resolvedAvatar,
+            author_title: resolvedTitle || prev.author_title,
+            author_bio: prev.author_bio || resolvedBio,
           }
         }
         return prev
@@ -197,9 +205,6 @@ export function useCourseForm(editCourseId?: string, isVi: boolean = true) {
               id: (l._id || l.id || `les-${lIdx}`) as string,
               title: (l.title || '') as string,
               video_url: (l.video_url || '') as string,
-              theory_file_url: (l.theory_file_url || '') as string,
-              theory_file_name: (l.theory_file_name || '') as string,
-              questions: (Array.isArray(l.questions) ? l.questions : []) as CourseLesson['questions'],
               duration_minutes:
                 typeof l.duration_minutes === 'number'
                   ? l.duration_minutes
@@ -226,6 +231,17 @@ export function useCourseForm(editCourseId?: string, isVi: boolean = true) {
           }
         })
 
+        const authorId = (course.author_id as string | undefined) || ''
+        const authorProfile = authorId
+          ? await userService.getProfileById(authorId).catch(() => null)
+          : null
+        const rawCourseAuthorTitle = String(course.author_title || '').trim()
+        const resolvedAuthorTitle =
+          authorProfile?.academic_title?.trim() ||
+          (LEGACY_HARDCODED_AUTHOR_TITLES.has(rawCourseAuthorTitle)
+            ? ''
+            : rawCourseAuthorTitle)
+
         setFormData({
           title: (course.title || '') as string,
           slug: (course.slug || '') as string,
@@ -240,12 +256,12 @@ export function useCourseForm(editCourseId?: string, isVi: boolean = true) {
           document_name: (course.document_name || '') as string,
           is_published:
             typeof course.is_published === 'boolean' ? course.is_published : true,
-          author_id: course.author_id as string | undefined,
-          author_name: (course.author_name || '') as string,
-          author_email: course.author_email as string | undefined,
-          author_avatar: (course.author_avatar || '') as string,
-          author_title: (course.author_title || '') as string,
-          author_bio: (course.author_bio || '') as string,
+          author_id: authorId || undefined,
+          author_name: (authorProfile?.full_name || course.author_name || '') as string,
+          author_email: (authorProfile?.email || course.author_email || undefined) as string | undefined,
+          author_avatar: (authorProfile?.avatar_url || course.author_avatar || '') as string,
+          author_title: resolvedAuthorTitle,
+          author_bio: (authorProfile?.bio || course.author_bio || '') as string,
           pre_test_exam_id: course.pre_test_exam_id as string | undefined,
           final_test_exam_id: course.final_test_exam_id as string | undefined,
           final_test_passing_score:
@@ -355,7 +371,11 @@ export function useCourseForm(editCourseId?: string, isVi: boolean = true) {
         author_name: finalCourseInfo.author_name || formData.author_name || currentUser?.full_name || currentProfile?.full_name || '',
         author_email: finalCourseInfo.author_email || formData.author_email || currentUser?.email || '',
         author_avatar: finalCourseInfo.author_avatar || formData.author_avatar || '',
-        author_title: finalCourseInfo.author_title || formData.author_title || getStaffAuthorTitle(currentUser?.role || currentProfile?.role),
+        author_title:
+          finalCourseInfo.author_title ??
+          formData.author_title ??
+          currentProfile?.academic_title?.trim() ??
+          '',
         author_bio: finalCourseInfo.author_bio || formData.author_bio || '',
         pre_test_exam_id: finalCourseInfo.pre_test_exam_id || formData.pre_test_exam_id || undefined,
         final_test_exam_id: finalCourseInfo.final_test_exam_id || formData.final_test_exam_id || undefined,
@@ -417,9 +437,6 @@ export function useCourseForm(editCourseId?: string, isVi: boolean = true) {
             title: l.title,
             lesson_type: l.video_url ? 'VIDEO' : 'READING',
             video_url: l.video_url || '',
-            theory_file_url: l.theory_file_url || '',
-            theory_file_name: l.theory_file_name || '',
-            questions: l.questions || [],
             duration_minutes:
               typeof l.duration_minutes === 'number' && l.duration_minutes > 0
                 ? l.duration_minutes

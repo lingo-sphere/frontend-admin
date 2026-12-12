@@ -5,7 +5,6 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Button, Image, Spin } from 'antd'
 import {
   ChevronLeft,
-  Sparkles,
   AlertCircle,
   FileText,
   Mic,
@@ -40,6 +39,7 @@ import { WritingReassessmentCard } from '@/features/submissions/components/writi
 import { TeacherReviewDecisionSelect } from '@/features/submissions/components/teacher.review.decision'
 import { SubmissionReviewSummary } from '@/features/submissions/components/submission.review.summary'
 import { GradingComparison } from '@/features/submissions/components/grading.comparison'
+import { AiCriteriaEvaluationCard } from '@/features/submissions/components/ai.criteria.evaluation.card'
 import { teacherDraftFromAi } from '@/features/submissions/helpers/teacher.ai.draft'
 import { composeTeacherFeedback } from '@/features/submissions/helpers/teacher.quick.feedback'
 
@@ -312,74 +312,49 @@ function PracticeReviewContent({
   ].filter((message): message is string => Boolean(message))
 
   return (
-    <div className="space-y-6">
-      <SubmissionReviewSummary
-        title={item.review?.reason ? (isVi ? 'Yêu cầu phúc khảo từ học viên' : 'Review request from learner') : undefined}
-        requestedAt={item.review?.reason && item.review.requested_at ? practiceDateLabel(item.review.requested_at) : undefined}
-        status={item.review?.status === 'CLAIMED' ? `Đang được ${item.review.claimed_name || item.review.claimed_by} xử lý. Đóng trang vẫn giữ quyền nhận chấm.` : item.review?.status === 'RESOLVED' ? 'Lượt xử lý đã hoàn tất. Bạn đang xem kết quả và lịch sử.' : item.review?.status === 'REQUESTED' ? 'Đang chờ giáo viên nhận chấm.' : canClaim ? 'Bài chưa có yêu cầu phúc khảo. Bạn có thể nhận chấm để kiểm tra lại kết quả.' : 'Bài chưa có yêu cầu hỗ trợ hoặc phúc khảo; điểm AI vẫn được dùng để luyện tập.'}
-        reason={item.review?.reason}
-        actions={<>
-          {canClaim && <Button type="primary" loading={claim.isPending} onClick={() => claim.mutate(false)}>Nhận chấm</Button>}
-          {canClaimPerm && item.review?.status === 'CLAIMED' && (ownsClaim || actor?.role === 'ADMIN') && <Button loading={claim.isPending} onClick={() => claim.mutate(true)}>Trả về hàng đợi</Button>}
-        </>}
-      />
-      <GradingComparison aiScore={item.ai_score} teacherScore={teacherGrade?.overall ?? (item.review?.status === 'RESOLVED' || decision === 'KEEP' ? item.overall_score : null)} />
-      <WritingTaskAssessmentSummary evaluation={item.ai_evaluation} title={isVi ? 'Đánh giá AI ban đầu' : 'Initial AI Evaluation'} />
-      <WritingTaskAssessmentSummary evaluation={item.review?.teacher_grading as unknown as Record<string, unknown>} title={isVi ? 'Đánh giá giáo viên hiện tại' : 'Current Teacher Grading'} />
+    <div className="space-y-5">
       {manual && (
-        <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
-          {isVi
-            ? 'Bài AI chưa chấm được. Giáo viên chấm từ bài làm và đề gốc; điểm giáo viên được lưu riêng, điểm AI vẫn là chưa có. Chỉ lưu khi yêu cầu đã ở trạng thái lỗi.'
-            : 'AI evaluation failed. Teacher grades directly from prompt and submission; teacher score saved separately.'}
+        <div className="rounded-2xl border border-amber-300 dark:border-amber-800/70 bg-amber-50/90 dark:bg-amber-950/35 p-4 text-xs leading-relaxed text-amber-900 dark:text-amber-200 flex items-start gap-2.5">
+          <AlertCircle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+          <span>
+            {isVi
+              ? 'Bài AI chưa chấm được. Giáo viên chấm từ bài làm và đề gốc; điểm giáo viên được lưu riêng, điểm AI vẫn là chưa có. Chỉ lưu khi yêu cầu đã ở trạng thái lỗi.'
+              : 'AI evaluation failed. Teacher grades directly from prompt and submission; teacher score saved separately.'}
+          </span>
         </div>
       )}
-      {item.review?.teacher_grading && (() => {
-        const tg = item.review.teacher_grading
-        const savedCriteria = tg.criteria_scores && typeof tg.criteria_scores === 'object' ? Object.entries(tg.criteria_scores) : []
-        const rubricCriteria = Array.isArray(tg.rubric_snapshot?.criteria) ? tg.rubric_snapshot.criteria : []
-        const displayScore = tg.raw_score ?? tg.overall_score ?? item.review.score ?? item.overall_score
-        const displayMax = tg.max_score ?? item.max_score ?? 100
-        return (
-          <div className="rounded-xl border border-indigo-200 p-4 text-sm">
-            <p className="font-semibold">{isVi ? 'Phiếu giáo viên đã lưu' : 'Saved Teacher Rubric Score'}</p>
-            <p>{displayScore ?? '—'}/{displayMax}{item.review.feedback ? ` · ${item.review.feedback}` : ''}</p>
-            {savedCriteria.length > 0 && (
-              <ul>
-                {savedCriteria.map(([key, value]) => (
-                  <li key={key}>
-                    {rubricCriteria.find(c => c.key === key)?.label || key}: {value == null ? (isVi ? 'Không áp dụng' : 'N/A') : `${value}/100`}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-        )
-      })()}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        <div className="lg:col-span-8 space-y-6">
-          <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-4 shadow-2xs">
-            <div className="flex items-center gap-2 text-slate-900 dark:text-white font-bold text-sm border-b border-slate-100 dark:border-slate-800/80 pb-3">
-              <FileText className="w-4 h-4 text-indigo-500" />
-              <span>{isVi ? 'Đề bài tại thời điểm nộp' : 'Prompt Snapshot at Submission'}</span>
+
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <div className="lg:col-span-8 space-y-5">
+          <section className="rounded-2xl border border-slate-200/85 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-4 shadow-2xs">
+            <div className="flex items-center gap-2.5 border-b border-slate-100 dark:border-slate-800/80 pb-3.5">
+              <span className="w-8 h-8 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200/70 dark:border-indigo-800/60 flex items-center justify-center text-indigo-600 dark:text-indigo-400">
+                <FileText className="w-4 h-4" />
+              </span>
+              <div>
+                <h3 className="text-sm font-bold text-slate-900 dark:text-white leading-tight">
+                  {isVi ? 'Đề bài tại thời điểm nộp' : 'Prompt Snapshot at Submission'}
+                </h3>
+                {typeof task.title === 'string' && task.title && (
+                  <p className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 mt-0.5">
+                    {task.title}
+                  </p>
+                )}
+              </div>
             </div>
 
             {!item.task_snapshot && (
-              <p className="text-xs text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/30 p-3 rounded-xl border border-amber-200 dark:border-amber-900">
+              <p className="text-xs text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/30 p-3 rounded-xl border border-amber-200 dark:border-amber-900">
                 {isVi ? 'Bài cũ chưa lưu snapshot; không dùng đề hiện tại để thay thế đề gốc.' : 'No task snapshot available for older submission.'}
               </p>
             )}
 
             <div className="space-y-3 text-xs">
-              {typeof task.title === 'string' && task.title && (
-                <div>
-                  <span className="font-semibold text-slate-500 dark:text-slate-400">{isVi ? 'Tiêu đề: ' : 'Title: '}</span>
-                  <span className="font-bold text-slate-800 dark:text-slate-200">{task.title}</span>
-                </div>
-              )}
-
               {typeof task.task_prompt === 'string' && task.task_prompt && (
-                <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/60 dark:border-slate-700/60">
-                  <span className="font-semibold text-slate-500 dark:text-slate-400 block mb-1">{isVi ? 'Đề bài:' : 'Prompt:'}</span>
+                <div className="p-3.5 rounded-xl bg-slate-50/80 dark:bg-slate-800/50 border border-slate-200/70 dark:border-slate-700/60">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 block mb-1.5">
+                    {isVi ? 'Đề bài' : 'Prompt'}
+                  </span>
                   <p className="text-slate-900 dark:text-slate-100 leading-relaxed whitespace-pre-wrap">
                     {task.task_prompt}
                   </p>
@@ -387,14 +362,20 @@ function PracticeReviewContent({
               )}
 
               {typeof task.source_text === 'string' && task.source_text && (
-                <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-800/50">
-                  <span className="mb-1 block font-semibold text-slate-500 dark:text-slate-400">{isVi ? 'Văn bản gốc cần đọc:' : 'Original source text:'}</span>
-                  <p className="whitespace-pre-wrap break-words leading-relaxed text-slate-900 dark:text-slate-100">{task.source_text}</p>
+                <div className="rounded-xl border border-indigo-100 dark:border-indigo-900/50 bg-indigo-50/35 dark:bg-indigo-950/20 p-4">
+                  <span className="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-indigo-700 dark:text-indigo-300">
+                    {isVi ? 'Văn bản gốc cần đọc' : 'Original source text'}
+                  </span>
+                  <p className="whitespace-pre-wrap break-words text-[13px] font-medium leading-6 text-slate-900 dark:text-slate-100">
+                    {task.source_text}
+                  </p>
                 </div>
               )}
               {typeof task.prompt_text_en === 'string' && task.prompt_text_en && (
-                <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/60 dark:border-slate-700/60">
-                  <span className="font-semibold text-slate-500 dark:text-slate-400 block mb-1">{isVi ? 'Nội dung tiếng Anh:' : 'English Prompt Content:'}</span>
+                <div className="p-3.5 rounded-xl bg-slate-50/80 dark:bg-slate-800/50 border border-slate-200/70 dark:border-slate-700/60">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 block mb-1.5">
+                    {isVi ? 'Nội dung tiếng Anh' : 'English Prompt Content'}
+                  </span>
                   <p className="text-slate-900 dark:text-slate-100 font-medium leading-relaxed whitespace-pre-wrap">
                     {task.prompt_text_en}
                   </p>
@@ -402,22 +383,24 @@ function PracticeReviewContent({
               )}
 
               {typeof task.instruction === 'string' && task.instruction && (
-                <div>
+                <div className="rounded-xl bg-slate-50/70 dark:bg-slate-800/40 px-3.5 py-2.5 border border-slate-200/60 dark:border-slate-800">
                   <span className="font-semibold text-slate-500 dark:text-slate-400">{isVi ? 'Hướng dẫn: ' : 'Instructions: '}</span>
                   <span className="text-slate-700 dark:text-slate-300">{task.instruction}</span>
                 </div>
               )}
 
               {typeof task.prompt_image_id === 'string' && task.prompt_image_id && (
-                <div className="pt-2">
+                <div className="pt-1">
                   <span className="font-semibold text-slate-500 dark:text-slate-400 block mb-2">{isVi ? 'Hình ảnh kèm theo:' : 'Attached Image:'}</span>
                   <PracticeMediaRenderer value={task.prompt_image_id} image />
                 </div>
               )}
 
               {Array.isArray(task.task_requirements) && task.task_requirements.length > 0 && (
-                <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/60 dark:border-slate-700/60">
-                  <span className="font-semibold text-slate-500 dark:text-slate-400 block mb-1">{isVi ? 'Yêu cầu cần đạt:' : 'Requirements:'}</span>
+                <div className="p-3.5 rounded-xl bg-slate-50/80 dark:bg-slate-800/50 border border-slate-200/70 dark:border-slate-700/60">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 block mb-1.5">
+                    {isVi ? 'Yêu cầu cần đạt' : 'Requirements'}
+                  </span>
                   <ul className="list-disc pl-5 space-y-1 text-slate-700 dark:text-slate-300">
                     {task.task_requirements.map((req, idx) => (
                       <li key={idx}>{String(req)}</li>
@@ -427,30 +410,57 @@ function PracticeReviewContent({
               )}
 
               {typeof task.reference_answer === 'string' && task.reference_answer && (
-                <div className="p-3 rounded-xl bg-indigo-50/60 dark:bg-indigo-950/30 border border-indigo-100 dark:border-indigo-900/60">
-                  <span className="font-semibold text-indigo-700 dark:text-indigo-300 block mb-1">{isVi ? 'Đáp án tham khảo:' : 'Sample Answer:'}</span>
+                <div className="p-3.5 rounded-xl bg-indigo-50/60 dark:bg-indigo-950/30 border border-indigo-100 dark:border-indigo-900/60">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-indigo-700 dark:text-indigo-300 block mb-1.5">
+                    {isVi ? 'Đáp án tham khảo' : 'Sample Answer'}
+                  </span>
                   <p className="text-slate-800 dark:text-slate-200 leading-relaxed whitespace-pre-wrap">
                     {task.reference_answer}
                   </p>
                 </div>
               )}
             </div>
-          </div>
+          </section>
 
-          <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-4 shadow-2xs">
-            <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800/80 pb-3">
-              <div className="flex items-center gap-2 text-slate-900 dark:text-white font-bold text-sm">
-                {skill === 'SPEAKING' ? <Mic className="w-4 h-4 text-emerald-500" /> : <PenTool className="w-4 h-4 text-purple-500" />}
-                <span>{isVi ? 'Bài làm của học viên' : 'Learner Submission'}</span>
+          <section className="rounded-2xl border border-slate-200/85 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-4 shadow-2xs">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800/80 pb-3.5">
+              <div className="flex items-center gap-2.5">
+                <span
+                  className={`w-8 h-8 rounded-xl flex items-center justify-center ${
+                    skill === 'SPEAKING'
+                      ? 'bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200/70 dark:border-emerald-800/60 text-emerald-600 dark:text-emerald-400'
+                      : 'bg-purple-50 dark:bg-purple-950/60 border border-purple-200/70 dark:border-purple-800/60 text-purple-600 dark:text-purple-400'
+                  }`}
+                >
+                  {skill === 'SPEAKING' ? <Mic className="w-4 h-4" /> : <PenTool className="w-4 h-4" />}
+                </span>
+                <div>
+                  <h3 className="text-sm font-bold text-slate-900 dark:text-white leading-tight">
+                    {isVi ? 'Bài làm của học viên' : 'Learner Submission'}
+                  </h3>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                    {skill === 'SPEAKING'
+                      ? isVi
+                        ? 'Bản ghi âm gốc và văn bản nhận diện giọng nói'
+                        : 'Original audio recording and speech transcription'
+                      : isVi
+                        ? 'Nội dung bài viết học viên đã nộp'
+                        : 'Submitted essay text'}
+                  </p>
+                </div>
               </div>
-              <span className="text-xs text-slate-500 dark:text-slate-400 font-mono">
-                {skill === 'WRITING' ? `${isVi ? 'Số từ: ' : 'Word count: '}${item.word_count ?? '—'}` : `${isVi ? 'Ghi âm: ' : 'Recording: '}${item.recording_duration_seconds != null ? `${item.recording_duration_seconds}s` : '—'}`}
+              <span className="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-mono font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200/70 dark:border-slate-700">
+                {skill === 'WRITING'
+                  ? `${isVi ? 'Số từ: ' : 'Words: '}${item.word_count ?? '—'}`
+                  : `${isVi ? 'Thời lượng: ' : 'Duration: '}${item.recording_duration_seconds != null ? `${item.recording_duration_seconds}s` : '—'}`}
               </span>
             </div>
 
             {item.audio_url && (
               <div className="space-y-1.5">
-                <span className="text-xs font-semibold text-slate-600 dark:text-slate-400">{isVi ? 'Bản ghi âm hoàn chỉnh:' : 'Complete Audio Recording:'}</span>
+                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 block">
+                  {isVi ? 'Bản ghi âm hoàn chỉnh' : 'Complete Audio Recording'}
+                </span>
                 <PracticeMediaRenderer value={item.audio_url} onUnavailable={() => setAudioUnavailable(true)} />
               </div>
             )}
@@ -463,19 +473,25 @@ function PracticeReviewContent({
 
             {(item.content || item.transcription) && (
               <div className="space-y-1.5">
-                <span className="text-xs font-semibold text-slate-600 dark:text-slate-400">
-                  {skill === 'SPEAKING' ? (isVi ? 'Bản nhận diện giọng nói (Transcription):' : 'Speech Transcription:') : (isVi ? 'Nội dung bài viết:' : 'Written Content:')}
+                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 block">
+                  {skill === 'SPEAKING'
+                    ? isVi
+                      ? 'Bản nhận diện giọng nói (Transcription)'
+                      : 'Speech Transcription'
+                    : isVi
+                      ? 'Nội dung bài viết'
+                      : 'Written Content'}
                 </span>
-                <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 text-xs text-slate-900 dark:text-slate-100 leading-relaxed whitespace-pre-wrap font-sans">
+                <div className="p-4 rounded-xl bg-slate-50/80 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/80 text-[13px] text-slate-900 dark:text-slate-100 leading-6 whitespace-pre-wrap font-sans">
                   {item.content || item.transcription}
                 </div>
               </div>
             )}
 
             {Array.isArray(item.dialogue_turns_results) && item.dialogue_turns_results.length > 0 && (
-              <div className="space-y-3 pt-2">
-                <span className="text-xs font-semibold text-slate-600 dark:text-slate-400 block">
-                  {isVi ? 'Các lượt thoại (Dialogue Turns):' : 'Dialogue Turns:'}
+              <div className="space-y-3 pt-1">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 block">
+                  {isVi ? 'Các lượt thoại (Dialogue Turns)' : 'Dialogue Turns'}
                 </span>
                 {item.dialogue_turns_results.map((turn) => {
                   const mediaSource =
@@ -488,11 +504,12 @@ function PracticeReviewContent({
                   return (
                     <div
                       key={turn.turn_number}
-                      className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/40 space-y-2 text-xs"
+                      className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40 space-y-2 text-xs"
                     >
                       <div className="flex items-center justify-between">
-                        <span className="font-bold text-slate-800 dark:text-slate-200">
-                          {isVi ? 'Lượt ' : 'Turn '}{turn.turn_number}
+                        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-indigo-500/10 text-indigo-700 dark:text-indigo-300">
+                          {isVi ? 'Lượt ' : 'Turn '}
+                          {turn.turn_number}
                         </span>
                       </div>
                       {turn.user_transcription && (
@@ -500,195 +517,268 @@ function PracticeReviewContent({
                           "{turn.user_transcription}"
                         </p>
                       )}
-                      {mediaSource && <PracticeMediaRenderer value={mediaSource} onUnavailable={() => setAudioUnavailable(true)} />}
+                      {mediaSource && (
+                        <PracticeMediaRenderer
+                          value={mediaSource}
+                          onUnavailable={() => setAudioUnavailable(true)}
+                        />
+                      )}
                     </div>
                   )
                 })}
               </div>
             )}
-          </div>
+          </section>
 
-          <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-4 shadow-2xs">
-            <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800/80 pb-3">
-              <div className="flex items-center gap-2 text-slate-900 dark:text-white font-bold text-sm">
-                <Sparkles className="w-4 h-4 text-indigo-500" />
-                <span>{isVi ? 'Đánh giá từ AI hệ thống' : 'System AI Evaluation'}</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <span className="text-xs text-slate-500 dark:text-slate-400">{isVi ? 'Điểm AI gốc:' : 'Original AI score:'}</span>
-                <span className="font-mono font-bold text-xs px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-800">
-                  {practiceScoreLabel(item, true)}
-                </span>
-              </div>
-            </div>
-
-            {Boolean(ai.detailed_feedback || ai.score_reason) && (
-              <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-700/80 text-xs">
-                <span className="font-semibold text-slate-600 dark:text-slate-400 block mb-1">{isVi ? 'Nhận xét chung:' : 'General feedback:'}</span>
-                <p className="text-slate-800 dark:text-slate-200 leading-relaxed whitespace-pre-wrap">
-                  {String(ai.detailed_feedback || ai.score_reason)}
-                </p>
-              </div>
-            )}
-
-            {criteria && Object.keys(criteria).length > 0 && (
-              <div className="space-y-3">
-                <span className="text-xs font-semibold text-slate-600 dark:text-slate-400 block">
-                  {isVi ? 'Điểm theo từng tiêu chí đánh giá:' : 'Scores by evaluation criteria:'}
-                </span>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                  {Object.entries(criteria).map(([criterionKey, val]) => {
-                    const fb = criteriaFeedback?.[criterionKey]
-                    return (
-                      <div
-                        key={criterionKey}
-                        className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/40 space-y-2 text-xs"
-                      >
-                        <div className="flex items-center justify-between border-b border-slate-200/50 dark:border-slate-700/50 pb-1.5">
-                          <span className="font-bold text-slate-800 dark:text-slate-200 uppercase text-[11px] tracking-wider">
-                            {criterionKey}
-                          </span>
-                          <span className="font-mono font-bold text-indigo-600 dark:text-indigo-400">
-                            {val === null ? 'N/A' : `${val}/100`}
-                          </span>
-                        </div>
-                        {fb?.comment && (
-                          <p className="text-slate-600 dark:text-slate-400 leading-relaxed">
-                            {fb.comment}
-                          </p>
-                        )}
-                        {Array.isArray(fb?.evidence) && fb.evidence.length > 0 && (
-                          <div className="space-y-1 pt-1">
-                            {fb.evidence.map((ev, evIdx) => (
-                              <blockquote
-                                key={evIdx}
-                                className="pl-2 border-l-2 border-indigo-400 text-slate-500 dark:text-slate-400 italic"
-                              >
-                                {ev}
-                              </blockquote>
-                            ))}
-                          </div>
-                        )}
-                      </div>
-                    )
-                  })}
-                </div>
-              </div>
-            )}
-          </div>
+          <AiCriteriaEvaluationCard
+            isVi={isVi}
+            scoreLabel={practiceScoreLabel(item, true)}
+            generalFeedback={
+              ai.detailed_feedback || ai.score_reason
+                ? String(ai.detailed_feedback || ai.score_reason)
+                : undefined
+            }
+            criteria={criteria}
+            criteriaFeedback={criteriaFeedback}
+          />
         </div>
 
-        <div className="lg:col-span-4 space-y-6">
-          <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-4 shadow-2xs">
-            <div className="flex items-center gap-2 text-slate-900 dark:text-white font-bold text-sm border-b border-slate-100 dark:border-slate-800/80 pb-3">
-              <Info className="w-4 h-4 text-blue-500" />
-              <span>{isVi ? 'Thông tin bài nộp' : 'Submission Information'}</span>
+        <aside className="lg:col-span-4 space-y-4 lg:sticky lg:top-20">
+          <section className="rounded-2xl border border-slate-200/85 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 space-y-3.5 shadow-2xs">
+            <div className="flex items-center gap-2.5 border-b border-slate-100 dark:border-slate-800/80 pb-3">
+              <span className="w-8 h-8 rounded-xl bg-blue-50 dark:bg-blue-950/60 border border-blue-200/70 dark:border-blue-800/60 flex items-center justify-center text-blue-600 dark:text-blue-400">
+                <Info className="w-4 h-4" />
+              </span>
+              <span className="text-xs font-bold text-slate-900 dark:text-white">
+                {isVi ? 'Thông tin bài nộp' : 'Submission Information'}
+              </span>
             </div>
 
-            <div className="space-y-2.5 text-xs">
-              <div className="flex items-center justify-between">
-                <span className="text-slate-500 dark:text-slate-400">{isVi ? 'Học viên:' : 'Learner:'}</span>
-                <span className="font-semibold text-slate-900 dark:text-slate-100 truncate max-w-[180px]" title={item.user_email || item.user_id}>
+            <div className="divide-y divide-slate-100 dark:divide-slate-800/70 text-xs">
+              <div className="flex items-center justify-between gap-2 py-2 first:pt-0">
+                <span className="text-slate-500 dark:text-slate-400">{isVi ? 'Học viên' : 'Learner'}</span>
+                <span
+                  className="font-semibold text-slate-900 dark:text-slate-100 truncate max-w-[190px]"
+                  title={item.user_email || item.user_id}
+                >
                   {item.user_email || item.user_id}
                 </span>
               </div>
-              <div className="flex items-center justify-between">
-                <span className="text-slate-500 dark:text-slate-400">{isVi ? 'Loại bài:' : 'Exercise Type:'}</span>
-                <span className="font-medium text-slate-800 dark:text-slate-200">
+              <div className="flex items-center justify-between gap-2 py-2">
+                <span className="text-slate-500 dark:text-slate-400">{isVi ? 'Loại bài' : 'Exercise Type'}</span>
+                <span className="font-semibold text-slate-800 dark:text-slate-200">
                   {practiceExerciseLabels[item.exercise_type || ''] || item.exercise_type || '—'}
                 </span>
               </div>
-              <div className="flex items-center justify-between">
-                <span className="text-slate-500 dark:text-slate-400">{isVi ? 'Thang điểm:' : 'Scale:'}</span>
+              <div className="flex items-center justify-between gap-2 py-2">
+                <span className="text-slate-500 dark:text-slate-400">{isVi ? 'Thang điểm' : 'Scale'}</span>
                 <span className="font-medium text-slate-800 dark:text-slate-200">
-                  {item.grading_standard === 'TOEIC' ? `TOEIC (${isVi ? 'Tối đa ' : 'Max '}${item.max_score ?? '—'})` : (isVi ? 'Thực hành (/100)' : 'Practice (/100)')}
+                  {item.grading_standard === 'TOEIC'
+                    ? `TOEIC (${isVi ? 'Tối đa ' : 'Max '}${item.max_score ?? '—'})`
+                    : isVi
+                      ? 'Thực hành (/100)'
+                      : 'Practice (/100)'}
                 </span>
               </div>
-              <div className="flex items-center justify-between">
-                <span className="text-slate-500 dark:text-slate-400">{isVi ? 'Điểm hiện tại:' : 'Current Score:'}</span>
-                <span className="font-mono font-bold text-xs text-indigo-600 dark:text-indigo-400">
+              <div className="flex items-center justify-between gap-2 py-2">
+                <span className="text-slate-500 dark:text-slate-400">{isVi ? 'Điểm hiện tại' : 'Current Score'}</span>
+                <span className="font-mono font-black text-xs px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400">
                   {practiceScoreLabel(item)}
                 </span>
               </div>
-              <div className="flex items-center justify-between">
-                <span className="text-slate-500 dark:text-slate-400">{isVi ? 'Lượt làm:' : 'Attempt:'}</span>
-                <span className="font-mono text-slate-700 dark:text-slate-300">
+              <div className="flex items-center justify-between gap-2 py-2">
+                <span className="text-slate-500 dark:text-slate-400">{isVi ? 'Lượt làm' : 'Attempt'}</span>
+                <span className="font-mono font-semibold text-slate-700 dark:text-slate-300">
                   #{item.attempt_number ?? item.version_number ?? '1'}
                 </span>
               </div>
-              <div className="flex items-center justify-between">
-                <span className="text-slate-500 dark:text-slate-400">{isVi ? 'Thời gian nộp:' : 'Submitted at:'}</span>
-                <span className="font-mono text-slate-700 dark:text-slate-300">
+              <div className="flex items-center justify-between gap-2 py-2">
+                <span className="text-slate-500 dark:text-slate-400">{isVi ? 'Thời gian nộp' : 'Submitted at'}</span>
+                <span className="font-mono text-[11px] text-slate-700 dark:text-slate-300">
                   {practiceDateLabel(item.submitted_at)}
                 </span>
               </div>
-              <div className="flex items-center justify-between">
-                <span className="text-slate-500 dark:text-slate-400">{isVi ? 'Trạng thái phúc khảo:' : 'Review Status:'}</span>
-                <span className="font-medium">
-                  {item.review?.status === 'REQUESTED' ? (
-                    <span className="text-amber-600 dark:text-amber-400 font-bold">{isVi ? 'Chờ xem xét' : 'Pending'}</span>
-                  ) : item.review?.status === 'RESOLVED' ? (
-                    <span className="text-emerald-600 dark:text-emerald-400 font-bold">{isVi ? 'Đã kiểm tra' : 'Reviewed'}</span>
-                  ) : (
-                    <span className="text-slate-500">{isVi ? 'Chưa yêu cầu' : 'None'}</span>
-                  )}
-                </span>
+              <div className="flex items-center justify-between gap-2 py-2 last:pb-0">
+                <span className="text-slate-500 dark:text-slate-400">{isVi ? 'Trạng thái phúc khảo' : 'Review Status'}</span>
+                {item.review?.status === 'REQUESTED' ? (
+                  <span className="px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-amber-500/15 text-amber-700 dark:text-amber-300">
+                    {isVi ? 'Chờ xem xét' : 'Pending'}
+                  </span>
+                ) : item.review?.status === 'RESOLVED' ? (
+                  <span className="px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">
+                    {isVi ? 'Đã kiểm tra' : 'Reviewed'}
+                  </span>
+                ) : (
+                  <span className="px-2 py-0.5 rounded-full text-[10.5px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400">
+                    {isVi ? 'Chưa yêu cầu' : 'None'}
+                  </span>
+                )}
               </div>
               {item.review?.reviewed_at && (
-                <div className="flex items-center justify-between">
-                  <span className="text-slate-500 dark:text-slate-400">{isVi ? 'Đã chấm lúc:' : 'Reviewed at:'}</span>
-                  <span className="font-mono text-slate-700 dark:text-slate-300">
+                <div className="flex items-center justify-between gap-2 py-2">
+                  <span className="text-slate-500 dark:text-slate-400">{isVi ? 'Đã chấm lúc' : 'Reviewed at'}</span>
+                  <span className="font-mono text-[11px] text-slate-700 dark:text-slate-300">
                     {practiceDateLabel(item.review.reviewed_at)}
                   </span>
                 </div>
               )}
               {item.review?.reviewer_name && (
-                <div className="flex items-center justify-between">
-                  <span className="text-slate-500 dark:text-slate-400">{isVi ? 'Người chấm:' : 'Reviewer:'}</span>
+                <div className="flex items-center justify-between gap-2 py-2 last:pb-0">
+                  <span className="text-slate-500 dark:text-slate-400">{isVi ? 'Người chấm' : 'Reviewer'}</span>
                   <span className="font-semibold text-slate-800 dark:text-slate-200">
                     {item.review.reviewer_name}
                   </span>
                 </div>
               )}
             </div>
-          </div>
+          </section>
+
+          <SubmissionReviewSummary
+            title={item.review?.reason ? (isVi ? 'Yêu cầu phúc khảo từ học viên' : 'Review request from learner') : undefined}
+            requestedAt={item.review?.reason && item.review.requested_at ? practiceDateLabel(item.review.requested_at) : undefined}
+            status={
+              item.review?.status === 'CLAIMED'
+                ? `Đang được ${item.review.claimed_name || item.review.claimed_by} xử lý. Đóng trang vẫn giữ quyền nhận chấm.`
+                : item.review?.status === 'RESOLVED'
+                  ? 'Lượt xử lý đã hoàn tất. Bạn đang xem kết quả và lịch sử.'
+                  : item.review?.status === 'REQUESTED'
+                    ? 'Đang chờ giáo viên nhận chấm.'
+                    : canClaim
+                      ? 'Bài chưa có yêu cầu phúc khảo. Bạn có thể nhận chấm để kiểm tra lại kết quả.'
+                      : 'Bài chưa có yêu cầu hỗ trợ hoặc phúc khảo; điểm AI vẫn được dùng để luyện tập.'
+            }
+            reason={item.review?.reason}
+            actions={
+              (canClaim || (canClaimPerm && item.review?.status === 'CLAIMED' && (ownsClaim || actor?.role === 'ADMIN'))) ? (
+                <>
+                  {canClaim && (
+                    <Button type="primary" size="small" loading={claim.isPending} onClick={() => claim.mutate(false)}>
+                      Nhận chấm
+                    </Button>
+                  )}
+                  {canClaimPerm && item.review?.status === 'CLAIMED' && (ownsClaim || actor?.role === 'ADMIN') && (
+                    <Button size="small" loading={claim.isPending} onClick={() => claim.mutate(true)}>
+                      Trả về hàng đợi
+                    </Button>
+                  )}
+                </>
+              ) : undefined
+            }
+          />
+
+          <GradingComparison
+            aiScore={item.ai_score}
+            teacherScore={
+              teacherGrade?.overall ??
+              (item.review?.status === 'RESOLVED' || decision === 'KEEP' ? item.overall_score : null)
+            }
+          />
+
+          <WritingTaskAssessmentSummary
+            evaluation={item.ai_evaluation}
+            title={isVi ? 'Đánh giá AI ban đầu' : 'Initial AI Evaluation'}
+          />
+
+          <WritingTaskAssessmentSummary
+            evaluation={item.review?.teacher_grading as unknown as Record<string, unknown>}
+            title={isVi ? 'Đánh giá giáo viên hiện tại' : 'Current Teacher Grading'}
+          />
+
+          {item.review?.teacher_grading && (() => {
+            const tg = item.review.teacher_grading
+            const savedCriteria =
+              tg.criteria_scores && typeof tg.criteria_scores === 'object'
+                ? Object.entries(tg.criteria_scores)
+                : []
+            const rubricCriteria = Array.isArray(tg.rubric_snapshot?.criteria)
+              ? tg.rubric_snapshot.criteria
+              : []
+            const displayScore =
+              tg.raw_score ?? tg.overall_score ?? item.review.score ?? item.overall_score
+            const displayMax = tg.max_score ?? item.max_score ?? 100
+            return (
+              <section className="rounded-2xl border border-indigo-200/80 dark:border-indigo-900/60 bg-indigo-50/35 dark:bg-indigo-950/20 p-4 text-xs space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="font-bold text-indigo-900 dark:text-indigo-200">
+                    {isVi ? 'Phiếu giáo viên đã lưu' : 'Saved Teacher Rubric Score'}
+                  </p>
+                  <span className="font-mono font-black text-indigo-700 dark:text-indigo-300">
+                    {displayScore ?? '—'}/{displayMax}
+                  </span>
+                </div>
+                {item.review.feedback && (
+                  <p className="text-slate-700 dark:text-slate-300 leading-relaxed">
+                    {item.review.feedback}
+                  </p>
+                )}
+                {savedCriteria.length > 0 && (
+                  <ul className="space-y-1 border-t border-indigo-200/60 dark:border-indigo-900/50 pt-2">
+                    {savedCriteria.map(([key, value]) => (
+                      <li key={key} className="flex items-center justify-between gap-2 text-[11px]">
+                        <span className="text-slate-600 dark:text-slate-400">
+                          {rubricCriteria.find((c) => c.key === key)?.label || key}
+                        </span>
+                        <span className="font-mono font-bold text-slate-800 dark:text-slate-200">
+                          {value == null ? (isVi ? 'Không áp dụng' : 'N/A') : `${value}/100`}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+            )
+          })()}
 
           {Array.isArray(item.review_history) && item.review_history.length > 0 && (
-            <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-3 shadow-2xs">
-              <div className="flex items-center gap-2 text-slate-900 dark:text-white font-bold text-sm border-b border-slate-100 dark:border-slate-800/80 pb-3">
-                <History className="w-4 h-4 text-slate-500" />
-                <span>{isVi ? 'Lịch sử đánh giá' : 'Evaluation History'} ({item.review_history.length})</span>
+            <section className="rounded-2xl border border-slate-200/85 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 space-y-3 shadow-2xs">
+              <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800/80 pb-3">
+                <div className="flex items-center gap-2 text-slate-900 dark:text-white font-bold text-xs">
+                  <History className="w-4 h-4 text-slate-500" />
+                  <span>{isVi ? 'Lịch sử đánh giá' : 'Evaluation History'}</span>
+                </div>
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                  {item.review_history.length}
+                </span>
               </div>
               <div className="space-y-2.5">
-                {item.review_history.map((entry, idx) => entry.grading_method === 'AI_INDEPENDENT_REASSESSMENT' && entry.independent_assessment ? (
-                  <WritingReassessmentCard key={entry.reassessment_id || `reassess-${idx}`} assessment={entry.independent_assessment} official={item.official_score_approval?.reassessment_id === entry.reassessment_id} />
-                ) : (
-                  <div
-                    key={entry.revision != null ? `rev-${entry.revision}-${idx}` : `hist-${idx}`}
-                    className="p-3 rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/40 text-xs space-y-1"
-                  >
-                    <div className="flex items-center justify-between text-slate-500">
-                      <span className="font-semibold text-slate-700 dark:text-slate-300">
-                        {entry.reviewer_name || (isVi ? 'Giáo viên' : 'Teacher')}
-                      </span>
-                      <span className="font-mono text-[11px]">
-                        {practiceDateLabel(entry.reviewed_at)}
-                      </span>
+                {item.review_history.map((entry, idx) =>
+                  entry.grading_method === 'AI_INDEPENDENT_REASSESSMENT' &&
+                  entry.independent_assessment ? (
+                    <WritingReassessmentCard
+                      key={entry.reassessment_id || `reassess-${idx}`}
+                      assessment={entry.independent_assessment}
+                      official={
+                        item.official_score_approval?.reassessment_id === entry.reassessment_id
+                      }
+                    />
+                  ) : (
+                    <div
+                      key={entry.revision != null ? `rev-${entry.revision}-${idx}` : `hist-${idx}`}
+                      className="p-3 rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40 text-xs space-y-1"
+                    >
+                      <div className="flex items-center justify-between text-slate-500">
+                        <span className="font-semibold text-slate-700 dark:text-slate-300">
+                          {entry.reviewer_name || (isVi ? 'Giáo viên' : 'Teacher')}
+                        </span>
+                        <span className="font-mono text-[10.5px]">
+                          {practiceDateLabel(entry.reviewed_at)}
+                        </span>
+                      </div>
+                      <div className="font-mono font-bold text-indigo-600 dark:text-indigo-400">
+                        {practiceHistoryScoreLabel(entry, item)}
+                      </div>
+                      {entry.feedback && (
+                        <p className="text-slate-600 dark:text-slate-400 italic pt-0.5">
+                          "{entry.feedback}"
+                        </p>
+                      )}
                     </div>
-                    <div className="font-mono font-bold text-slate-800 dark:text-slate-200">
-                      {practiceHistoryScoreLabel(entry, item)}
-                    </div>
-                    {entry.feedback && (
-                      <p className="text-slate-600 dark:text-slate-400 italic pt-1">
-                        "{entry.feedback}"
-                      </p>
-                    )}
-                  </div>
-                ))}
+                  ),
+                )}
               </div>
-            </div>
+            </section>
           )}
-        </div>
+        </aside>
       </div>
 
       {!comparisonOnly && <div className="rounded-2xl border border-indigo-200 dark:border-indigo-900 bg-white dark:bg-slate-900 p-6 space-y-5 shadow-sm">

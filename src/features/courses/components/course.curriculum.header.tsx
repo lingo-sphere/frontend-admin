@@ -1,9 +1,6 @@
-/**
- * @file course.curriculum.header.tsx
- * @description Header điều khiển chương trình học với thống kê số lượng chương, bài học, thời lượng video và bài kiểm tra
- */
+// Header điều khiển chương trình học với thống kê và trạng thái đóng/mở.
 
-import { Video, Plus, Film, Layers, Clock, Award, ChevronsUpDown, ChevronsDownUp } from 'lucide-react'
+import { Video, Plus, Film, Layers, Clock, Award, ChevronsUpDown, ChevronsDownUp, ChevronDown, ChevronUp } from 'lucide-react'
 
 interface CourseCurriculumHeaderProps {
   isVi: boolean
@@ -11,7 +8,9 @@ interface CourseCurriculumHeaderProps {
   totalLessons: number
   totalMinutes: number
   totalTests: number
+  isSectionExpanded: boolean
   areAllExpanded: boolean
+  onToggleSectionExpand: () => void
   onToggleExpandAll: () => void
   onAddModule: () => void
 }
@@ -22,12 +21,19 @@ export function CourseCurriculumHeader({
   totalLessons,
   totalMinutes,
   totalTests,
+  isSectionExpanded,
   areAllExpanded,
+  onToggleSectionExpand,
   onToggleExpandAll,
   onAddModule,
 }: CourseCurriculumHeaderProps) {
   return (
-    <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 border-b border-slate-100 dark:border-slate-800">
+    <div
+      onClick={onToggleSectionExpand}
+      className={`flex flex-col lg:flex-row lg:items-center justify-between gap-4 p-5 sm:px-7 cursor-pointer select-none transition-colors hover:bg-slate-50/70 dark:hover:bg-slate-800/40 ${
+        isSectionExpanded ? 'border-b border-slate-100 dark:border-slate-800' : ''
+      }`}
+    >
       <div className="space-y-1.5">
         <div className="flex items-center gap-2.5">
           <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-indigo-600 text-white shadow-sm ring-4 ring-indigo-500/10">
@@ -80,8 +86,11 @@ export function CourseCurriculumHeader({
         )}
       </div>
 
-      <div className="flex flex-wrap items-center gap-2.5">
-        {modulesCount > 0 && (
+      <div
+        className="flex flex-wrap items-center gap-2.5 shrink-0"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {modulesCount > 0 && isSectionExpanded && (
           <button
             type="button"
             onClick={onToggleExpandAll}
@@ -108,6 +117,23 @@ export function CourseCurriculumHeader({
         >
           <Plus className="w-4 h-4" />
           <span>{isVi ? 'Thêm Chương Mới' : 'Add Chapter'}</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={onToggleSectionExpand}
+          className="inline-flex items-center gap-1 px-2.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold transition-colors cursor-pointer"
+        >
+          <span className="hidden sm:inline">
+            {isSectionExpanded
+              ? isVi ? 'Thu gọn' : 'Collapse'
+              : isVi ? 'Mở rộng' : 'Expand'}
+          </span>
+          {isSectionExpanded ? (
+            <ChevronUp className="w-4 h-4 text-slate-500" />
+          ) : (
+            <ChevronDown className="w-4 h-4 text-slate-500" />
+          )}
         </button>
       </div>
     </div>

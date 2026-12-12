@@ -9,6 +9,7 @@ import { TableRowActions } from '@/components/table.row.actions'
 import { getCategoryBadgeClass } from '@/features/courses/helpers/course.helper'
 import { formatCurrency, formatNumber } from '@/lib/format'
 import { resolveMediaUrl } from '@/lib/media.utils'
+import { stripHtmlTags } from '@/lib/html.utils'
 
 interface GetCourseColumnsOptions {
   isVi: boolean
@@ -63,9 +64,9 @@ export function getCourseColumns({
             </p>
             <p
               className="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5"
-              title={course.description || undefined}
+              title={stripHtmlTags(course.description) || undefined}
             >
-              {course.description}
+              {stripHtmlTags(course.description)}
             </p>
           </div>
         </div>

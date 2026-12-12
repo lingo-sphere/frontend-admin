@@ -1,7 +1,6 @@
-/**
- * @file notifications.data.ts
- * @description Mã nguồn thành phần notifications-data.ts
- */
+// Định nghĩa kiểu dữ liệu, hằng số giới hạn ghim và cấu hình hiển thị thông báo quản trị.
+
+export const MAX_PINNED_NOTIFICATIONS = 4
 
 export interface Notification {
   id: string
@@ -23,6 +22,7 @@ export interface Notification {
   source_id?: string
   priority: 'LOW' | 'NORMAL' | 'HIGH' | 'URGENT' | 'CRITICAL'
   is_pinned: boolean
+  pinned_at?: string | null
   is_read: boolean
   read_at?: string
   created_at: string
