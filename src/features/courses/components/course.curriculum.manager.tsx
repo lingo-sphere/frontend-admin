@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { Film, Plus } from 'lucide-react'
-import { ExamQuestionStudioModal } from '@/features/courses/components/exam.question.studio.modal'
+import { ExamQuestionStudioEditor } from '@/features/courses/components/exam.question.studio.editor'
 import { CourseChapterCard } from '@/features/courses/components/course.chapter.card'
 import { CourseCurriculumHeader } from '@/features/courses/components/course.curriculum.header'
 import { CourseCurriculumOutline } from '@/features/courses/components/course.curriculum.outline'
@@ -180,7 +180,7 @@ export function CourseCurriculumManager({
       )}
 
       {studioModalState.isOpen && (
-        <ExamQuestionStudioModal
+        <ExamQuestionStudioEditor
           key={studioModalState.moduleId || 'studio-modal'}
           isOpen={studioModalState.isOpen}
           onClose={() => setStudioModalState((prev) => ({ ...prev, isOpen: false }))}
