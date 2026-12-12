@@ -1,8 +1,9 @@
-import type { CourseAssessmentConfig } from '@/features/courses/components/course.assessment.config.fields'
-// Tab thong tin co ban cua khoa hoc.
+// Tab thông tin cơ bản của khóa học tích hợp trình soạn thảo Rich Text.
 
 import { useMemo, useEffect } from 'react'
+import type { CourseAssessmentConfig } from '@/features/courses/components/course.assessment.config.fields'
 import { NumberInput } from '@/components/number.input'
+import { RichTextEditor } from '@/components/rich.text.editor'
 import { categoryLabels } from '@/features/courses/data/courses.data'
 import { R2MediaUploader } from '@/features/media/components/r2.media.uploader'
 import { CustomSelect, type SelectOption } from '@/components/custom.select'
@@ -249,15 +250,18 @@ export function CourseBasicInfoTab({
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                 {isVi ? 'Mô tả tóm tắt khóa học' : 'Description'}
               </label>
-              <textarea
-                rows={5}
+              <RichTextEditor
                 value={formData.description}
-                onChange={(e) => onChange({ description: e.target.value })}
-                placeholder={isVi ? 'Nhập nội dung mô tả khóa học, mục tiêu đạt được và đối tượng học viên phù hợp...' : 'Course Description'}
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-900 outline-none transition-all focus:border-indigo-500 focus:bg-white dark:border-slate-800 dark:bg-slate-950 dark:focus:bg-slate-900 dark:text-slate-100 resize-none leading-relaxed"
+                onChange={(val) => onChange({ description: val })}
+                placeholder={
+                  isVi
+                    ? 'Nhập nội dung mô tả khóa học, mục tiêu đạt được và đối tượng học viên phù hợp...'
+                    : 'Enter course description, learning outcomes, and target learners...'
+                }
+                minHeight={180}
               />
             </div>
           </div>

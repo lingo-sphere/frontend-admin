@@ -12,6 +12,7 @@ import { canAccessNavItem } from '@/features/rbac/utils/rbac.access'
 import { Can } from '@/components/can'
 import { toast } from '@/store/toast.store'
 import { storage, STORAGE_KEYS } from '@/lib/storage'
+import { stripHtmlTags } from '@/lib/html.utils'
 import { useQueryClient } from '@tanstack/react-query'
 import {
   useAdminCoursesQuery,
@@ -79,7 +80,7 @@ export function CoursesPage() {
     const list = courses.filter((c) => {
       const matchSearch =
         c.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        c.description.toLowerCase().includes(searchQuery.toLowerCase())
+        stripHtmlTags(c.description).toLowerCase().includes(searchQuery.toLowerCase())
       const matchCategory =
         filterCategories.length === 0 || filterCategories.includes(c.category)
       const matchStatus =

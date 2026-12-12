@@ -7,6 +7,7 @@ import { Popconfirm } from '@/components/popconfirm'
 import { getCategoryBadgeClass } from '@/features/courses/helpers/course.helper'
 import { formatCurrency, formatNumber } from '@/lib/format'
 import { resolveMediaUrl } from '@/lib/media.utils'
+import { stripHtmlTags } from '@/lib/html.utils'
 
 interface CourseGridCardProps {
   course: Course
@@ -112,7 +113,7 @@ export function CourseGridCard({
               {course.title}
             </h3>
             <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-2 mt-1 leading-relaxed">
-              {course.description}
+              {stripHtmlTags(course.description)}
             </p>
           </div>
 
