@@ -144,6 +144,14 @@ export function canAccessNavItem(navItem: string, ctx: RbacAccessContext): boole
     return can('GET', '/users/admin/users')
   }
 
+  if (navItem.startsWith('exam-attempt:')) {
+    return (
+      can('GET', '/exams/admin/attempts/:attemptId/result') ||
+      can('GET', '/exams/admin/placement-attempts') ||
+      can('GET', '/exams/admin/toeic-attempts')
+    )
+  }
+
   if (navItem.startsWith('user-profile:')) {
     return can('GET', '/users/admin/users') || can('GET', '/users/profile/:userId')
   }

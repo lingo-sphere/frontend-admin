@@ -457,16 +457,42 @@ table thead th {
 @keyframes treeRowSmoothEnter {
   0% {
     opacity: 0;
-    background-color: rgba(99, 102, 241, 0.08);
+    transform: translateY(-6px);
+    background-color: rgba(99, 102, 241, 0.06);
   }
   100% {
     opacity: 1;
+    transform: translateY(0);
   }
 }
 
-.ant-table-tbody > tr.ant-table-row-newly-expanded {
-  animation: treeRowSmoothEnter 0.22s cubic-bezier(0.16, 1, 0.3, 1) both;
-  will-change: opacity;
+@keyframes treeRowSmoothLeave {
+  0% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
+.ant-table-tbody > tr.ant-table-row-newly-expanded > td {
+  animation: treeRowSmoothEnter 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: opacity, transform;
+}
+
+.ant-table-tbody > tr.ant-table-row-collapsing > td {
+  animation: treeRowSmoothLeave 0.18s cubic-bezier(0.4, 0, 1, 1) both;
+  pointer-events: none;
+  will-change: opacity, transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ant-table-tbody > tr.ant-table-row-newly-expanded > td,
+  .ant-table-tbody > tr.ant-table-row-collapsing > td {
+    animation: none;
+  }
 }
 
 .ant-table-tbody > tr > td {

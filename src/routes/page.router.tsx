@@ -40,6 +40,7 @@ import { RoleFormPage } from '@/features/rbac/pages/role.form.page'
 import { PermissionsPage } from '@/features/rbac/pages/permissions.page'
 import { ExamsPage } from '@/features/exams/pages/exams.page'
 import { PlacementTestsPage } from '@/features/exams/pages/placement.tests.page'
+import { ExamAttemptDetailPage, type ExamAttemptSource } from '@/features/exams/pages/exam.attempt.detail.page'
 import { ForbiddenPage, NotFoundPage } from '@/features/system/pages/status.result.page'
 
 import { ListTablePageSkeleton } from '@/components/skeleton'
@@ -150,6 +151,18 @@ export function PageRouter() {
   if (activeNavItem.startsWith('admin-user-form:') || activeNavItem.startsWith('admin-user-edit:')) {
     const userId = activeNavItem.split(':')[1]
     return <AdminUserFormPage key={pathname} editUserId={userId} />
+  }
+
+  if (activeNavItem.startsWith('exam-attempt:')) {
+    const [, source, attemptId, userId] = activeNavItem.split(':')
+    return (
+      <ExamAttemptDetailPage
+        key={pathname}
+        attemptId={attemptId}
+        source={source as ExamAttemptSource}
+        userId={userId}
+      />
+    )
   }
 
   if (activeNavItem.startsWith('user-profile:')) {

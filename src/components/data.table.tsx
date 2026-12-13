@@ -404,6 +404,9 @@ export function DataTable<T extends object>({
   })
   const [newlyExpandedKeys, setNewlyExpandedKeys] = useState<Set<React.Key>>(new Set())
   const enterTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const [collapsingKeys, setCollapsingKeys] = useState<Set<React.Key>>(new Set())
+  const collapseTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const collapsingParentRef = useRef<React.Key | null>(null)
 
   useEffect(() => {
     if (expandable?.expandedRowKeys) {
@@ -415,6 +418,9 @@ export function DataTable<T extends object>({
     return () => {
       if (enterTimeoutRef.current) {
         clearTimeout(enterTimeoutRef.current)
+      }
+      if (collapseTimeoutRef.current) {
+        clearTimeout(collapseTimeoutRef.current)
       }
     }
   }, [])
@@ -463,10 +469,32 @@ export function DataTable<T extends object>({
       const key = effectiveRowKey(record)
 
       if (isCurrentlyExpanded) {
-        setInternalExpandedRowKeys((prev) => prev.filter((k) => k !== key))
-        if (expandable?.onExpand) {
-          expandable.onExpand(false, record)
+        if (collapsingParentRef.current === key) return
+        const finishCollapse = () => {
+          collapseTimeoutRef.current = null
+          collapsingParentRef.current = null
+          setCollapsingKeys(new Set())
+          setInternalExpandedRowKeys((prev) => prev.filter((k) => k !== key))
+          if (expandable?.onExpand) {
+            expandable.onExpand(false, record)
+          }
         }
+        // Flush any collapse already in progress before starting a new one
+        if (collapseTimeoutRef.current) {
+          clearTimeout(collapseTimeoutRef.current)
+          const pendingKey = collapsingParentRef.current
+          if (pendingKey !== null) {
+            setInternalExpandedRowKeys((prev) => prev.filter((k) => k !== pendingKey))
+          }
+        }
+        const closingRows = getVisibleDescendantKeys(record)
+        if (closingRows.length === 0) {
+          finishCollapse()
+          return
+        }
+        collapsingParentRef.current = key
+        setCollapsingKeys(new Set(closingRows))
+        collapseTimeoutRef.current = setTimeout(finishCollapse, 180)
       } else {
         const newlyVisible = getVisibleDescendantKeys(record)
         if (newlyVisible.length > 0) {
@@ -907,7 +935,8 @@ export function DataTable<T extends object>({
                     : ''
                 const rowKeyVal = effectiveRowKey(record)
                 const isNewlyExpanded = newlyExpandedKeys.has(rowKeyVal)
-                return `${userClass} ${isNewlyExpanded ? 'ant-table-row-newly-expanded' : ''}`.trim()
+                const isCollapsing = collapsingKeys.has(rowKeyVal)
+                return `${userClass} ${isCollapsing ? 'ant-table-row-collapsing' : isNewlyExpanded ? 'ant-table-row-newly-expanded' : ''}`.trim()
               }}
               expandable={mergedExpandable}
               sortDirections={['ascend', 'descend', 'ascend']}

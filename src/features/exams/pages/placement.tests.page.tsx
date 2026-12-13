@@ -2,7 +2,7 @@
 
 import { useState, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import {
   Trophy,
   Award,
@@ -46,7 +46,10 @@ export function PlacementTestsPage() {
   const canViewAttempts = can('GET', '/exams/admin/placement-attempts')
   const canViewLearnerProfile = can('GET', '/users/admin/users') || can('GET', '/users/profile/:userId')
 
-  const [activeTab, setActiveTab] = useState<TabType>('system-exams')
+  const [searchParams] = useSearchParams()
+  const [activeTab, setActiveTab] = useState<TabType>(() =>
+    searchParams.get('tab') === 'attempts' ? 'student-attempts' : 'system-exams'
+  )
   const effectiveTab: TabType = activeTab === 'student-attempts' && !canViewAttempts ? 'system-exams' : activeTab
   const [isRefreshing, setIsRefreshing] = useState(false)
   const [isFeaturedCollapsed, setIsFeaturedCollapsed] = useState<boolean>(() => {

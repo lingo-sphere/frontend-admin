@@ -1,6 +1,7 @@
 // Bảng danh sách kết quả bài kiểm tra đầu vào và bộ lọc nâng cao cho quản trị viên.
 import { useState, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useNavigate } from 'react-router-dom'
 import {
   Search,
   RotateCcw,
@@ -14,7 +15,6 @@ import {
 } from 'lucide-react'
 import { useAdminPlacementAttemptsQuery } from '@/features/exams/hooks/use.exams.admin.query'
 import type { PlacementAttemptItem } from '@/features/exams/services/exam.service'
-import { PlacementAttemptDetailModal } from '@/features/exams/components/placement.attempt.detail.modal'
 import { useDebounce } from '@/hooks/use.debounce'
 import { DataTable, type DataTableColumn } from '@/components/data.table'
 import { TableTextCell } from '@/components/table.text.cell'
@@ -37,7 +37,7 @@ export function PlacementAttemptsTable({ onViewLearnerProfile }: PlacementAttemp
   const [pageSize, setPageSize] = useState<number>(10)
   const [sortKey, setSortKey] = useState<string | null>('submitted_at')
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc' | null>('desc')
-  const [selectedAttemptId, setSelectedAttemptId] = useState<string | null>(null)
+  const navigate = useNavigate()
 
   const scoreOptions = useMemo(() => [
     { value: '0-250', label: '0 - 250 (A1 - Mới bắt đầu)' },
@@ -224,13 +224,13 @@ export function PlacementAttemptsTable({ onViewLearnerProfile }: PlacementAttemp
         render: (item) => (
           <TableRowActions
             isVi={isVi}
-            onView={() => setSelectedAttemptId(item._id)}
+            onView={() => navigate(`/practice/placement-tests/attempts/${item._id}`)}
             viewTooltip={isVi ? 'Xem bài làm' : 'View attempt'}
           />
         ),
       },
     ],
-    [onViewLearnerProfile]
+    [onViewLearnerProfile, navigate, isVi]
   )
 
   return (
@@ -366,12 +366,6 @@ export function PlacementAttemptsTable({ onViewLearnerProfile }: PlacementAttemp
             />
           </div>
         }
-      />
-
-      <PlacementAttemptDetailModal
-        attemptId={selectedAttemptId}
-        isOpen={Boolean(selectedAttemptId)}
-        onClose={() => setSelectedAttemptId(null)}
       />
     </div>
   )
