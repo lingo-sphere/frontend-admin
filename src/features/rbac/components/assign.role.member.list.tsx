@@ -182,7 +182,7 @@ export function AssignRoleMemberList({
               onClick={() => setRoleFilter('ALL')}
               className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[11px] font-bold transition-all cursor-pointer border ${
                 roleFilter === 'ALL'
-                  ? 'bg-slate-900 dark:bg-indigo-600 text-white border-slate-900 dark:border-indigo-500 shadow-xs'
+                  ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs shadow-indigo-600/20'
                   : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 border-slate-200/80 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 hover:text-slate-900 dark:hover:text-slate-200'
               }`}
             >

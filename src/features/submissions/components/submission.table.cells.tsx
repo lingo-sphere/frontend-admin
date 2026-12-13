@@ -5,6 +5,7 @@ import dayjs from 'dayjs'
 import { Button, Popover, Tooltip } from 'antd'
 import {
   AlertCircle,
+  AlertTriangle,
   CheckCircle2,
   Clock,
   EyeOff,
@@ -166,6 +167,12 @@ export interface SubmissionTeacherAssessmentData {
   reviewer: string
   feedback?: string | null
   reviewedAt?: string | null
+  discrepancy?: {
+    label: string
+    isLarge: boolean
+    rechecked?: boolean
+    tooltip?: string
+  } | null
 }
 
 export function SubmissionTeacherAssessmentCell({
@@ -189,6 +196,28 @@ export function SubmissionTeacherAssessmentCell({
       <strong className="font-mono text-xs text-emerald-700 dark:text-emerald-300 whitespace-nowrap">
         {assessment.score}/{maxScore}
       </strong>
+      {assessment.discrepancy?.isLarge ? (
+        <Tooltip
+          title={
+            assessment.discrepancy.tooltip ||
+            (assessment.discrepancy.rechecked
+              ? 'Chênh lệch lớn so với AI — giáo viên đã rà soát lại và xác nhận'
+              : 'Chênh lệch lớn so với đánh giá tự động của AI')
+          }
+          mouseEnterDelay={0.2}
+        >
+          <span
+            className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-bold whitespace-nowrap ${
+              assessment.discrepancy.rechecked
+                ? 'border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-800 dark:bg-amber-950/50 dark:text-amber-300'
+                : 'border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-800 dark:bg-rose-950/50 dark:text-rose-300'
+            }`}
+          >
+            <AlertTriangle className="w-2.5 h-2.5 shrink-0" />
+            <span>{assessment.discrepancy.label}</span>
+          </span>
+        </Tooltip>
+      ) : null}
       <Tooltip title={assessment.reviewer} mouseEnterDelay={0.3}>
         <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate max-w-[136px]">
           {assessment.reviewer}
