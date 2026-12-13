@@ -176,6 +176,7 @@ export function CourseCurriculumManager({
                   title={`${isVi ? 'Soạn Bài Kiểm Tra - ' : 'Assessment - '}${studioModalState.moduleTitle}`}
                   subtitle={isVi ? 'Bài thi trắc nghiệm kết thúc chương học' : 'Chapter assessment test'}
                   is4Skills={is4Skills}
+                  testKind="CHAPTER"
                   isVi={isVi}
                   initialQuestions={studioModalState.questions}
                   initialGlobalAudioUrl={studioModalState.globalAudioUrl}

@@ -183,6 +183,7 @@ export function CourseFinalTestCard({
                 : 'Comprehensive graduation exam'
             }
             is4Skills={formData.category === 'TOEIC_4_SKILLS'}
+            testKind="FINAL"
             isVi={isVi}
             initialQuestions={
               (formData.final_test_questions || []) as ExamQuestionItem[]

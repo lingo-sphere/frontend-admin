@@ -1,6 +1,7 @@
 // Định nghĩa kiểu dữ liệu cho câu hỏi bài thi và tham số trình biên soạn câu hỏi.
 
 import type { ToeicExamItem } from '@/features/exams/services/exam.service'
+import type { CourseTestLimits } from '@/features/courses/data/course.test.limits'
 
 export interface ExamQuestionItem {
   id?: string
@@ -59,6 +60,8 @@ export interface UseExamQuestionEditorParams {
   exam?: ToeicExamItem | null
   is4Skills?: boolean
   isLessonMode?: boolean
+  /** Giới hạn số câu theo kỹ năng (chỉ áp dụng cho đề cuối chương / cuối khóa) */
+  testLimits?: CourseTestLimits | null
   initialQuestions?: ExamQuestionItem[]
   initialGlobalAudioUrl?: string
   isVi: boolean
