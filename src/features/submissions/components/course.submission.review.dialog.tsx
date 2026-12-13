@@ -156,6 +156,7 @@ function CourseAiSubmissionReviewDialog({
                 {isSpeaking
                   ? "Chấm Điểm & Đánh Giá Bài Nói (Speaking)"
                   : "Chấm Điểm & Đánh Giá Bài Luận (Writing)"}
+                {submission.session_id ? ` · Câu ${Number(submission.task_index || 0) + 1}` : ""}
               </h3>
               <div className="text-xs text-slate-400">
                 Học viên:{" "}
