@@ -21,6 +21,8 @@ interface GetVocabularyColumnsOptions {
   onEditWord?: (wordId: string) => void;
   onDeleteWord?: (wordId: string) => Promise<void> | void;
   onViewDetail?: (wordId: string) => void;
+  /** Gọi khi vừa tạo xong audio cho từ chưa có phát âm, để cập nhật bảng ngay */
+  onAudioGenerated?: (wordId: string, accent: 'us' | 'uk', url: string) => void;
 }
 
 export function getVocabularyColumns({
@@ -28,6 +30,7 @@ export function getVocabularyColumns({
   onEditWord,
   onDeleteWord,
   onViewDetail,
+  onAudioGenerated,
 }: GetVocabularyColumnsOptions): DataTableColumn<LexicalItem>[] {
   return [
     {
@@ -38,32 +41,41 @@ export function getVocabularyColumns({
       render: (w) => (
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-1">
-            {w.audio_url_us && (
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation()
-                  playAudio(w.audio_url_us, { word: w.word, accent: 'us', cefr_level: w.cefr_level, lexical_item_id: w.id })
-                }}
-                className="w-7 h-7 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-600 dark:bg-indigo-500/10 dark:text-indigo-400 flex items-center justify-center transition-colors cursor-pointer shrink-0"
-                title={isVi ? "Nghe phát âm US" : "Play US audio"}
-              >
-                <Volume2 className="w-3.5 h-3.5" />
-              </button>
-            )}
-            {w.audio_url_uk && (
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation()
-                  playAudio(w.audio_url_uk, { word: w.word, accent: 'uk', cefr_level: w.cefr_level, lexical_item_id: w.id })
-                }}
-                className="w-7 h-7 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-400 flex items-center justify-center transition-colors cursor-pointer shrink-0"
-                title={isVi ? "Nghe phát âm UK" : "Play UK audio"}
-              >
-                <AudioLines className="w-3.5 h-3.5" />
-              </button>
-            )}
+            {/* Luôn hiện 2 nút US/UK: từ chưa có audio thì bấm để hệ thống tạo và lưu lại */}
+            {([
+              { accent: 'us' as const, url: w.audio_url_us, Icon: Volume2, tone: 'bg-indigo-50 hover:bg-indigo-100 text-indigo-600 dark:bg-indigo-500/10 dark:text-indigo-400' },
+              { accent: 'uk' as const, url: w.audio_url_uk, Icon: AudioLines, tone: 'bg-emerald-50 hover:bg-emerald-100 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-400' },
+            ]).map(({ accent, url, Icon, tone }) => {
+              const label = accent.toUpperCase()
+              return (
+                <button
+                  key={accent}
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    playAudio(url, {
+                      word: w.word,
+                      accent,
+                      cefr_level: w.cefr_level,
+                      lexical_item_id: w.id,
+                      onRecovered: (generated) => onAudioGenerated?.(w.id, accent, generated),
+                    })
+                  }}
+                  className={`w-7 h-7 rounded-lg flex items-center justify-center transition-colors cursor-pointer shrink-0 ${
+                    url
+                      ? tone
+                      : 'border border-dashed border-slate-300 text-slate-400 hover:border-indigo-300 hover:text-indigo-500 dark:border-slate-600 dark:text-slate-500'
+                  }`}
+                  title={
+                    url
+                      ? isVi ? `Nghe phát âm ${label}` : `Play ${label} audio`
+                      : isVi ? `Chưa có phát âm ${label} — bấm để tạo` : `No ${label} audio yet — click to generate`
+                  }
+                >
+                  <Icon className="w-3.5 h-3.5" />
+                </button>
+              )
+            })}
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-2">
