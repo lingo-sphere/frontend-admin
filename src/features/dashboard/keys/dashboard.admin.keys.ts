@@ -5,6 +5,7 @@ export const dashboardAdminKeys = {
   courses: () => [...dashboardAdminKeys.all, 'courses'] as const,
   exams: () => [...dashboardAdminKeys.all, 'exams'] as const,
   toeicAttempts: () => [...dashboardAdminKeys.all, 'toeic-attempts'] as const,
+  placementAttempts: () => [...dashboardAdminKeys.all, 'placement-attempts'] as const,
   platformStats: () => [...dashboardAdminKeys.all, 'platform-stats'] as const,
   users: () => [...dashboardAdminKeys.all, 'users'] as const,
 }

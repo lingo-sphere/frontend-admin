@@ -30,7 +30,6 @@ import { UserProfilePage } from '@/features/users/pages/learner.profile.page'
 import { CourseFormPage } from '@/features/courses/pages/course.form.page'
 import { CourseScoresPage } from '@/features/courses/pages/course.scores.page'
 import { SubmissionsPage } from '@/features/submissions/pages/submissions.page'
-import { LearnerProgressDetailPage } from '@/features/users/pages/learner.progress.detail.page'
 import { LearnerReminderHistoryPage } from '@/features/users/pages/learner.reminder.history.page'
 import { AdminUserFormPage } from '@/features/users/pages/admin.user.form.page'
 import { VocabularyImportPage } from '@/features/vocabulary/pages/vocabulary.import.page'
@@ -196,13 +195,6 @@ export function PageRouter() {
   ) {
     const examId = activeNavItem.split(':')[1]
     return <CourseExamQuestionsPage key={pathname} examId={examId} />
-  }
-
-  if (activeNavItem.startsWith('learner-progress:')) {
-    const parts = activeNavItem.split(':')
-    const courseId = parts[1]
-    const userId = parts[2]
-    return <LearnerProgressDetailPage key={pathname} courseId={courseId} userId={userId} />
   }
 
   if (activeNavItem.startsWith('learner-reminders:')) {

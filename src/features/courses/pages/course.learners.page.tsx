@@ -163,16 +163,6 @@ export function CourseLearnersPage() {
     [setSelectedCourseId]
   );
 
-  const handleSelectStudentDetail = useCallback(
-    (st: StudentProgressItem) => {
-      const targetCourseId =
-        st.course_id || (selectedCourseIds.length === 1 ? selectedCourseIds[0] : "all");
-      storage.session.set(STORAGE_KEYS.ACTIVE_STUDENT_PROGRESS, st);
-      navigate(`/course-learners/${targetCourseId}/students/${st.user_id}`);
-    },
-    [selectedCourseIds, navigate]
-  );
-
   const handleSelectReminderHistory = useCallback(
     (st: StudentProgressItem) => {
       const targetCourseId =
@@ -188,10 +178,9 @@ export function CourseLearnersPage() {
       createCourseProgressColumns({
         isVi,
         usersMap,
-        onSelectStudentDetail: handleSelectStudentDetail,
         onSelectReminderHistory: canViewReminders ? handleSelectReminderHistory : undefined,
       }),
-    [isVi, usersMap, handleSelectStudentDetail, canViewReminders, handleSelectReminderHistory]
+    [isVi, usersMap, canViewReminders, handleSelectReminderHistory]
   );
 
   return (

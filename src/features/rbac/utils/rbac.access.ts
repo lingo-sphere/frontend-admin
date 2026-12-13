@@ -167,8 +167,7 @@ export function canAccessNavItem(navItem: string, ctx: RbacAccessContext): boole
 
   if (
     navItem === 'course-learners' ||
-    navItem.startsWith('course-scores:') ||
-    navItem.startsWith('learner-progress:')
+    navItem.startsWith('course-scores:')
   ) {
     return (
       can('GET', '/progress/teacher/courses/:courseId/students') ||

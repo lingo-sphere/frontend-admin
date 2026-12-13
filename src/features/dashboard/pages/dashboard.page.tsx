@@ -8,6 +8,7 @@ import {
   useDashboardCoursesQuery,
   useDashboardExamsQuery,
   useDashboardToeicAttemptsQuery,
+  useDashboardPlacementAttemptsQuery,
   useDashboardPlatformStatsQuery,
   useDashboardUsersQuery,
 } from '@/features/dashboard/hooks/use.dashboard.admin.query'
@@ -50,6 +51,7 @@ export function DashboardPage() {
   const canViewCourses = canAccessNavItem('courses-list', { isAdmin, can })
   const canViewExams = canAccessNavItem('toeic-tests', { isAdmin, can })
   const canViewToeicAttempts = can('GET', '/exams/admin/toeic-attempts')
+  const canViewPlacementAttempts = can('GET', '/exams/admin/placement-attempts')
   const canViewPlatformStats =
     canAccessNavItem('vocabulary', { isAdmin, can }) ||
     canAccessNavItem('practice-grammar', { isAdmin, can }) ||
@@ -76,6 +78,7 @@ export function DashboardPage() {
 
   const {
     data: examsData = [],
+    isSuccess: examsLoaded,
     refetch: refetchExams,
   } = useDashboardExamsQuery(canViewExams)
 
@@ -83,6 +86,11 @@ export function DashboardPage() {
     data: toeicAttemptsData,
     refetch: refetchToeicAttempts,
   } = useDashboardToeicAttemptsQuery(canViewToeicAttempts)
+
+  const {
+    data: placementAttemptsTotal,
+    refetch: refetchPlacementAttempts,
+  } = useDashboardPlacementAttemptsQuery(canViewPlacementAttempts)
 
   const {
     data: platformStats,
@@ -116,6 +124,26 @@ export function DashboardPage() {
   const examsCount = examsData.length
   const toeicAttemptsCount = toeicAttemptsData?.meta?.total ?? 0
 
+  // Số liệu cho thẻ trượt: null = chưa tải xong / không có quyền xem => hiển thị "—" thay vì số 0 giả
+  const sliderCoursesLoaded = canViewCourses && !isLoadingCourses
+  const publishedCourses = coursesData.filter((c) => c.is_published === true)
+  const sliderStats = {
+    totalUsers: analytics ? analytics.overview.total_users : canViewUsers && usersData.length ? usersData.length : null,
+    activeToday: analytics ? analytics.overview.active_users_today : null,
+    vipUsers: analytics ? analytics.overview.total_vip_users : null,
+    totalCourses: sliderCoursesLoaded ? coursesData.length : null,
+    publishedCourses: sliderCoursesLoaded ? publishedCourses.length : null,
+    publishedCoursePrice: sliderCoursesLoaded
+      ? publishedCourses.reduce((sum, c) => sum + (c.price || 0), 0)
+      : null,
+    examsCount: examsLoaded ? examsData.length : null,
+    mockAttempts: toeicAttemptsData?.meta?.total ?? null,
+    placementAttempts: placementAttemptsTotal ?? null,
+    totalWords: platformStats ? platformStats.totalWords : null,
+    publicDecksCount: platformStats ? platformStats.publicDecksCount : null,
+    grammarPointsCount: platformStats ? platformStats.grammarPointsCount : null,
+  }
+
   const totalWords = platformStats?.totalWords ?? 0
   const publicDecksCount = platformStats?.publicDecksCount ?? 0
   const grammarPointsCount = platformStats?.grammarPointsCount ?? null
@@ -137,6 +165,7 @@ export function DashboardPage() {
     if (canViewCourses) refetchCourses()
     if (canViewExams) refetchExams()
     if (canViewToeicAttempts) refetchToeicAttempts()
+    if (canViewPlacementAttempts) refetchPlacementAttempts()
     if (canViewPlatformStats) refetchPlatformStats()
     if (canViewUsers) refetchUsers()
     if (canViewNotifications) refetchNotifications()
@@ -215,19 +244,7 @@ export function DashboardPage() {
 
       <div className="grid grid-cols-12 gap-6">
         <div className="col-span-12 xl:col-span-6">
-          <VuexyAnalyticsSliderCard
-            totalUsers={totalUsersCount}
-            activeToday={activeTodayCount}
-            totalCourses={totalCoursesCount}
-            vipUsers={vipUsersCount}
-            totalWords={totalWords}
-            examsCount={examsCount}
-            publicDecksCount={publicDecksCount}
-            grammarPointsCount={grammarPointsCount}
-            totalCoursePrice={totalCoursePrice}
-            toeicAttemptsCount={toeicAttemptsCount}
-            isVietnamese={isVietnamese}
-          />
+          <VuexyAnalyticsSliderCard stats={sliderStats} isVietnamese={isVietnamese} />
         </div>
 
         <div className="col-span-12 sm:col-span-6 xl:col-span-3">

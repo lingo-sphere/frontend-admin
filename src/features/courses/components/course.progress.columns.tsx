@@ -1,6 +1,6 @@
 // Định nghĩa các cột hiển thị bảng tiến độ học viên, lịch học và email nhắc nhở trong trang quản trị.
 import { Button, Space, Tooltip } from 'antd'
-import { BookOpen, TrendingUp, BarChart3, Mail, Clock, ShieldAlert, AlertTriangle } from 'lucide-react'
+import { BookOpen, TrendingUp, Mail, Clock, ShieldAlert, AlertTriangle } from 'lucide-react'
 import type { DataTableColumn } from '@/components/data.table'
 import type { StudentProgressItem } from '@/features/progress/services/progress.service'
 import type { UserProfile } from '@/types/api.types'
@@ -10,7 +10,6 @@ interface CreateCourseProgressColumnsParams {
   isVi: boolean
   usersMap: Map<string, UserProfile | { full_name?: string | null; email?: string | null; avatar_url?: string | null }>
   onSelectReminderHistory?: (student: StudentProgressItem) => void
-  onSelectStudentDetail: (student: StudentProgressItem) => void
 }
 
 function formatScheduleDays(days: Array<number | string> = []): string {
@@ -38,7 +37,6 @@ export function createCourseProgressColumns({
   isVi,
   usersMap,
   onSelectReminderHistory,
-  onSelectStudentDetail,
 }: CreateCourseProgressColumnsParams): DataTableColumn<StudentProgressItem>[] {
   return [
     {
@@ -279,14 +277,6 @@ export function createCourseProgressColumns({
               />
             </Tooltip>
           )}
-          <Tooltip title={isVi ? 'Xem chi tiết tiến độ các chương và bài thi' : 'View detailed chapter progress and test results'}>
-            <Button
-              size="small"
-              icon={<BarChart3 className="w-3.5 h-3.5" />}
-              onClick={() => onSelectStudentDetail(st)}
-              className="!text-indigo-600 !border-indigo-200/80 !bg-indigo-50/80 hover:!bg-indigo-100 hover:!border-indigo-300 dark:!bg-indigo-950/60 dark:!border-indigo-800 dark:!text-indigo-400 dark:hover:!bg-indigo-900/60 shadow-2xs"
-            />
-          </Tooltip>
         </Space>
       ),
     },
