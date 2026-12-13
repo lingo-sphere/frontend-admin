@@ -69,10 +69,16 @@ export function UserProfileHeader({ profileData, onOpenAiQuota, onResetData }: U
               className={`px-2.5 py-0.5 rounded-full text-xs font-semibold ${
                 profileData.status === 'ACTIVE'
                   ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
-                  : 'bg-rose-500/10 text-rose-600 dark:text-rose-400'
+                  : profileData.status === 'DELETED'
+                    ? 'bg-slate-500/10 text-slate-600 dark:text-slate-300'
+                    : 'bg-rose-500/10 text-rose-600 dark:text-rose-400'
               }`}
             >
-              {profileData.status === 'ACTIVE' ? 'Hoạt động' : 'Tạm khóa'}
+              {profileData.status === 'ACTIVE'
+                ? 'Hoạt động'
+                : profileData.status === 'DELETED'
+                  ? 'Học viên đã tự xóa tài khoản'
+                  : 'Tạm khóa'}
             </span>
           </div>
 

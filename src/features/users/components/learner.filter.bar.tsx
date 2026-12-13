@@ -32,6 +32,7 @@ export function LearnerFilterBar({
     { value: 'ACTIVE', label: isVi ? 'Đang hoạt động' : 'Active' },
     { value: 'INACTIVE', label: isVi ? 'Chưa kích hoạt' : 'Inactive' },
     { value: 'BANNED', label: isVi ? 'Đã bị khóa' : 'Banned' },
+    { value: 'DELETED', label: isVi ? 'Đã tự xóa tài khoản' : 'Self-deleted' },
   ], [isVi])
 
   const planOptions = useMemo(() => [
