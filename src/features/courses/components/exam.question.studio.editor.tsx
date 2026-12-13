@@ -195,7 +195,7 @@ function ExamQuestionStudioEditorInner({
           </div>
         </div>
       )}
-      <div className="flex flex-col w-full min-w-0 bg-white dark:bg-slate-900 border border-indigo-200 dark:border-indigo-900 rounded-2xl shadow-xs overflow-hidden">
+      <div className="flex flex-col w-full min-w-0 bg-white dark:bg-slate-900 border border-indigo-200 dark:border-indigo-900 rounded-2xl shadow-xs overflow-clip">
         <ExamEditorHeader
           exam={{ title, course_title: subtitle }}
           isVi={isVi}
@@ -213,7 +213,7 @@ function ExamQuestionStudioEditorInner({
         />
 
         {testLimits && testKind && (
-          <div className="px-4 sm:px-6 pt-4">
+          <div className="sticky top-[68px] z-20 px-4 sm:px-6 pt-3 pb-2 bg-white/95 dark:bg-slate-900/95 backdrop-blur-sm">
             <CourseTestLimitBar kind={testKind} limits={testLimits} counts={skillCounts} isVi={isVi} is4Skills={is4Skills} />
           </div>
         )}

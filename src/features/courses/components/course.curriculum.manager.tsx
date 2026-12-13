@@ -62,7 +62,7 @@ export function CourseCurriculumManager({
   }
 
   return (
-    <div className="rounded-3xl border border-slate-200/90 bg-white shadow-xs dark:border-slate-800 dark:bg-slate-900 overflow-hidden">
+    <div className="rounded-3xl border border-slate-200/90 bg-white shadow-xs dark:border-slate-800 dark:bg-slate-900 overflow-clip">
       <CourseCurriculumHeader
         isVi={isVi}
         modulesCount={modules.length}

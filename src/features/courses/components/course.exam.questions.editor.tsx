@@ -257,7 +257,7 @@ export function CourseExamQuestionsEditor({
             isCanceling={isCanceling}
           />
 
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-clip">
             <ExamEditorHeader
               exam={activeExamConfig}
               isVi={isVi}
@@ -281,7 +281,7 @@ export function CourseExamQuestionsEditor({
             />
 
             {courseTestKind && courseTestLimits && (
-              <div className="px-4 sm:px-6 py-3 border-b border-slate-200 dark:border-slate-800">
+              <div className="sticky top-[68px] z-20 px-4 sm:px-6 py-3 border-b border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 backdrop-blur-sm">
                 <CourseTestLimitBar kind={courseTestKind} limits={courseTestLimits} counts={skillCounts} isVi={isVi} is4Skills={is4Skills} />
               </div>
             )}

@@ -154,7 +154,7 @@ export function CourseBasicInfoTab({
 
   return (
     <div className="space-y-6">
-      <div className="rounded-2xl border border-slate-200 bg-white shadow-xs dark:border-slate-800 dark:bg-slate-900 overflow-hidden">
+      <div className="rounded-2xl border border-slate-200 bg-white shadow-xs dark:border-slate-800 dark:bg-slate-900 overflow-clip">
         <div
           onClick={() => setIsBasicInfoExpanded((prev) => !prev)}
           className={`flex flex-wrap items-center justify-between gap-4 p-5 sm:px-6 cursor-pointer select-none transition-colors hover:bg-slate-50/70 dark:hover:bg-slate-800/40 ${

@@ -122,7 +122,7 @@ export function ChapterAssessmentCard({
   }
 
   return (
-    <div className="rounded-2xl border-2 border-indigo-500/30 bg-gradient-to-br from-indigo-50/70 via-white to-purple-50/40 dark:border-indigo-500/30 dark:from-indigo-950/40 dark:via-slate-900 dark:to-purple-950/20 shadow-xs overflow-hidden">
+    <div className="rounded-2xl border-2 border-indigo-500/30 bg-gradient-to-br from-indigo-50/70 via-white to-purple-50/40 dark:border-indigo-500/30 dark:from-indigo-950/40 dark:via-slate-900 dark:to-purple-950/20 shadow-xs overflow-clip">
       <div
         onClick={() => setIsExpanded((prev) => !prev)}
         className={`flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 sm:px-5 cursor-pointer select-none transition-colors hover:bg-indigo-50/40 dark:hover:bg-indigo-950/30 ${
