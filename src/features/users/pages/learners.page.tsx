@@ -112,7 +112,9 @@ export function LearnersPage() {
       toast.success(
         action === 'ban'
           ? 'Đã khóa tài khoản học viên thành công!'
-          : 'Đã mở khóa tài khoản học viên thành công!'
+          : user.status === 'DELETED'
+            ? 'Đã khôi phục tài khoản học viên thành công!'
+            : 'Đã mở khóa tài khoản học viên thành công!'
       )
     } catch {
       toast.error('Cập nhật trạng thái học viên thất bại')

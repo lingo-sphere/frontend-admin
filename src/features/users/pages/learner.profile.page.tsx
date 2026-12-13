@@ -77,7 +77,7 @@ export function UserProfilePage() {
       full_name: profileData.full_name || '',
       email: profileData.email,
       is_premium: Boolean(profileData.is_premium),
-      status: profileData.status === 'BLOCKED' ? 'BANNED' : 'ACTIVE',
+      status: profileData.status === 'BLOCKED' ? 'BANNED' : profileData.status === 'DELETED' ? 'DELETED' : 'ACTIVE',
       target_toeic_score: profileData.toeic_score ?? 0,
       current_estimated_score: profileData.toeic_score ?? 0,
       placement_test_score: rawProfile?.placement_test_score ?? undefined,

@@ -124,9 +124,14 @@ export function GradingWorkspace({
         </p>
       )}
       {!access.data?.can_view_comparison && (
-        <p className="mb-4 flex items-start gap-2 text-xs leading-5 text-slate-500 dark:text-slate-400">
-          <LockKeyhole aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-          Chấm và chốt điểm từ bài làm gốc trước khi mở đối chiếu AI. Mỗi bài chỉ cần một giáo viên.
+        <p className="mb-4 flex items-start gap-2.5 rounded-xl border border-slate-200/80 bg-slate-50 px-3 py-2.5 text-xs leading-5 text-slate-600 dark:border-slate-800 dark:bg-slate-800/50 dark:text-slate-300">
+          <span className="flex size-6 shrink-0 items-center justify-center rounded-lg bg-white text-slate-500 shadow-xs dark:bg-slate-900 dark:text-slate-400">
+            <LockKeyhole aria-hidden="true" className="size-3.5" />
+          </span>
+          <span className="pt-0.5">
+            Tab <strong className="font-semibold">Đối chiếu AI</strong> mở sau khi giáo viên chấm và chốt
+            điểm từ bài làm gốc. Mỗi bài chỉ cần một giáo viên.
+          </span>
         </p>
       )}
     </div>
@@ -151,7 +156,7 @@ export function GradingWorkspace({
                   .finally(onClose)
                   .catch(() => undefined)
               }}
-              className="min-h-10 rounded-lg border border-slate-200 dark:border-slate-700 px-3 text-sm"
+              className="min-h-9 rounded-xl border border-slate-200 bg-white px-3.5 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 cursor-pointer"
             >
               Đóng
             </button>

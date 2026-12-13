@@ -15,7 +15,7 @@ export interface User {
   placement_tested_at?: string
   learning_goal_minutes_per_day: number
   bio?: string
-  status: 'ACTIVE' | 'INACTIVE' | 'BANNED'
+  status: 'ACTIVE' | 'INACTIVE' | 'BANNED' | 'DELETED'
   is_premium: boolean
   current_plan_slug?: string
   created_at: string

@@ -30,7 +30,7 @@ export async function fetchLearners(queryParams: UserQueryParams): Promise<Pagin
     placement_skills_type: u.placement_skills_type || undefined,
     current_streak: u.current_streak ?? 0,
     is_premium: Boolean(u.is_premium),
-    status: (u.status === 'BLOCKED' ? 'BANNED' : 'ACTIVE') as User['status'],
+    status: (u.status === 'BLOCKED' ? 'BANNED' : u.status === 'DELETED' ? 'DELETED' : 'ACTIVE') as User['status'],
     avatar_url: u.avatar_url || undefined,
     gender: ((u.gender === 'MALE' || u.gender === 'FEMALE') ? u.gender : 'OTHER') as User['gender'],
     learning_goal_minutes_per_day: u.learning_goal_minutes_per_day ?? 0,
@@ -99,7 +99,7 @@ export function useUpdateLearnerStatusMutation() {
       return userService.updateUserStatus(userId, status, reason)
     },
     onMutate: ({ userId, status }) => {
-      const nextMappedStatus = status === 'BLOCKED' ? 'BANNED' : 'ACTIVE'
+      const nextMappedStatus: User['status'] = status === 'BLOCKED' ? 'BANNED' : 'ACTIVE'
       return optimisticUpdateCollection<User>(queryClient, userKeys.all, (learners) =>
         learners.map((u) => (u.user_id === userId ? { ...u, status: nextMappedStatus } : u))
       )

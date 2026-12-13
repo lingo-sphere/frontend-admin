@@ -36,8 +36,17 @@ export function useDashboardCoursesQuery(enabled = true) {
   return useQuery<Course[]>({
     queryKey: dashboardAdminKeys.courses(),
     queryFn: async () => {
-      const res = await courseService.getAllCourses()
-      return Array.isArray(res) ? res : (res?.result || [])
+      // API phân trang (tối đa 100/trang): gom đủ mọi trang để số khóa học và tổng giá là số thật
+      const PAGE_SIZE = 100
+      const first = await courseService.getAllCourses({ current: 1, pageSize: PAGE_SIZE })
+      if (Array.isArray(first)) return first
+      const all: Course[] = [...(first?.result || [])]
+      const pages = Number(first?.meta?.pages) || 1
+      for (let page = 2; page <= pages; page += 1) {
+        const res = await courseService.getAllCourses({ current: page, pageSize: PAGE_SIZE })
+        all.push(...(Array.isArray(res) ? res : res?.result || []))
+      }
+      return all
     },
     enabled,
     staleTime: 0,
@@ -60,6 +69,19 @@ export function useDashboardToeicAttemptsQuery(enabled = true) {
     queryKey: dashboardAdminKeys.toeicAttempts(),
     queryFn: async () => {
       return examAdminService.getToeicAttempts()
+    },
+    enabled,
+    staleTime: 0,
+  })
+}
+
+/** Tổng lượt làm bài test đầu vào (endpoint lượt thi thử TOEIC không tính bài đầu vào). */
+export function useDashboardPlacementAttemptsQuery(enabled = true) {
+  return useQuery<number>({
+    queryKey: dashboardAdminKeys.placementAttempts(),
+    queryFn: async () => {
+      const res = await examAdminService.getPlacementAttempts({ page: 1, limit: 1 })
+      return Number(res?.meta?.total) || 0
     },
     enabled,
     staleTime: 0,

@@ -1,5 +1,5 @@
 // Định nghĩa các cột hiển thị bảng danh sách học viên trong trang quản trị
-import { Target, Sparkles, Flame, Crown, Ban, CheckCircle, RotateCcw, Trophy, Bell } from 'lucide-react'
+import { Target, Sparkles, Flame, Crown, Ban, CheckCircle, RotateCcw, Trophy, Bell, ArchiveRestore } from 'lucide-react'
 import { Button, Tooltip } from 'antd'
 import { CustomSelect } from '@/components/custom.select'
 import type { User } from '@/features/users/types/learner.types'
@@ -177,10 +177,16 @@ export function getLearnerColumns({
           className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${
             u.status === 'ACTIVE'
               ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20'
-              : 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20'
+              : u.status === 'DELETED'
+                ? 'bg-slate-500/10 text-slate-600 dark:text-slate-300 border-slate-500/20'
+                : 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20'
           }`}
         >
-          {u.status === 'ACTIVE' ? (isVi ? 'Hoạt động' : 'Active') : (isVi ? 'Tạm khóa' : 'Blocked')}
+          {u.status === 'ACTIVE'
+            ? (isVi ? 'Hoạt động' : 'Active')
+            : u.status === 'DELETED'
+              ? (isVi ? 'Đã xóa' : 'Deleted')
+              : (isVi ? 'Tạm khóa' : 'Blocked')}
         </span>
       ),
     },
@@ -192,6 +198,8 @@ export function getLearnerColumns({
       fixed: false,
       render: (u) => {
         const isActive = u.status === 'ACTIVE'
+        // Tài khoản học viên tự xóa: chỉ cho phép khôi phục
+        const isDeleted = u.status === 'DELETED'
         return (
           <TableRowActions
             isVi={isVi}
@@ -220,18 +228,28 @@ export function getLearnerColumns({
                 )}
                 {onOpenStatusModal && (
                   <ActionPopconfirmButton
-                    title={isActive ? (isVi ? 'Khóa tài khoản học viên này?' : 'Block this learner account?') : (isVi ? 'Mở khóa tài khoản học viên?' : 'Unblock this learner account?')}
-                    description={
-                      isActive
-                        ? (isVi ? 'Học viên này sẽ bị tạm dừng truy cập vào hệ thống.' : 'This learner will be suspended from accessing the system.')
-                        : (isVi ? 'Học viên này sẽ có thể đăng nhập lại vào hệ thống.' : 'This learner will be able to log into the platform again.')
+                    title={
+                      isDeleted
+                        ? (isVi ? 'Khôi phục tài khoản học viên đã xóa?' : 'Restore this deleted learner account?')
+                        : isActive
+                          ? (isVi ? 'Khóa tài khoản học viên này?' : 'Block this learner account?')
+                          : (isVi ? 'Mở khóa tài khoản học viên?' : 'Unblock this learner account?')
                     }
-                    okText={isActive ? (isVi ? 'Khóa tài khoản' : 'Block') : (isVi ? 'Mở khóa' : 'Unblock')}
+                    description={
+                      isDeleted
+                        ? (isVi
+                            ? 'Học viên đã tự xóa tài khoản. Khôi phục sẽ cho phép đăng nhập lại với toàn bộ dữ liệu học tập cũ.'
+                            : 'The learner deleted this account. Restoring lets them sign in again with all previous study data.')
+                        : isActive
+                          ? (isVi ? 'Học viên này sẽ bị tạm dừng truy cập vào hệ thống.' : 'This learner will be suspended from accessing the system.')
+                          : (isVi ? 'Học viên này sẽ có thể đăng nhập lại vào hệ thống.' : 'This learner will be able to log into the platform again.')
+                    }
+                    okText={isDeleted ? (isVi ? 'Khôi phục' : 'Restore') : isActive ? (isVi ? 'Khóa tài khoản' : 'Block') : (isVi ? 'Mở khóa' : 'Unblock')}
                     cancelText={isVi ? 'Hủy' : 'Cancel'}
                     okType={isActive ? 'danger' : 'primary'}
-                    tooltipTitle={isActive ? (isVi ? 'Khóa tài khoản' : 'Block') : (isVi ? 'Mở khóa' : 'Unblock')}
+                    tooltipTitle={isDeleted ? (isVi ? 'Khôi phục tài khoản' : 'Restore account') : isActive ? (isVi ? 'Khóa tài khoản' : 'Block') : (isVi ? 'Mở khóa' : 'Unblock')}
                     danger={isActive}
-                    icon={isActive ? <Ban size={14} /> : <CheckCircle size={14} />}
+                    icon={isDeleted ? <ArchiveRestore size={14} /> : isActive ? <Ban size={14} /> : <CheckCircle size={14} />}
                     className={
                       isActive
                         ? '!text-rose-600 !border-rose-200/80 !bg-rose-50/80 hover:!bg-rose-100 hover:!border-rose-300 dark:!bg-rose-950/60 dark:!border-rose-800 dark:!text-rose-400 dark:hover:!bg-rose-900/60 shadow-2xs'

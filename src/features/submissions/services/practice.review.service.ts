@@ -49,7 +49,7 @@ export interface PracticeSubmission {
   grading_version?: string;
   grading_origin?: string;
   score_source?: string;
-  teacher_consensus_summary?: { score: number; feedback?: string; finalized_at?: string; ratings?: Array<{ reviewer_id: string; label?: string; score: number; feedback?: string }> } | null;
+  teacher_consensus_summary?: { score: number; feedback?: string; finalized_at?: string; ratings?: Array<{ reviewer_id: string; reviewer_name?: string | null; label?: string; score: number; feedback?: string }> } | null;
   official_score_approval?: { source: string; reassessment_id: string; batch_id: string; approved_at: string } | null;
   teacher_rubric?: TeacherRubric | null;
   requires_teacher_grading?: boolean;

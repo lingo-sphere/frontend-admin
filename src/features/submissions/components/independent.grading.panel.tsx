@@ -15,6 +15,8 @@ import {
   PenLine,
   RotateCcw,
   ShieldAlert,
+  ClipboardList,
+  ChevronDown,
   ShieldCheck,
   LockKeyhole,
   Save,
@@ -38,6 +40,7 @@ import {
   GradingEvidenceSection,
 } from '@/features/submissions/components/grading.evidence.layout'
 import { practiceDateLabel } from '@/features/submissions/helpers/practice.submission.display'
+import { meaningfulReviewerName, useReviewerNames } from '@/features/submissions/hooks/use.reviewer.names'
 import { TeacherReviewConfirmation } from '@/features/submissions/components/teacher.review.confirmation'
 import { GradingCheckbox, GradingTextArea } from '@/features/submissions/components/grading.form.controls'
 import type { DiscrepantArea } from '@/features/submissions/helpers/grading.comparison'
@@ -236,10 +239,13 @@ export function IndependentGradingPanel({
   endpoint,
   aiViewed = false,
   readOnly = false,
+  nested = false,
 }: {
   endpoint: string
   aiViewed?: boolean
   readOnly?: boolean
+  /** Phần kỹ năng nằm trong một bài kiểm tra: header gọn, không lặp mô tả chung */
+  nested?: boolean
 }) {
   const reviewer = useAuthStore((s) => s.user?.user_id || s.profile?.user_id)
   const query = useQuery({
@@ -292,36 +298,54 @@ export function IndependentGradingPanel({
     questions: Array.isArray(rawEvidence.questions) ? rawEvidence.questions : [],
   }
   return (
-    <div className="space-y-3">
-      <div className="flex justify-end">
-        <Button
-          size="small"
-          shape="round"
-          icon={<RotateCcw size={13} />}
-          loading={query.isFetching}
-          onClick={() => void query.refetch()}
-        >
-          Làm mới
-        </Button>
-      </div>
-      <IndependentForm
-        key={`${endpoint}:${reviewer}:${normalizedEvidence.source_hash || 'none'}`}
-        endpoint={endpoint}
-        evidence={normalizedEvidence}
-        aiViewed={aiViewed}
-      />
-    </div>
+    <IndependentForm
+      key={`${endpoint}:${reviewer}:${normalizedEvidence.source_hash || 'none'}`}
+      endpoint={endpoint}
+      evidence={normalizedEvidence}
+      aiViewed={aiViewed}
+      nested={nested}
+      isRefreshing={query.isFetching}
+      onRefresh={() => void query.refetch()}
+    />
   )
 }
+
+const SKILL_META: Record<string, { label: string; sub: string; icon: typeof Mic; tile: string }> = {
+  SPEAKING: {
+    label: 'Speaking',
+    sub: 'Kỹ năng nói',
+    icon: Mic,
+    tile: 'from-violet-500 to-indigo-600 shadow-indigo-500/25',
+  },
+  WRITING: {
+    label: 'Writing',
+    sub: 'Kỹ năng viết',
+    icon: PenLine,
+    tile: 'from-emerald-500 to-teal-600 shadow-emerald-500/25',
+  },
+  OBJECTIVE: {
+    label: 'Bài kiểm tra',
+    sub: 'Trắc nghiệm & các phần kỹ năng',
+    icon: ClipboardList,
+    tile: 'from-indigo-500 to-blue-600 shadow-indigo-500/25',
+  },
+}
+const skillMeta = (skill?: string) => SKILL_META[String(skill || '').toUpperCase()] || SKILL_META.OBJECTIVE
 
 function IndependentForm({
   endpoint,
   evidence,
   aiViewed,
+  nested = false,
+  isRefreshing = false,
+  onRefresh,
 }: {
   endpoint: string
   evidence: Evidence
   aiViewed: boolean
+  nested?: boolean
+  isRefreshing?: boolean
+  onRefresh?: () => void
 }) {
   const client = useQueryClient()
   const [draft, setDraft] = useState(emptyTeacherDraft)
@@ -334,6 +358,13 @@ function IndependentForm({
     () => evidence.pending_recheck || null
   )
   const [recheckConfirmed, setRecheckConfirmed] = useState(false)
+  // Các phần kỹ năng của bài kiểm tra: mặc định đóng
+  const [openParts, setOpenParts] = useState<Record<string, boolean>>({})
+  const [mountedParts, setMountedParts] = useState<Record<string, boolean>>({})
+  const openPart = (id: string) => {
+    setOpenParts((prev) => ({ ...prev, [id]: true }))
+    setMountedParts((prev) => (prev[id] ? prev : { ...prev, [id]: true }))
+  }
   const [recheckNote, setRecheckNote] = useState('')
   const recheckPanelRef = useRef<HTMLDivElement>(null)
   const rubricSectionRef = useRef<HTMLFieldSetElement>(null)
@@ -366,6 +397,12 @@ function IndependentForm({
   }
   const hasRubricInput = Boolean(draft.outcome || draft.reason || Object.keys(draft.scores).length)
   const displayAssessment = evidence.finalized_assessment || evidence.own_assessment
+  const reviewerNames = useReviewerNames([displayAssessment?.reviewer_id])
+  // Tên giáo viên đã chấm: ưu tiên tên lưu kèm phiếu, phiếu cũ thì tra theo reviewer_id
+  const gradedByName =
+    meaningfulReviewerName(displayAssessment?.reviewer_name, displayAssessment?.reviewer_id) ||
+    (displayAssessment?.reviewer_id ? reviewerNames.get(displayAssessment.reviewer_id) : undefined) ||
+    null
   const isLockedView = Boolean(
     evidence.read_only || evidence.grading_status === 'FINALIZED' || displayAssessment
   )
@@ -523,62 +560,137 @@ function IndependentForm({
         ? task.prompt_file_url || ''
         : '')
   )
+  const meta = skillMeta(evidence.skill)
+  const MetaIcon = meta.icon
+  const isContainer = Boolean(evidence.submissions?.length)
+  const partAnchor = (id: string) => `grading-part-${id}`
+  const togglePart = (id: string) => {
+    if (openParts[id]) setOpenParts((prev) => ({ ...prev, [id]: false }))
+    else openPart(id)
+  }
+  const hasTaskContent = Boolean(
+    promptTexts.length ||
+      (Array.isArray(task.task_requirements) && task.task_requirements.length) ||
+      image ||
+      audio ||
+      ['dialogue_turns', 'turns'].some((k) => Array.isArray(task[k]) && (task[k] as unknown[]).length) ||
+      task.dialogue_scenario ||
+      // Bài lẻ (không phải bài tổng gồm nhiều phần) luôn hiện đề, kể cả khi chỉ có tiêu đề
+      (!isContainer && typeof task.title === 'string' && task.title.trim())
+  )
+  const showEvidenceGrid = hasTaskContent || evidence.skill !== 'OBJECTIVE'
 
   return (
     <div className="space-y-5">
-      <div className="rounded-2xl border border-indigo-100 bg-indigo-50/60 p-5 dark:border-indigo-900/60 dark:bg-indigo-950/20 sm:p-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="flex items-center gap-2 text-sm font-semibold text-indigo-950 dark:text-indigo-100">
-            <ShieldCheck
-              aria-hidden="true"
-              className="size-5 shrink-0 text-indigo-600 dark:text-indigo-400"
-            />
-            {isLockedView ? 'Đề bài, bài làm & Phiếu giáo viên' : 'Phiếu giáo viên chấm độc lập'}
-          </h2>
-          <IndependentGradingStatus
-            status={evidence.grading_status}
-            count={evidence.review_count}
+      <div
+        className={`relative overflow-hidden rounded-2xl border bg-white shadow-sm dark:bg-slate-900 ${
+          nested
+            ? 'border-slate-200/80 p-4 dark:border-slate-800'
+            : 'border-indigo-100 p-5 dark:border-indigo-900/60 sm:p-6'
+        }`}
+      >
+        {!nested && (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -right-16 -top-24 size-64 rounded-full bg-indigo-100/60 blur-3xl dark:bg-indigo-900/20"
           />
+        )}
+        <div className="relative flex flex-wrap items-start justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-3">
+            <span
+              className={`flex shrink-0 items-center justify-center rounded-xl bg-gradient-to-br text-white shadow-md ${meta.tile} ${
+                nested ? 'size-10' : 'size-11'
+              }`}
+            >
+              <MetaIcon aria-hidden="true" className="size-5" />
+            </span>
+            <div className="min-w-0">
+              <h2 className="truncate text-base font-bold text-slate-900 dark:text-white">
+                {nested
+                  ? `${meta.label} · ${meta.sub}`
+                  : isLockedView
+                    ? 'Đề bài, bài làm & phiếu giáo viên'
+                    : 'Phiếu giáo viên chấm độc lập'}
+              </h2>
+              <p className="mt-0.5 truncate text-xs text-slate-500 dark:text-slate-400">
+                {nested
+                  ? 'Chấm riêng theo rubric của phần này'
+                  : typeof task.title === 'string' && task.title.trim()
+                    ? task.title
+                    : `${meta.label} · ${meta.sub}`}
+              </p>
+            </div>
+          </div>
+          <div className="flex shrink-0 items-center gap-2">
+            <IndependentGradingStatus status={evidence.grading_status} count={evidence.review_count} />
+            {onRefresh && (
+              <button
+                type="button"
+                onClick={onRefresh}
+                disabled={isRefreshing}
+                title="Tải lại phiếu chấm"
+                aria-label="Tải lại phiếu chấm"
+                className="flex size-8 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-500 transition-colors hover:border-indigo-300 hover:text-indigo-600 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400 cursor-pointer"
+              >
+                <RotateCcw aria-hidden="true" className={`size-3.5 ${isRefreshing ? 'animate-spin' : ''}`} />
+              </button>
+            )}
+          </div>
         </div>
-        {evidence.grading_status !== 'FINALIZED' && (
-          <p className="mt-3 max-w-4xl text-sm leading-6 text-slate-600 dark:text-slate-300">
+        {!nested && evidence.grading_status !== 'FINALIZED' && (
+          <p className="relative mt-3 max-w-4xl text-sm leading-6 text-slate-600 dark:text-slate-300">
             {evidence.read_only
               ? 'Bạn đang xem đề và bài làm gốc. Mở tab Đối chiếu AI để xem điểm và nhận xét tự động.'
               : 'Một giáo viên chấm từ đề và bài làm gốc, tự nhập điểm và nhận xét. Nộp phiếu sẽ chốt điểm cho học viên. Điểm, nhận xét AI và bản chép tự động được ẩn trong trang này.'}
           </p>
         )}
-        <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 border-t border-indigo-100 pt-3 text-xs text-slate-500 dark:border-indigo-900/60 dark:text-slate-400">
-          <span className="inline-flex items-center gap-1.5">
-            {evidence.skill === 'SPEAKING' ? (
-              <Mic aria-hidden="true" className="size-3.5" />
-            ) : (
-              <FileText aria-hidden="true" className="size-3.5" />
+        {(Boolean(displayAssessment) ||
+          (evidence.grading_status !== 'FINALIZED' && (evidence.grading_claims || []).length > 0) ||
+          isContainer) && (
+          <div className="relative mt-3 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3 text-xs text-slate-500 dark:border-slate-800 dark:text-slate-400">
+            {evidence.grading_status !== 'FINALIZED' && <GradingClaimBadge claims={evidence.grading_claims} />}
+            {displayAssessment && gradedByName && (
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-1 font-medium text-slate-700 dark:bg-slate-800 dark:text-slate-200">
+                <ShieldCheck aria-hidden="true" className="size-3.5" />
+                Giáo viên chấm: {gradedByName}
+              </span>
             )}
-            {evidence.skill === 'SPEAKING'
-              ? 'Kỹ năng nói · Speaking'
-              : evidence.skill === 'WRITING'
-              ? 'Kỹ năng viết · Writing'
-              : 'Bài kiểm tra'}
-          </span>
-          {displayAssessment?.reviewer_name && (
-            <span className="inline-flex items-center gap-1.5 font-medium text-slate-700 dark:text-slate-200">
-              Giáo viên: {displayAssessment.reviewer_name}
-            </span>
-          )}
-          {displayAssessment && (displayAssessment.submitted_at || evidence.submitted_at) && (
-            <span className="inline-flex items-center gap-1.5">
-              <CalendarDays aria-hidden="true" className="size-3.5" />
-              Chấm lúc: {practiceDateLabel(displayAssessment.submitted_at || evidence.submitted_at!)}
-            </span>
-          )}
-        </div>
+            {displayAssessment && (displayAssessment.submitted_at || evidence.submitted_at) && (
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-1 dark:bg-slate-800">
+                <CalendarDays aria-hidden="true" className="size-3.5" />
+                Chấm lúc: {practiceDateLabel(displayAssessment.submitted_at || evidence.submitted_at!)}
+              </span>
+            )}
+            {isContainer &&
+              evidence.submissions!.map((s, i) => {
+                const m = skillMeta(s.skill)
+                const PartIcon = m.icon
+                return (
+                  <a
+                    key={s.id}
+                    href={`#${partAnchor(s.id)}`}
+                    onClick={(e) => {
+                      e.preventDefault()
+                      openPart(s.id)
+                      requestAnimationFrame(() =>
+                        document.getElementById(partAnchor(s.id))?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+                      )
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2.5 py-1 font-semibold text-slate-600 transition-colors hover:border-indigo-300 hover:text-indigo-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
+                  >
+                    <PartIcon aria-hidden="true" className="size-3.5" />
+                    Phần {i + 1}: {m.label}
+                  </a>
+                )
+              })}
+          </div>
+        )}
       </div>
       {!evidence.read_only && (aiViewed || evidence.ai_viewed) && !displayAssessment && (
         <GradingEvidenceNotice>
           Bạn đã tiếp xúc kết quả AI nên không thể nộp phiếu chấm mù cho bài này.
         </GradingEvidenceNotice>
       )}
-      {evidence.grading_status !== 'FINALIZED' && <GradingClaimBadge claims={evidence.grading_claims} />}
       {evidence.blocked_reason &&
         evidence.grading_status !== 'FINALIZED' &&
         (!evidence.read_only || evidence.task_available === false) && (
@@ -606,11 +718,13 @@ function IndependentForm({
         </GradingEvidenceNotice>
       )}
 
+      {showEvidenceGrid && (
       <div
         className={`grid min-w-0 items-start gap-5 ${
           evidence.skill === 'SPEAKING' ? 'xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]' : ''
         }`}
       >
+        {hasTaskContent && (
         <GradingEvidenceSection
           icon={FileText}
           title="Đề bài gốc"
@@ -655,6 +769,7 @@ function IndependentForm({
             />
           )}
         </GradingEvidenceSection>
+        )}
 
         {evidence.skill !== 'OBJECTIVE' && (
           <GradingEvidenceSection
@@ -713,17 +828,72 @@ function IndependentForm({
           </GradingEvidenceSection>
         )}
       </div>
+      )}
 
-      {evidence.submissions?.map((s) => (
-        <section key={s.id} className="space-y-3 rounded-xl border p-4">
-          <h3 className="font-semibold">Phần {s.skill} — chấm riêng theo rubric</h3>
-          <IndependentGradingPanel
-            endpoint={`/progress/teacher/independent/submissions/${s.id}`}
-            aiViewed={aiViewed || evidence.ai_viewed}
-            readOnly={evidence.read_only}
-          />
-        </section>
-      ))}
+      {evidence.submissions?.map((s, i) => {
+        const m = skillMeta(s.skill)
+        const PartIcon = m.icon
+        const isOpen = Boolean(openParts[s.id])
+        // Chỉ tải phiếu (và giữ suất chấm) khi mở phần lần đầu; sau đó giữ nguyên để không mất bản nháp
+        const isMounted = Boolean(mountedParts[s.id])
+        return (
+          <section
+            key={s.id}
+            id={partAnchor(s.id)}
+            className={`scroll-mt-24 overflow-hidden rounded-2xl border transition-colors ${
+              isOpen
+                ? 'border-indigo-200 bg-slate-50/60 dark:border-indigo-900/60 dark:bg-slate-950/30'
+                : 'border-slate-200/80 bg-white hover:border-indigo-200 dark:border-slate-800 dark:bg-slate-900 dark:hover:border-indigo-900/60'
+            }`}
+          >
+            <button
+              type="button"
+              aria-expanded={isOpen}
+              aria-controls={`${partAnchor(s.id)}-body`}
+              onClick={() => togglePart(s.id)}
+              className="flex w-full items-center gap-3 px-4 py-3.5 text-left cursor-pointer"
+            >
+              <span
+                className={`flex size-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br text-white shadow-md ${m.tile}`}
+              >
+                <PartIcon aria-hidden="true" className="size-5" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400">
+                  Phần {i + 1} / {evidence.submissions!.length}
+                </p>
+                <h3 className="truncate text-sm font-bold text-slate-900 dark:text-white">
+                  {m.label} — chấm riêng theo rubric
+                </h3>
+              </div>
+              <span className="hidden text-xs font-semibold text-slate-400 sm:inline">
+                {isOpen ? 'Thu gọn' : 'Mở để chấm'}
+              </span>
+              <span
+                className={`flex size-8 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-500 transition-transform duration-200 dark:border-slate-700 dark:bg-slate-900 ${
+                  isOpen ? 'rotate-180' : ''
+                }`}
+              >
+                <ChevronDown aria-hidden="true" className="size-4" />
+              </span>
+            </button>
+            {isMounted && (
+              <div
+                id={`${partAnchor(s.id)}-body`}
+                hidden={!isOpen}
+                className="border-t border-slate-200/80 p-3 dark:border-slate-800 sm:p-4"
+              >
+                <IndependentGradingPanel
+                  endpoint={`/progress/teacher/independent/submissions/${s.id}`}
+                  aiViewed={aiViewed || evidence.ai_viewed}
+                  readOnly={evidence.read_only}
+                  nested
+                />
+              </div>
+            )}
+          </section>
+        )
+      })}
 
       {displayAssessment ? (
         <section
@@ -740,14 +910,13 @@ function IndependentForm({
                   Phiếu đánh giá của giáo viên
                 </h3>
                 <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
-                  {displayAssessment.reviewer_name && (
-                    <span className="font-medium text-slate-700 dark:text-slate-300">
-                      {displayAssessment.reviewer_name}
-                    </span>
-                  )}
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-0.5 font-semibold text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300">
+                    <ShieldCheck aria-hidden="true" className="size-3.5" />
+                    Chấm bởi: {gradedByName || 'Giáo viên'}
+                  </span>
                   {(displayAssessment.submitted_at || evidence.submitted_at) && (
                     <span>
-                      · {practiceDateLabel((displayAssessment.submitted_at || evidence.submitted_at)!)}
+                      {practiceDateLabel((displayAssessment.submitted_at || evidence.submitted_at)!)}
                     </span>
                   )}
                 </div>

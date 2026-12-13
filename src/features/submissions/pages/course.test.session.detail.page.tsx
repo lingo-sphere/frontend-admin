@@ -71,7 +71,16 @@ export function CourseTestSessionDetailPage({
   return <GradingWorkspace key={`${courseId}:${sessionId}:${viewOnly}`} viewOnly={viewOnly} endpoint={`/progress/teacher/independent/courses/${courseId}/sessions/${sessionId}`}
     title="Chấm bài kiểm tra khóa học"
     viewTitle="Chi tiết bài kiểm tra khóa học"
-    back={<button type="button" className="min-h-10 text-sm text-slate-600" onClick={() => navigate(`/submissions/courses?courseId=${encodeURIComponent(courseId)}`)}>← Quay lại danh sách</button>}>
+    back={
+      <button
+        type="button"
+        onClick={() => navigate(`/submissions/courses?courseId=${encodeURIComponent(courseId)}`)}
+        className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 shadow-2xs transition-colors hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 cursor-pointer"
+      >
+        <ChevronLeft className="size-4" />
+        Danh sách bài kiểm tra
+      </button>
+    }>
     <CourseAiSessionDetailPage courseId={courseId} sessionId={sessionId} />
   </GradingWorkspace>
 }

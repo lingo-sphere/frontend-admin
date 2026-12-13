@@ -32,12 +32,6 @@ export function navItemToPath(navItem: string): string {
   }
   if (navItem === 'submissions') return '/submissions/practice/speaking'
   if (navItem === 'course-learners') return '/course-learners'
-  if (navItem.startsWith('learner-progress:')) {
-    const parts = navItem.split(':')
-    const courseId = parts[1]
-    const userId = parts[2]
-    return `/course-learners/${courseId}/students/${userId}`
-  }
   if (navItem.startsWith('learner-reminders:')) {
     const parts = navItem.split(':')
     const courseId = parts[1]
@@ -149,13 +143,8 @@ export function pathToNavItem(pathname: string): string {
   if (cleanPath === '/courses') return 'courses-list'
   if (cleanPath === '/courses/list') return 'courses-list'
   if (cleanPath === '/courses/learners' || cleanPath === '/course-learners') return 'course-learners'
-  if (cleanPath.startsWith('/course-learners/') && cleanPath.includes('/students/')) {
-    const raw = cleanPath.replace('/course-learners/', '')
-    const parts = raw.split('/students/')
-    const courseId = parts[0]
-    const userId = parts[1]
-    return `learner-progress:${courseId}:${userId}`
-  }
+  // Trang chi tiết tiến độ học viên đã bỏ: link cũ /course-learners/:courseId/students/:userId quay về danh sách
+  if (cleanPath.startsWith('/course-learners/') && cleanPath.includes('/students/')) return 'course-learners'
   if (cleanPath.startsWith('/course-learners/') && cleanPath.includes('/reminders/')) {
     const raw = cleanPath.replace('/course-learners/', '')
     const parts = raw.split('/reminders/')
@@ -255,7 +244,6 @@ export function getEffectiveNavId(navItem: string): string {
 
   if (
     navItem === 'course-learners' ||
-    navItem.startsWith('learner-progress:') ||
     navItem.startsWith('learner-reminders:')
   ) {
     return 'course-learners'
