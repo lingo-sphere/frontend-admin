@@ -33,6 +33,7 @@ import { practiceExerciseLabels } from '@/features/submissions/helpers/practice.
 import { practiceTeacherAssessment } from '@/features/submissions/helpers/practice.teacher.assessment'
 import { evaluateDiscrepancy } from '@/features/submissions/helpers/grading.comparison'
 import { userService } from '@/features/users/services/user.service'
+import { useReviewerNames } from '@/features/submissions/hooks/use.reviewer.names'
 
 const { RangePicker } = DatePicker
 
@@ -114,6 +115,8 @@ export function PracticeSubmissionsTable({ skill, onOpenReview }: {
     staleTime: 60000,
   })
   const profilesMap = profilesQuery.data
+  // Tra tên giáo viên đã chấm cho các phiếu chỉ lưu reviewer_id
+  const reviewerNames = useReviewerNames(items.map((it) => practiceTeacherAssessment(it)?.reviewer_id))
 
   const retry = useMutation({
     mutationFn: (id: string) => practiceReviewService.retry(skill, id),
@@ -222,7 +225,10 @@ export function PracticeSubmissionsTable({ skill, onOpenReview }: {
               assessment
                 ? {
                     score: assessment.score,
-                    reviewer: assessment.reviewer,
+                    reviewer:
+                      (assessment.reviewer === 'Giáo viên' && assessment.reviewer_id
+                        ? reviewerNames.get(assessment.reviewer_id)
+                        : undefined) || assessment.reviewer,
                     feedback: assessment.feedback,
                     reviewedAt: assessment.reviewed_at,
                     discrepancy: isLarge

@@ -32,6 +32,7 @@ import { type CourseSimple } from '@/features/courses/hooks/use.course.learners.
 import { progressService, type CourseTestSession } from '@/features/progress/services/progress.service'
 import { evaluateDiscrepancy } from '@/features/submissions/helpers/grading.comparison'
 import { userService } from '@/features/users/services/user.service'
+import { meaningfulReviewerName, useReviewerNames } from '@/features/submissions/hooks/use.reviewer.names'
 
 const { RangePicker } = DatePicker
 
@@ -56,8 +57,21 @@ const statuses: Record<string, string> = {
   FINALIZING: 'Đang xử lý',
 }
 
-function getSessionTeacherAssessment(row: SessionRow): SubmissionTeacherAssessmentData | null {
+function sessionReviewerId(row: SessionRow): string | null {
+  return row.teacher_consensus_summary?.ratings?.[0]?.reviewer_id || row.teacher_id || null
+}
+
+function getSessionTeacherAssessment(row: SessionRow, reviewerNames?: Map<string, string>): SubmissionTeacherAssessmentData | null {
   if (row.blind_required) return null
+  const reviewerId = sessionReviewerId(row)
+  const firstRatingName = row.teacher_consensus_summary?.ratings?.[0] as { reviewer_name?: string | null; label?: string } | undefined
+  // Tên giáo viên đã chấm: tên lưu kèm phiếu → teacher_name → tra theo reviewer_id
+  const reviewerName =
+    meaningfulReviewerName(firstRatingName?.reviewer_name, reviewerId) ||
+    meaningfulReviewerName(firstRatingName?.label, reviewerId) ||
+    meaningfulReviewerName(row.teacher_name, reviewerId) ||
+    (reviewerId ? reviewerNames?.get(reviewerId) : undefined) ||
+    'Giáo viên'
   const autoScore =
     typeof row.original_auto_result?.score === 'number' && Number.isFinite(row.original_auto_result.score)
       ? row.original_auto_result.score
@@ -74,10 +88,9 @@ function getSessionTeacherAssessment(row: SessionRow): SubmissionTeacherAssessme
   }
   const consensus = row.teacher_consensus_summary
   if (consensus && typeof consensus.score === 'number' && Number.isFinite(consensus.score)) {
-    const firstRating = consensus.ratings?.[0]
     return {
       score: consensus.score,
-      reviewer: firstRating?.label || row.teacher_name || 'Giáo viên',
+      reviewer: reviewerName,
       feedback: consensus.feedback?.trim() || row.teacher_feedback?.trim() || null,
       reviewedAt: consensus.finalized_at || row.reviewed_at || null,
       discrepancy: buildDiscrepancy(consensus.score),
@@ -86,7 +99,7 @@ function getSessionTeacherAssessment(row: SessionRow): SubmissionTeacherAssessme
   if (typeof row.teacher_score === 'number' && Number.isFinite(row.teacher_score)) {
     return {
       score: row.teacher_score,
-      reviewer: row.teacher_name || 'Giáo viên',
+      reviewer: reviewerName,
       feedback: row.teacher_feedback?.trim() || null,
       reviewedAt: row.reviewed_at || null,
       discrepancy: buildDiscrepancy(row.teacher_score),
@@ -197,6 +210,8 @@ export function CourseTestSessionsTab({
     },
   })
 
+  const reviewerNames = useReviewerNames(rows.map((row) => sessionReviewerId(row)))
+
   const filtered = useMemo(() => {
     return rows.filter((row) => {
       const matchesType = types.length === 0 || types.includes(row.test_type)
@@ -283,7 +298,7 @@ export function CourseTestSessionsTab({
       render: (row) => (
         <SubmissionTeacherAssessmentCell
           blindRequired={row.blind_required}
-          assessment={getSessionTeacherAssessment(row)}
+          assessment={getSessionTeacherAssessment(row, reviewerNames)}
         />
       ),
     },

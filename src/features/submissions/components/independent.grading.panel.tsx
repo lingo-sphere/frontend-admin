@@ -40,6 +40,7 @@ import {
   GradingEvidenceSection,
 } from '@/features/submissions/components/grading.evidence.layout'
 import { practiceDateLabel } from '@/features/submissions/helpers/practice.submission.display'
+import { meaningfulReviewerName, useReviewerNames } from '@/features/submissions/hooks/use.reviewer.names'
 import { TeacherReviewConfirmation } from '@/features/submissions/components/teacher.review.confirmation'
 import { GradingCheckbox, GradingTextArea } from '@/features/submissions/components/grading.form.controls'
 import type { DiscrepantArea } from '@/features/submissions/helpers/grading.comparison'
@@ -396,6 +397,12 @@ function IndependentForm({
   }
   const hasRubricInput = Boolean(draft.outcome || draft.reason || Object.keys(draft.scores).length)
   const displayAssessment = evidence.finalized_assessment || evidence.own_assessment
+  const reviewerNames = useReviewerNames([displayAssessment?.reviewer_id])
+  // Tên giáo viên đã chấm: ưu tiên tên lưu kèm phiếu, phiếu cũ thì tra theo reviewer_id
+  const gradedByName =
+    meaningfulReviewerName(displayAssessment?.reviewer_name, displayAssessment?.reviewer_id) ||
+    (displayAssessment?.reviewer_id ? reviewerNames.get(displayAssessment.reviewer_id) : undefined) ||
+    null
   const isLockedView = Boolean(
     evidence.read_only || evidence.grading_status === 'FINALIZED' || displayAssessment
   )
@@ -642,10 +649,10 @@ function IndependentForm({
           isContainer) && (
           <div className="relative mt-3 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3 text-xs text-slate-500 dark:border-slate-800 dark:text-slate-400">
             {evidence.grading_status !== 'FINALIZED' && <GradingClaimBadge claims={evidence.grading_claims} />}
-            {displayAssessment?.reviewer_name && (
+            {displayAssessment && gradedByName && (
               <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-1 font-medium text-slate-700 dark:bg-slate-800 dark:text-slate-200">
                 <ShieldCheck aria-hidden="true" className="size-3.5" />
-                Giáo viên: {displayAssessment.reviewer_name}
+                Giáo viên chấm: {gradedByName}
               </span>
             )}
             {displayAssessment && (displayAssessment.submitted_at || evidence.submitted_at) && (
@@ -903,14 +910,13 @@ function IndependentForm({
                   Phiếu đánh giá của giáo viên
                 </h3>
                 <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
-                  {displayAssessment.reviewer_name && (
-                    <span className="font-medium text-slate-700 dark:text-slate-300">
-                      {displayAssessment.reviewer_name}
-                    </span>
-                  )}
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-0.5 font-semibold text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300">
+                    <ShieldCheck aria-hidden="true" className="size-3.5" />
+                    Chấm bởi: {gradedByName || 'Giáo viên'}
+                  </span>
                   {(displayAssessment.submitted_at || evidence.submitted_at) && (
                     <span>
-                      · {practiceDateLabel((displayAssessment.submitted_at || evidence.submitted_at)!)}
+                      {practiceDateLabel((displayAssessment.submitted_at || evidence.submitted_at)!)}
                     </span>
                   )}
                 </div>
