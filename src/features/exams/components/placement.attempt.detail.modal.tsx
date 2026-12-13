@@ -541,8 +541,8 @@ export function PlacementAttemptDetailModal({
                     onClick={() => setFilterStatus('ALL')}
                     className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                       filterStatus === 'ALL'
-                        ? 'bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900'
-                        : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200'
+                        ? 'bg-indigo-600 text-white shadow-xs shadow-indigo-600/20'
+                        : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700'
                     }`}
                   >
                     Tất cả ({answers.length})
@@ -641,7 +641,7 @@ export function PlacementAttemptDetailModal({
                       >
                         <div className="flex items-center justify-between gap-3 pb-3 border-b border-slate-200/60 dark:border-slate-800/80">
                           <div className="flex items-center gap-2">
-                            <span className="w-7 h-7 rounded-lg bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 font-black text-xs flex items-center justify-center">
+                            <span className="w-7 h-7 rounded-lg bg-indigo-600 dark:bg-indigo-500 text-white font-black text-xs flex items-center justify-center shadow-xs">
                               {ans.question_number}
                             </span>
                             <span className="px-2.5 py-0.5 rounded-md text-[11px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
@@ -917,7 +917,7 @@ export function PlacementAttemptDetailModal({
           <button
             type="button"
             onClick={onClose}
-            className="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-slate-100 dark:hover:bg-slate-200 text-white dark:text-slate-900 text-xs font-bold transition-colors cursor-pointer shadow-xs"
+            className="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition-colors cursor-pointer shadow-xs shadow-indigo-600/20"
           >
             Đóng cửa sổ
           </button>

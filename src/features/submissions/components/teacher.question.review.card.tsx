@@ -1,7 +1,8 @@
 // Thẻ hiển thị đề, tài nguyên, lựa chọn của học viên và ô đánh giá từng câu.
 import { useId, type ReactNode } from 'react'
-import { BookOpen, CheckCheck, Headphones, ImageIcon, ListChecks, UserRound } from 'lucide-react'
+import { AlertTriangle, BookOpen, CheckCheck, Headphones, ImageIcon, ListChecks, UserRound } from 'lucide-react'
 import { GradingSelect } from '@/features/submissions/components/grading.form.controls'
+import type { DiscrepantArea } from '@/features/submissions/helpers/grading.comparison'
 
 export function TeacherQuestionReviewCard({
   index,
@@ -15,6 +16,7 @@ export function TeacherQuestionReviewCard({
   disabled,
   onGradeChange,
   id: anchorId,
+  flagged,
 }: {
   id?: string
   index: number
@@ -27,6 +29,7 @@ export function TeacherQuestionReviewCard({
   grade: string
   disabled: boolean
   onGradeChange: (value: string) => void
+  flagged?: DiscrepantArea | null
 }) {
   const id = useId()
   return (
@@ -34,18 +37,30 @@ export function TeacherQuestionReviewCard({
       id={anchorId}
       tabIndex={-1}
       aria-labelledby={`${id}-title`}
-      className="min-w-0 scroll-mt-80 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:border-slate-700 dark:bg-slate-900 lg:scroll-mt-24"
+      className={`min-w-0 scroll-mt-80 overflow-hidden rounded-2xl border bg-white shadow-sm outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:bg-slate-900 lg:scroll-mt-24 ${
+        flagged
+          ? 'border-2 border-amber-400 ring-2 ring-amber-500/15 dark:border-amber-600'
+          : 'border-slate-200 dark:border-slate-700'
+      }`}
     >
-      <div className="flex items-center gap-3 border-b border-slate-100 bg-slate-50/70 px-4 py-4 dark:border-slate-800 dark:bg-slate-950/30 sm:px-5">
-        <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-indigo-600 text-white shadow-sm">
-          <ListChecks aria-hidden="true" className="size-4" />
-        </span>
-        <h3
-          id={`${id}-title`}
-          className="text-base font-semibold text-slate-900 dark:text-slate-100"
-        >
-          Câu {index + 1}
-        </h3>
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 bg-slate-50/70 px-4 py-4 dark:border-slate-800 dark:bg-slate-950/30 sm:px-5">
+        <div className="flex items-center gap-3">
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-indigo-600 text-white shadow-sm">
+            <ListChecks aria-hidden="true" className="size-4" />
+          </span>
+          <h3
+            id={`${id}-title`}
+            className="text-base font-semibold text-slate-900 dark:text-slate-100"
+          >
+            Câu {index + 1}
+          </h3>
+        </div>
+        {flagged && (
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-300 bg-amber-100 px-2.5 py-1 text-[11px] font-bold text-amber-900 dark:border-amber-700 dark:bg-amber-950/60 dark:text-amber-200">
+            <AlertTriangle aria-hidden="true" className="size-3.5" />
+            Khác chấm tự động · Cần rà soát
+          </span>
+        )}
       </div>
       <div className="min-w-0 space-y-5 p-4 sm:p-5">
         {passage && (

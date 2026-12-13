@@ -31,6 +31,7 @@ import { toast } from '@/store/toast.store'
 import { practiceReviewService, type PracticeSkill, type PracticeSubmission } from '@/features/submissions/services/practice.review.service'
 import { practiceExerciseLabels } from '@/features/submissions/helpers/practice.submission.display'
 import { practiceTeacherAssessment } from '@/features/submissions/helpers/practice.teacher.assessment'
+import { evaluateDiscrepancy } from '@/features/submissions/helpers/grading.comparison'
 import { userService } from '@/features/users/services/user.service'
 
 const { RangePicker } = DatePicker
@@ -188,6 +189,32 @@ export function PracticeSubmissionsTable({ skill, onOpenReview }: {
       align: 'center',
       render: (item) => {
         const assessment = practiceTeacherAssessment(item)
+        const comparison = (
+          item as unknown as {
+            grading_comparison?: {
+              is_large_discrepancy?: boolean
+              rechecked_by_teacher?: boolean
+              recheck_note?: string | null
+            } | null
+          }
+        ).grading_comparison
+        const evalDisc = assessment
+          ? evaluateDiscrepancy({
+              aiScore: item.ai_score,
+              teacherScore: assessment.score,
+              aiRawScore: item.original_ai_raw_score,
+              teacherRawScore: item.review?.teacher_grading?.raw_score ?? item.review?.raw_score ?? null,
+              maxScore: item.max_score ?? 100,
+              gradingStandard: item.grading_standard || 'PRACTICAL',
+            })
+          : null
+        const isLarge = Boolean(comparison?.is_large_discrepancy ?? evalDisc?.is_large)
+        const discLabel =
+          evalDisc?.unit === 'TOEIC_RAW' && evalDisc.raw_delta != null
+            ? `Lệch ${evalDisc.raw_delta > 0 ? '+' : ''}${evalDisc.raw_delta} bậc`
+            : evalDisc?.delta_points != null
+              ? `Lệch ${evalDisc.delta_points > 0 ? '+' : ''}${Math.round(evalDisc.delta_points)}đ`
+              : 'Lệch lớn'
         return (
           <SubmissionTeacherAssessmentCell
             blindRequired={item.blind_required}
@@ -198,6 +225,16 @@ export function PracticeSubmissionsTable({ skill, onOpenReview }: {
                     reviewer: assessment.reviewer,
                     feedback: assessment.feedback,
                     reviewedAt: assessment.reviewed_at,
+                    discrepancy: isLarge
+                      ? {
+                          isLarge: true,
+                          label: discLabel,
+                          rechecked: Boolean(comparison?.rechecked_by_teacher),
+                          tooltip: comparison?.recheck_note
+                            ? `Đã rà soát xác nhận: ${comparison.recheck_note}`
+                            : undefined,
+                        }
+                      : null,
                   }
                 : null
             }
