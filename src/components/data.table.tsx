@@ -1,6 +1,6 @@
 // Component bảng dữ liệu dùng chung (DataTable / AdminDataTable) chuẩn hóa giao diện cho toàn bộ Admin.
 
-import { useState, useEffect, useMemo, useCallback, useRef, type ReactNode } from 'react'
+import { useState, useEffect, useLayoutEffect, useMemo, useCallback, useRef, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   Alert,
@@ -407,6 +407,21 @@ export function DataTable<T extends object>({
   const [collapsingKeys, setCollapsingKeys] = useState<Set<React.Key>>(new Set())
   const collapseTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const collapsingParentRef = useRef<React.Key | null>(null)
+  const tableWrapRef = useRef<HTMLDivElement | null>(null)
+  // Vị trí các hàng trước khi đổi trạng thái đóng/mở, dùng cho hiệu ứng FLIP trượt mượt
+  const rowPositionsRef = useRef<Map<string, number> | null>(null)
+
+  const snapshotRowPositions = useCallback(() => {
+    const wrap = tableWrapRef.current
+    if (!wrap) return
+    if (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
+    const positions = new Map<string, number>()
+    wrap.querySelectorAll<HTMLTableRowElement>('.ant-table-tbody > tr[data-row-key]').forEach((tr) => {
+      const key = tr.getAttribute('data-row-key')
+      if (key) positions.set(key, tr.getBoundingClientRect().top)
+    })
+    rowPositionsRef.current = positions
+  }, [])
 
   useEffect(() => {
     if (expandable?.expandedRowKeys) {
@@ -471,6 +486,7 @@ export function DataTable<T extends object>({
       if (isCurrentlyExpanded) {
         if (collapsingParentRef.current === key) return
         const finishCollapse = () => {
+          snapshotRowPositions()
           collapseTimeoutRef.current = null
           collapsingParentRef.current = null
           setCollapsingKeys(new Set())
@@ -494,7 +510,7 @@ export function DataTable<T extends object>({
         }
         collapsingParentRef.current = key
         setCollapsingKeys(new Set(closingRows))
-        collapseTimeoutRef.current = setTimeout(finishCollapse, 180)
+        collapseTimeoutRef.current = setTimeout(finishCollapse, 140)
       } else {
         const newlyVisible = getVisibleDescendantKeys(record)
         if (newlyVisible.length > 0) {
@@ -507,14 +523,53 @@ export function DataTable<T extends object>({
           }, 350)
         }
 
+        snapshotRowPositions()
         setInternalExpandedRowKeys((prev) => (prev.includes(key) ? prev : [...prev, key]))
         if (expandable?.onExpand) {
           expandable.onExpand(true, record)
         }
       }
     },
-    [effectiveRowKey, expandable, getVisibleDescendantKeys]
+    [effectiveRowKey, expandable, getVisibleDescendantKeys, snapshotRowPositions]
   )
+
+  const activeExpandedKeys = expandable?.expandedRowKeys ?? internalExpandedRowKeys
+
+  // FLIP: các hàng bên dưới trượt từ vị trí cũ tới vị trí mới thay vì nhảy tức thì
+  useLayoutEffect(() => {
+    const before = rowPositionsRef.current
+    rowPositionsRef.current = null
+    const wrap = tableWrapRef.current
+    if (!before || !wrap) return
+    const moved: HTMLTableRowElement[] = []
+    wrap.querySelectorAll<HTMLTableRowElement>('.ant-table-tbody > tr[data-row-key]').forEach((tr) => {
+      const key = tr.getAttribute('data-row-key')
+      if (!key) return
+      const oldTop = before.get(key)
+      if (oldTop === undefined) return
+      const delta = oldTop - tr.getBoundingClientRect().top
+      if (Math.abs(delta) < 1) return
+      tr.style.transition = 'none'
+      tr.style.transform = `translateY(${delta}px)`
+      tr.style.position = 'relative'
+      tr.style.zIndex = '1'
+      moved.push(tr)
+    })
+    if (moved.length === 0) return
+    void wrap.offsetHeight
+    for (const tr of moved) {
+      tr.style.transition = 'transform 260ms cubic-bezier(0.22, 1, 0.36, 1)'
+      tr.style.transform = ''
+    }
+    const cleanup = window.setTimeout(() => {
+      for (const tr of moved) {
+        tr.style.transition = ''
+        tr.style.position = ''
+        tr.style.zIndex = ''
+      }
+    }, 300)
+    return () => window.clearTimeout(cleanup)
+  }, [activeExpandedKeys])
 
   const mergedExpandable = useMemo(() => {
     const hasControlledKeys = Boolean(expandable?.expandedRowKeys)
@@ -915,7 +970,7 @@ export function DataTable<T extends object>({
           )}
         </div>
       ) : (
-        <div className="rounded-2xl bg-white dark:bg-slate-900/80 border border-slate-200/80 dark:border-slate-800 overflow-hidden shadow-xs [&_.ant-table]:!bg-transparent [&_.ant-table-container]:!bg-transparent [&_.ant-table-thead_th]:!text-center [&_.ant-table-thead_th]:!whitespace-nowrap [&_.ant-table-thead_.ant-table-column-title]:!whitespace-nowrap [&_.ant-table-thead_.ant-table-column-title]:!inline-flex [&_.ant-table-thead_.ant-table-column-title]:!flex-none [&_.ant-table-thead_.ant-table-column-title]:!w-auto [&_.ant-table-thead_.ant-table-filter-column]:!inline-flex [&_.ant-table-thead_.ant-table-filter-column]:!w-auto [&_.ant-table-thead_.ant-table-filter-column]:!items-center [&_.ant-table-thead_.ant-table-filter-column]:!gap-1 [&_.ant-table-thead_.ant-table-column-sorters]:!inline-flex [&_.ant-table-thead_.ant-table-column-sorters]:!w-auto [&_.ant-table-thead_.ant-table-column-sorters]:!items-center [&_.ant-table-thead_.ant-table-column-sorters]:!gap-1 [&_.ant-table-thead_th]:!px-2.5 [&_.ant-table-thead_.ant-table-column-sorters]:!cursor-pointer [&_.ant-table-thead_.ant-table-column-sorters]:!select-none [&_.ant-table-thead_.ant-table-column-sorter]:!inline-flex [&_.ant-table-thead_.ant-table-column-sorter]:!flex-none [&_.ant-table-thead_.ant-table-column-sorter]:!m-0 [&_.ant-table-thead_.ant-table-column-sorter]:!self-center [&_.ant-table-thead_.ant-table-filter-trigger]:!shrink-0 [&_.ant-table-thead_.ant-table-filter-trigger]:!m-0 [&_.ant-table-row-indent]:!float-none [&_.ant-table-row-indent]:!inline-block [&_.ant-table-row-indent]:!align-middle [&_.ant-table-cell-with-append]:!align-middle [&_.ant-table-cell-with-append>div]:!inline-flex [&_.ant-table-cell-with-append>div]:!align-middle [&_.ant-table-row-expand-icon]:!float-none [&_.ant-table-row-expand-icon]:!inline-flex [&_.ant-table-row-expand-icon]:!items-center [&_.ant-table-row-expand-icon]:!justify-center [&_.ant-table-row-expand-icon]:!align-middle [&_.ant-table-row-expand-icon]:!m-0 [&_.ant-table-row-expand-icon]:!mr-2">
+        <div ref={tableWrapRef} className="rounded-2xl bg-white dark:bg-slate-900/80 border border-slate-200/80 dark:border-slate-800 overflow-hidden shadow-xs [&_.ant-table]:!bg-transparent [&_.ant-table-container]:!bg-transparent [&_.ant-table-thead_th]:!text-center [&_.ant-table-thead_th]:!whitespace-nowrap [&_.ant-table-thead_.ant-table-column-title]:!whitespace-nowrap [&_.ant-table-thead_.ant-table-column-title]:!inline-flex [&_.ant-table-thead_.ant-table-column-title]:!flex-none [&_.ant-table-thead_.ant-table-column-title]:!w-auto [&_.ant-table-thead_.ant-table-filter-column]:!inline-flex [&_.ant-table-thead_.ant-table-filter-column]:!w-auto [&_.ant-table-thead_.ant-table-filter-column]:!items-center [&_.ant-table-thead_.ant-table-filter-column]:!gap-1 [&_.ant-table-thead_.ant-table-column-sorters]:!inline-flex [&_.ant-table-thead_.ant-table-column-sorters]:!w-auto [&_.ant-table-thead_.ant-table-column-sorters]:!items-center [&_.ant-table-thead_.ant-table-column-sorters]:!gap-1 [&_.ant-table-thead_th]:!px-2.5 [&_.ant-table-thead_.ant-table-column-sorters]:!cursor-pointer [&_.ant-table-thead_.ant-table-column-sorters]:!select-none [&_.ant-table-thead_.ant-table-column-sorter]:!inline-flex [&_.ant-table-thead_.ant-table-column-sorter]:!flex-none [&_.ant-table-thead_.ant-table-column-sorter]:!m-0 [&_.ant-table-thead_.ant-table-column-sorter]:!self-center [&_.ant-table-thead_.ant-table-filter-trigger]:!shrink-0 [&_.ant-table-thead_.ant-table-filter-trigger]:!m-0 [&_.ant-table-row-indent]:!float-none [&_.ant-table-row-indent]:!inline-block [&_.ant-table-row-indent]:!align-middle [&_.ant-table-cell-with-append]:!align-middle [&_.ant-table-cell-with-append>div]:!inline-flex [&_.ant-table-cell-with-append>div]:!align-middle [&_.ant-table-row-expand-icon]:!float-none [&_.ant-table-row-expand-icon]:!inline-flex [&_.ant-table-row-expand-icon]:!items-center [&_.ant-table-row-expand-icon]:!justify-center [&_.ant-table-row-expand-icon]:!align-middle [&_.ant-table-row-expand-icon]:!m-0 [&_.ant-table-row-expand-icon]:!mr-2">
           <ConfigProvider theme={{ components: { Table: densityTokens[density] } }}>
             <Table<T>
               rowKey={effectiveRowKey}

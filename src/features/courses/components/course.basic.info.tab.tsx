@@ -5,7 +5,11 @@ import { ChevronDown, ChevronUp, Info } from 'lucide-react'
 import type { CourseAssessmentConfig } from '@/features/courses/components/course.assessment.config.fields'
 import { NumberInput } from '@/components/number.input'
 import { RichTextEditor } from '@/components/rich.text.editor'
-import { categoryLabels } from '@/features/courses/data/courses.data'
+import {
+  categoryLabels,
+  getCourseTargetScoreOptions,
+  snapCourseTargetScore,
+} from '@/features/courses/data/courses.data'
 import { R2MediaUploader } from '@/features/media/components/r2.media.uploader'
 import { CustomSelect, type SelectOption } from '@/components/custom.select'
 import type { QuizQuestionItem } from '@/features/courses/schemas/course.schema'
@@ -112,6 +116,25 @@ export function CourseBasicInfoTab({
       label: isVi ? label.vi : label.en,
     }))
   }, [isVi])
+
+  const targetScoreOptions: SelectOption[] = useMemo(() => {
+    const options: SelectOption[] = getCourseTargetScoreOptions(formData.category).map((opt) => ({
+      value: String(opt.score),
+      label:
+        typeof opt.swScore === 'number'
+          ? `${opt.score}+ L&R · ${opt.swScore}+ S&W — ${isVi ? opt.vi : opt.en}`
+          : `${opt.score}+ — ${isVi ? opt.vi : opt.en}`,
+    }))
+    // Khóa học cũ có điểm không nằm trong danh sách: vẫn hiển thị để không mất dữ liệu
+    const current = Number(formData.target_score)
+    if (current > 0 && !options.some((o) => String(o.value) === String(current))) {
+      options.unshift({
+        value: String(current),
+        label: `${current}+ — ${isVi ? 'Giá trị hiện tại' : 'Current value'}`,
+      })
+    }
+    return options
+  }, [formData.category, formData.target_score, isVi])
 
   useEffect(() => {
     if (!formData.author_name && (profile || user)) {
@@ -241,7 +264,14 @@ export function CourseBasicInfoTab({
                 <CustomSelect
                   options={categoryOptions}
                   value={formData.category}
-                  onChange={(val) => onChange({ category: val })}
+                  onChange={(val) => {
+                    const nextCategory = String(val)
+                    if (nextCategory === formData.category) return
+                    onChange({
+                      category: nextCategory,
+                      target_score: snapCourseTargetScore(nextCategory, Number(formData.target_score) || 0),
+                    })
+                  }}
                   placeholder={isVi ? 'Chọn danh mục...' : 'Select category...'}
                   className="w-full"
                 />
@@ -251,14 +281,12 @@ export function CourseBasicInfoTab({
                 <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                   {isVi ? 'Mục tiêu điểm' : 'Target Score'}
                 </label>
-                <NumberInput
-                  min={0}
-                  max={990}
-                  fallbackValue={0}
-                  value={formData.target_score}
-                  onChange={(val) => onChange({ target_score: val })}
-                  placeholder="VD: 750"
-                  className="w-full h-11 rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-xs text-slate-900 outline-none transition-all focus:border-indigo-500 focus:bg-white dark:border-slate-800 dark:bg-slate-950 dark:focus:bg-slate-900 dark:text-slate-100 font-semibold"
+                <CustomSelect
+                  options={targetScoreOptions}
+                  value={formData.target_score ? String(formData.target_score) : undefined}
+                  onChange={(val) => onChange({ target_score: Number(val) })}
+                  placeholder={isVi ? 'Chọn mục tiêu điểm...' : 'Select target score...'}
+                  className="w-full"
                 />
               </div>
             </div>
