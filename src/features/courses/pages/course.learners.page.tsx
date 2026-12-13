@@ -91,10 +91,6 @@ export function CourseLearnersPage() {
           (a.progress_percentage || 0) - (b.progress_percentage || 0);
         return progressSortOrder === "asc" ? diff : -diff;
       }
-      if (progressSortKey === "pre_test") {
-        const diff = (a.baseline_score || 0) - (b.baseline_score || 0);
-        return progressSortOrder === "asc" ? diff : -diff;
-      }
       if (progressSortKey === "final_test") {
         const diff = (a.final_test_score || 0) - (b.final_test_score || 0);
         return progressSortOrder === "asc" ? diff : -diff;
