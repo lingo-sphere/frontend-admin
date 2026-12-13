@@ -4,6 +4,12 @@ export function navItemToPath(navItem: string): string {
   if (navItem === 'login') return '/login'
   if (!navItem || navItem === 'dashboard') return '/dashboard'
   if (navItem === 'users' || navItem === 'users-list') return '/users'
+  if (navItem.startsWith('exam-attempt:')) {
+    const [, source, attemptId, userId] = navItem.split(':')
+    if (source === 'toeic') return `/practice/exams/attempts/${attemptId}`
+    if (source === 'user' && userId) return `/users/${userId}/attempts/${attemptId}`
+    return `/practice/placement-tests/attempts/${attemptId}`
+  }
   if (navItem.startsWith('user-profile:')) {
     const id = navItem.split(':')[1]
     return `/users/${id}`
@@ -114,6 +120,16 @@ export function pathToNavItem(pathname: string): string {
   if (cleanPath === '/login') return 'login'
   if (cleanPath === '/' || cleanPath === '/dashboard') return 'dashboard'
   if (cleanPath === '/users') return 'users-list'
+  if (cleanPath.startsWith('/users/') && cleanPath.includes('/attempts/')) {
+    const [userId, attemptId] = cleanPath.replace('/users/', '').split('/attempts/')
+    return `exam-attempt:user:${attemptId}:${userId}`
+  }
+  if (cleanPath.startsWith('/practice/exams/attempts/')) {
+    return `exam-attempt:toeic:${cleanPath.replace('/practice/exams/attempts/', '')}`
+  }
+  if (cleanPath.startsWith('/practice/placement-tests/attempts/')) {
+    return `exam-attempt:placement:${cleanPath.replace('/practice/placement-tests/attempts/', '')}`
+  }
   if (cleanPath.startsWith('/users/')) {
     return `user-profile:${cleanPath.replace('/users/', '')}`
   }
@@ -257,8 +273,16 @@ export function getEffectiveNavId(navItem: string): string {
     return 'course-exams'
   }
 
-  if (navItem === 'users' || navItem === 'users-list' || navItem.startsWith('user-profile:')) {
+  if (navItem === 'users' || navItem === 'users-list' || navItem.startsWith('user-profile:') || navItem.startsWith('exam-attempt:user:')) {
     return 'users-list'
+  }
+
+  if (navItem.startsWith('exam-attempt:toeic:')) {
+    return 'toeic-tests'
+  }
+
+  if (navItem.startsWith('exam-attempt:placement:')) {
+    return 'placement-tests'
   }
 
   if (

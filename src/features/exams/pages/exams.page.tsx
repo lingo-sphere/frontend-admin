@@ -12,7 +12,7 @@ import {
   useDeleteExamMutation,
 } from '@/features/exams/hooks/use.exams.admin.query'
 import { toast } from '@/store/toast.store'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { ExamStatsOverview } from '@/features/exams/components/exam.stats.overview'
 import { AdminTabs } from '@/components/admin.tabs'
 import { ExamListTable } from '@/features/exams/components/exam.list.table'
@@ -34,7 +34,10 @@ export function ExamsPage() {
   const canViewAttempts = can('GET', '/exams/admin/toeic-attempts')
   const canViewLearnerProfile = can('GET', '/users/admin/users') || can('GET', '/users/profile/:userId')
 
-  const [activeTab, setActiveTab] = useState<'exams' | 'attempts'>('exams')
+  const [searchParams] = useSearchParams()
+  const [activeTab, setActiveTab] = useState<'exams' | 'attempts'>(() =>
+    searchParams.get('tab') === 'attempts' ? 'attempts' : 'exams'
+  )
   const effectiveTab = activeTab === 'attempts' && !canViewAttempts ? 'exams' : activeTab
   const queryParams = useMemo(() => ({ isSystemPlacement: 'false' }), [])
   const { data: rawExams = [], refetch } = useAdminExamsQuery(queryParams)

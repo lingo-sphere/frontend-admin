@@ -93,6 +93,7 @@ export const SkillSubmissionItemSchema = z.object({
   module_id: z.string().optional(),
   test_type: z.string().optional(),
   skill: z.enum(['SPEAKING', 'WRITING', 'LISTENING', 'READING']).or(z.string()),
+  task_index: z.number().nullable().optional(),
   audio_url: z.string().optional(),
   essay_text: z.string().optional(),
   whisper_transcript: z.string().optional(),

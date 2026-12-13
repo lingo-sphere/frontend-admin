@@ -60,7 +60,7 @@ export function useCourseForm(editCourseId?: string, isVi: boolean = true) {
       slug: '',
       description: '',
       category: 'TOEIC_2_SKILLS',
-      target_score: 500,
+      target_score: 550,
       price: 0,
       discount_price: 0,
       thumbnail_url: '',

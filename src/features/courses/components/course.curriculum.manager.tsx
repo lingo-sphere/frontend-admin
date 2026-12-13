@@ -62,7 +62,7 @@ export function CourseCurriculumManager({
   }
 
   return (
-    <div className="rounded-3xl border border-slate-200/90 bg-white shadow-xs dark:border-slate-800 dark:bg-slate-900 overflow-hidden">
+    <div className="rounded-3xl border border-slate-200/90 bg-white shadow-xs dark:border-slate-800 dark:bg-slate-900 overflow-clip">
       <CourseCurriculumHeader
         isVi={isVi}
         modulesCount={modules.length}
@@ -176,6 +176,7 @@ export function CourseCurriculumManager({
                   title={`${isVi ? 'Soạn Bài Kiểm Tra - ' : 'Assessment - '}${studioModalState.moduleTitle}`}
                   subtitle={isVi ? 'Bài thi trắc nghiệm kết thúc chương học' : 'Chapter assessment test'}
                   is4Skills={is4Skills}
+                  testKind="CHAPTER"
                   isVi={isVi}
                   initialQuestions={studioModalState.questions}
                   initialGlobalAudioUrl={studioModalState.globalAudioUrl}

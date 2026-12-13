@@ -1,5 +1,5 @@
 // Component hiển thị kết quả bài test đầu vào và lịch sử thi TOEIC của học viên trong trang hồ sơ.
-import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import {
   Trophy,
   Headphones,
@@ -13,7 +13,6 @@ import {
   Layers,
 } from 'lucide-react'
 import { useAdminUserAttemptsQuery } from '@/features/exams/hooks/use.exams.admin.query'
-import { PlacementAttemptDetailModal } from '@/features/exams/components/placement.attempt.detail.modal'
 import type { UserProfile } from '@/features/users/schemas/user.schema'
 
 interface LearnerExamHistorySectionProps {
@@ -25,7 +24,7 @@ export function LearnerExamHistorySection({
   userId,
   userProfile,
 }: LearnerExamHistorySectionProps) {
-  const [selectedAttemptId, setSelectedAttemptId] = useState<string | null>(null)
+  const navigate = useNavigate()
   const { data: attempts = [], isLoading } = useAdminUserAttemptsQuery(userId)
 
   const placementScore = userProfile?.placement_test_score ?? 0
@@ -259,7 +258,7 @@ export function LearnerExamHistorySection({
                         <td className="py-3 px-4 text-center">
                           <button
                             type="button"
-                            onClick={() => setSelectedAttemptId(att._id)}
+                            onClick={() => navigate(`/users/${userId}/attempts/${att._id}`)}
                             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-500/10 hover:bg-blue-500/20 text-blue-600 dark:text-blue-400 border border-blue-500/20 text-xs font-bold transition-all cursor-pointer shadow-2xs"
                           >
                             <Eye className="w-3.5 h-3.5" />
@@ -275,12 +274,6 @@ export function LearnerExamHistorySection({
           </div>
         )}
       </div>
-
-      <PlacementAttemptDetailModal
-        attemptId={selectedAttemptId}
-        isOpen={Boolean(selectedAttemptId)}
-        onClose={() => setSelectedAttemptId(null)}
-      />
     </div>
   )
 }

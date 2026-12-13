@@ -1,6 +1,7 @@
 // Bảng thống kê lịch sử làm đề thi TOEIC của học viên và chi tiết bài nộp dành cho Admin.
 import { useState, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useNavigate } from 'react-router-dom'
 import {
   Search,
   RotateCcw,
@@ -14,7 +15,6 @@ import {
 } from 'lucide-react'
 import { useAdminToeicAttemptsQuery } from '@/features/exams/hooks/use.exams.admin.query'
 import type { PlacementAttemptItem } from '@/features/exams/services/exam.service'
-import { PlacementAttemptDetailModal } from '@/features/exams/components/placement.attempt.detail.modal'
 import { useDebounce } from '@/hooks/use.debounce'
 import { DataTable, type DataTableColumn } from '@/components/data.table'
 import { TableRowActions, renderTableDate } from '@/components/table.row.actions'
@@ -37,7 +37,7 @@ export function ToeicAttemptsTable({ onViewLearnerProfile }: ToeicAttemptsTableP
   const [pageSize, setPageSize] = useState<number>(10)
   const [sortKey, setSortKey] = useState<string | null>('submitted_at')
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc' | null>('desc')
-  const [selectedAttemptId, setSelectedAttemptId] = useState<string | null>(null)
+  const navigate = useNavigate()
 
   const skillsOptions = useMemo(() => [
     { value: '2SKILLS', label: isVi ? 'TOEIC 2 Kỹ Năng (LR)' : 'TOEIC 2 Skills (LR)' },
@@ -269,13 +269,13 @@ export function ToeicAttemptsTable({ onViewLearnerProfile }: ToeicAttemptsTableP
         render: (item) => (
           <TableRowActions
             isVi={isVi}
-            onView={() => setSelectedAttemptId(item._id)}
+            onView={() => navigate(`/practice/exams/attempts/${item._id}`)}
             viewTooltip={isVi ? 'Xem bài làm' : 'View attempt'}
           />
         ),
       },
     ],
-    [onViewLearnerProfile]
+    [onViewLearnerProfile, navigate, isVi]
   )
 
   return (
@@ -425,12 +425,6 @@ export function ToeicAttemptsTable({ onViewLearnerProfile }: ToeicAttemptsTableP
             />
           </div>
         }
-      />
-
-      <PlacementAttemptDetailModal
-        attemptId={selectedAttemptId}
-        isOpen={Boolean(selectedAttemptId)}
-        onClose={() => setSelectedAttemptId(null)}
       />
     </div>
   )

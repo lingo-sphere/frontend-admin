@@ -1,6 +1,6 @@
 // Soạn ngân hàng câu hỏi trực tiếp trong trang khóa học và bài kiểm tra chương.
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Save, Plus, Headphones, BookOpen, Mic, PenTool } from 'lucide-react'
 import {
   useExamQuestionEditor,
@@ -12,6 +12,13 @@ import { ExamEditorHeader } from '@/features/courses/components/exam.editor.head
 import { ExamEditorGlobalAudio } from '@/features/courses/components/exam.editor.global.audio'
 import { EmptyState } from '@/components/empty.state'
 import { toast } from '@/store/toast.store'
+import { CourseTestLimitBar } from '@/features/courses/components/course.test.limit.bar'
+import {
+  getAddQuestionBlockReason,
+  getCourseTestLimits,
+  type CourseTestKind,
+  type CourseTestSkill,
+} from '@/features/courses/data/course.test.limits'
 
 export interface ExamQuestionStudioEditorProps {
   isOpen: boolean
@@ -20,6 +27,8 @@ export interface ExamQuestionStudioEditorProps {
   subtitle?: string
   is4Skills?: boolean
   isLessonMode?: boolean
+  /** Loại đề để áp giới hạn số câu: cuối chương hoặc cuối khóa */
+  testKind?: CourseTestKind
   isVi: boolean
   initialQuestions?: ExamQuestionItem[]
   initialGlobalAudioUrl?: string
@@ -29,18 +38,29 @@ export interface ExamQuestionStudioEditorProps {
   ) => Promise<void> | void
 }
 
-export function ExamQuestionStudioEditor({
+export function ExamQuestionStudioEditor(props: ExamQuestionStudioEditorProps) {
+  const testLimits = useMemo(
+    () => (props.testKind && !props.isLessonMode ? getCourseTestLimits(props.testKind, Boolean(props.is4Skills)) : null),
+    [props.testKind, props.isLessonMode, props.is4Skills],
+  )
+  return <ExamQuestionStudioEditorInner {...props} testLimits={testLimits} />
+}
+
+function ExamQuestionStudioEditorInner({
   isOpen,
   onClose,
   title,
   subtitle,
   is4Skills = false,
   isLessonMode = false,
+  testKind,
   isVi,
   initialQuestions = [],
   initialGlobalAudioUrl = '',
   onSave,
-}: ExamQuestionStudioEditorProps) {
+  testLimits,
+}: ExamQuestionStudioEditorProps & { testLimits: ReturnType<typeof getCourseTestLimits> | null }) {
+
   const {
     questions,
     globalAudioUrl,
@@ -67,17 +87,22 @@ export function ExamQuestionStudioEditor({
     handleSaveQuestions,
     cleanupSessionMedia,
     isDirty,
+    skillCounts,
   } = useExamQuestionEditor({
     isOpen,
     exam: null,
     is4Skills,
     isLessonMode,
+    testLimits,
     initialQuestions,
     initialGlobalAudioUrl,
     isVi,
     onSave,
     onClose,
   })
+
+  const addBlockReason = (skill: CourseTestSkill) =>
+    testLimits ? getAddQuestionBlockReason(testLimits, skillCounts, skill, isVi) : null
 
   const editorRef = useRef<HTMLDivElement>(null)
   const [showDiscardConfirm, setShowDiscardConfirm] = useState(false)
@@ -170,7 +195,7 @@ export function ExamQuestionStudioEditor({
           </div>
         </div>
       )}
-      <div className="flex flex-col w-full min-w-0 bg-white dark:bg-slate-900 border border-indigo-200 dark:border-indigo-900 rounded-2xl shadow-xs overflow-hidden">
+      <div className="flex flex-col w-full min-w-0 bg-white dark:bg-slate-900 border border-indigo-200 dark:border-indigo-900 rounded-2xl shadow-xs overflow-clip">
         <ExamEditorHeader
           exam={{ title, course_title: subtitle }}
           isVi={isVi}
@@ -186,6 +211,12 @@ export function ExamQuestionStudioEditor({
           onOpenGlobalAudioPicker={() => globalAudioInputRef.current?.click()}
           onAddQuestion={handleAddQuestion}
         />
+
+        {testLimits && testKind && (
+          <div className="sticky top-[68px] z-20 px-4 sm:px-6 pt-3 pb-2 bg-white/95 dark:bg-slate-900/95 backdrop-blur-sm">
+            <CourseTestLimitBar kind={testKind} limits={testLimits} counts={skillCounts} isVi={isVi} is4Skills={is4Skills} />
+          </div>
+        )}
 
         {!isLessonMode && (
           <ExamEditorGlobalAudio
@@ -214,7 +245,9 @@ export function ExamQuestionStudioEditor({
                   <button
                     type="button"
                     onClick={() => handleAddQuestion('LISTENING')}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition cursor-pointer shadow-xs"
+                    disabled={Boolean(addBlockReason('LISTENING'))}
+                    title={addBlockReason('LISTENING') || undefined}
+                    className="disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition cursor-pointer shadow-xs"
                   >
                     <Headphones className="w-3.5 h-3.5" />
                     <span>{isVi ? 'Thêm câu Nghe' : 'Add Listening'}</span>
@@ -222,7 +255,9 @@ export function ExamQuestionStudioEditor({
                   <button
                     type="button"
                     onClick={() => handleAddQuestion('READING')}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-bold transition cursor-pointer shadow-xs"
+                    disabled={Boolean(addBlockReason('READING'))}
+                    title={addBlockReason('READING') || undefined}
+                    className="disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-bold transition cursor-pointer shadow-xs"
                   >
                     <BookOpen className="w-3.5 h-3.5" />
                     <span>{isVi ? 'Thêm câu Đọc' : 'Add Reading'}</span>
@@ -232,7 +267,9 @@ export function ExamQuestionStudioEditor({
                       <button
                         type="button"
                         onClick={() => handleAddQuestion('SPEAKING')}
-                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs font-bold transition cursor-pointer shadow-xs"
+                        disabled={Boolean(addBlockReason('SPEAKING'))}
+                        title={addBlockReason('SPEAKING') || undefined}
+                        className="disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs font-bold transition cursor-pointer shadow-xs"
                       >
                         <Mic className="w-3.5 h-3.5" />
                         <span>{isVi ? 'Thêm câu Nói' : 'Add Speaking'}</span>
@@ -240,7 +277,9 @@ export function ExamQuestionStudioEditor({
                       <button
                         type="button"
                         onClick={() => handleAddQuestion('WRITING')}
-                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold transition cursor-pointer shadow-xs"
+                        disabled={Boolean(addBlockReason('WRITING'))}
+                        title={addBlockReason('WRITING') || undefined}
+                        className="disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold transition cursor-pointer shadow-xs"
                       >
                         <PenTool className="w-3.5 h-3.5" />
                         <span>{isVi ? 'Thêm câu Viết' : 'Add Writing'}</span>
@@ -315,7 +354,9 @@ export function ExamQuestionStudioEditor({
                 <button
                   type="button"
                   onClick={() => handleAddQuestion('LISTENING')}
-                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-2xl border-2 border-dashed border-indigo-300 dark:border-indigo-800 bg-indigo-50/50 hover:bg-indigo-100/70 dark:bg-indigo-950/20 text-indigo-700 dark:text-indigo-300 text-xs font-bold transition cursor-pointer"
+                  disabled={Boolean(addBlockReason('LISTENING'))}
+                  title={addBlockReason('LISTENING') || undefined}
+                  className="disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center gap-1.5 px-4 py-2.5 rounded-2xl border-2 border-dashed border-indigo-300 dark:border-indigo-800 bg-indigo-50/50 hover:bg-indigo-100/70 dark:bg-indigo-950/20 text-indigo-700 dark:text-indigo-300 text-xs font-bold transition cursor-pointer"
                 >
                   <Headphones className="w-3.5 h-3.5" />
                   <Plus className="w-3.5 h-3.5 -ml-0.5" />
@@ -329,7 +370,9 @@ export function ExamQuestionStudioEditor({
                 <button
                   type="button"
                   onClick={() => handleAddQuestion('READING')}
-                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-2xl border-2 border-dashed border-violet-300 dark:border-violet-800 bg-violet-50/50 hover:bg-violet-100/70 dark:bg-violet-950/20 text-violet-700 dark:text-violet-300 text-xs font-bold transition cursor-pointer"
+                  disabled={Boolean(addBlockReason('READING'))}
+                  title={addBlockReason('READING') || undefined}
+                  className="disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center gap-1.5 px-4 py-2.5 rounded-2xl border-2 border-dashed border-violet-300 dark:border-violet-800 bg-violet-50/50 hover:bg-violet-100/70 dark:bg-violet-950/20 text-violet-700 dark:text-violet-300 text-xs font-bold transition cursor-pointer"
                 >
                   <BookOpen className="w-3.5 h-3.5" />
                   <Plus className="w-3.5 h-3.5 -ml-0.5" />
@@ -343,7 +386,9 @@ export function ExamQuestionStudioEditor({
                     <button
                       type="button"
                       onClick={() => handleAddQuestion('SPEAKING')}
-                      className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-2xl border-2 border-dashed border-teal-300 dark:border-teal-800 bg-teal-50/50 hover:bg-teal-100/70 dark:bg-teal-950/20 text-teal-700 dark:text-teal-300 text-xs font-bold transition cursor-pointer"
+                      disabled={Boolean(addBlockReason('SPEAKING'))}
+                      title={addBlockReason('SPEAKING') || undefined}
+                      className="disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center gap-1.5 px-4 py-2.5 rounded-2xl border-2 border-dashed border-teal-300 dark:border-teal-800 bg-teal-50/50 hover:bg-teal-100/70 dark:bg-teal-950/20 text-teal-700 dark:text-teal-300 text-xs font-bold transition cursor-pointer"
                     >
                       <Mic className="w-3.5 h-3.5" />
                       <Plus className="w-3.5 h-3.5 -ml-0.5" />
@@ -353,7 +398,9 @@ export function ExamQuestionStudioEditor({
                     <button
                       type="button"
                       onClick={() => handleAddQuestion('WRITING')}
-                      className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-2xl border-2 border-dashed border-blue-300 dark:border-blue-800 bg-blue-50/50 hover:bg-blue-100/70 dark:bg-blue-950/20 text-blue-700 dark:text-blue-300 text-xs font-bold transition cursor-pointer"
+                      disabled={Boolean(addBlockReason('WRITING'))}
+                      title={addBlockReason('WRITING') || undefined}
+                      className="disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center gap-1.5 px-4 py-2.5 rounded-2xl border-2 border-dashed border-blue-300 dark:border-blue-800 bg-blue-50/50 hover:bg-blue-100/70 dark:bg-blue-950/20 text-blue-700 dark:text-blue-300 text-xs font-bold transition cursor-pointer"
                     >
                       <PenTool className="w-3.5 h-3.5" />
                       <Plus className="w-3.5 h-3.5 -ml-0.5" />
@@ -367,10 +414,14 @@ export function ExamQuestionStudioEditor({
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3 px-4 sm:px-6 py-3.5 border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
-          <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-            {questions.length}{' '}
-            {isVi ? 'câu hỏi trong ngân hàng' : 'questions in bank'}
-          </span>
+          {testLimits && testKind ? (
+            <CourseTestLimitBar kind={testKind} limits={testLimits} counts={skillCounts} isVi={isVi} variant="compact" />
+          ) : (
+            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+              {questions.length}{' '}
+              {isVi ? 'câu hỏi trong ngân hàng' : 'questions in bank'}
+            </span>
+          )}
 
           <div className="flex items-center gap-2.5">
             <button

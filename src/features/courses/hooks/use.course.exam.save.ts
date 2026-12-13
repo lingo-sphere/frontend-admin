@@ -9,6 +9,12 @@ import { queryClient } from '@/config/query.config'
 import { examAdminKeys } from '@/features/exams/keys/exam.admin.keys'
 import { courseAdminKeys } from '@/features/courses/keys/course.admin.keys'
 import type { ExamQuestionItem } from '@/features/courses/hooks/use.exam.question.editor'
+import {
+  getCourseTestLimitViolation,
+  getCourseTestMissingMessage,
+  type CourseTestLimits,
+  type CourseTestSkillCounts,
+} from '@/features/courses/data/course.test.limits'
 
 export interface UseCourseExamSaveParams {
   initialExam: ToeicExamItem
@@ -27,6 +33,10 @@ export interface UseCourseExamSaveParams {
   sessionUploadedUrlsRef: MutableRefObject<Set<string>>
   cleanupSessionMedia: () => Promise<void>
   isDirty: boolean
+  /** Giới hạn số câu cho đề cuối chương / cuối khóa; null với đề khác */
+  testLimits?: CourseTestLimits | null
+  skillCounts?: CourseTestSkillCounts
+  initialSkillCounts?: CourseTestSkillCounts
   setIsConfigExpanded: (val: boolean) => void
   onBack: () => void
 }
@@ -48,6 +58,9 @@ export function useCourseExamSave({
   sessionUploadedUrlsRef,
   cleanupSessionMedia,
   isDirty,
+  testLimits,
+  skillCounts,
+  initialSkillCounts,
   setIsConfigExpanded,
   onBack,
 }: UseCourseExamSaveParams) {
@@ -103,6 +116,15 @@ export function useCourseExamSave({
   }
 
   const handleSaveUnifiedExam = async () => {
+    if (testLimits && skillCounts && initialSkillCounts) {
+      const violation =
+        getCourseTestLimitViolation(testLimits, skillCounts, initialSkillCounts, isVi) ||
+        getCourseTestMissingMessage(testLimits, skillCounts, initialSkillCounts, isVi)
+      if (violation) {
+        toast.error(violation)
+        return
+      }
+    }
     const trimmedTitle = formTitle.trim()
     if (!trimmedTitle) {
       toast.error(isVi ? 'Vui lòng nhập tiêu đề bài thi.' : 'Please enter exam title.')

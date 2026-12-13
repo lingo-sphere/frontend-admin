@@ -15,6 +15,13 @@ import {
   getQuestionsSnapshot,
   computeInitialBundle,
 } from '@/features/courses/utils/exam.question.utils'
+import {
+  countCourseTestQuestions,
+  getAddQuestionBlockReason,
+  getCourseTestLimitViolation,
+  getCourseTestMissingMessage,
+  resolveCourseTestQuestionSkill,
+} from '@/features/courses/data/course.test.limits'
 
 export type { ExamQuestionItem, RawExamQuestion, UseExamQuestionEditorParams }
 
@@ -24,6 +31,7 @@ export function useExamQuestionEditor({
   initialQuestions,
   initialGlobalAudioUrl,
   isVi,
+  testLimits = null,
   onExamUpdated,
   onSave,
   onClose,
@@ -36,6 +44,8 @@ export function useExamQuestionEditor({
   )
 
   const [questions, setQuestions] = useState<ExamQuestionItem[]>(() => initialBundle.qs)
+  const skillCounts = useMemo(() => countCourseTestQuestions(questions), [questions])
+  const initialSkillCounts = useMemo(() => countCourseTestQuestions(initialBundle.qs), [initialBundle])
   const [globalAudioUrl, setGlobalAudioUrl] = useState<string>(() => initialBundle.audio)
   const [searchQuery, setSearchQuery] = useState<string>('')
   const [partFilter, setPartFilter] = useState<string>('ALL')
@@ -144,6 +154,14 @@ export function useExamQuestionEditor({
             ? 'LISTENING'
             : 'READING'
 
+    if (testLimits) {
+      const blockReason = getAddQuestionBlockReason(testLimits, skillCounts, skill, isVi)
+      if (blockReason) {
+        toast.error(blockReason)
+        return
+      }
+    }
+
     const isSpeaking = skill === 'SPEAKING'
     const isWriting = skill === 'WRITING'
     const isListening = skill === 'LISTENING'
@@ -232,6 +250,13 @@ export function useExamQuestionEditor({
   const handleDuplicateQuestion = (index: number) => {
     const target = questions[index]
     if (!target) return
+    if (testLimits) {
+      const blockReason = getAddQuestionBlockReason(testLimits, skillCounts, resolveCourseTestQuestionSkill(target), isVi)
+      if (blockReason) {
+        toast.error(blockReason)
+        return
+      }
+    }
     const cloned: ExamQuestionItem = {
       ...target,
       id: `q_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
@@ -257,6 +282,22 @@ export function useExamQuestionEditor({
 
   const handleUpdateQuestion = (index: number, updates: Partial<ExamQuestionItem>) => {
     const currentQ = questions[index]
+    if (testLimits && currentQ && ('skill_type' in updates || 'part_number' in updates || 'question_type' in updates)) {
+      const fromSkill = resolveCourseTestQuestionSkill(currentQ)
+      const toSkill = resolveCourseTestQuestionSkill({ ...currentQ, ...updates })
+      if (fromSkill !== toSkill) {
+        const countsWithoutCurrent = {
+          ...skillCounts,
+          [fromSkill]: skillCounts[fromSkill] - 1,
+          TOTAL: skillCounts.TOTAL - 1,
+        }
+        const blockReason = getAddQuestionBlockReason(testLimits, countsWithoutCurrent, toSkill, isVi)
+        if (blockReason) {
+          toast.error(blockReason)
+          return
+        }
+      }
+    }
     if ('media_url' in updates) {
       const newMedia = updates.media_url || ''
       if (currentQ?.media_url && currentQ.media_url !== newMedia) {
@@ -349,6 +390,15 @@ export function useExamQuestionEditor({
   }
 
   const handleSaveQuestions = async () => {
+    if (testLimits) {
+      const violation =
+        getCourseTestLimitViolation(testLimits, skillCounts, initialSkillCounts, isVi) ||
+        getCourseTestMissingMessage(testLimits, skillCounts, initialSkillCounts, isVi)
+      if (violation) {
+        toast.error(violation)
+        return
+      }
+    }
     if (onSave) {
       setIsSaving(true)
       try {
@@ -453,6 +503,8 @@ export function useExamQuestionEditor({
     handleUploadQuestionImage,
     handleSaveQuestions,
     sessionUploadedUrlsRef,
+    skillCounts,
+    initialSkillCounts,
     isDirty,
     cleanupSessionMedia: async () => {
       const urls = Array.from(sessionUploadedUrlsRef.current).filter(

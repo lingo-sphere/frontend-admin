@@ -3,6 +3,8 @@ import { useState, useMemo, useCallback } from 'react'
 import type { ToeicExamItem } from '@/features/exams/services/exam.service'
 import { storage, STORAGE_KEYS } from '@/lib/storage'
 import { ExamEditorHeader } from '@/features/courses/components/exam.editor.header'
+import { CourseTestLimitBar } from '@/features/courses/components/course.test.limit.bar'
+import { getCourseTestKindFromExamId, getCourseTestLimits } from '@/features/courses/data/course.test.limits'
 import { ExamEditorGlobalAudio } from '@/features/courses/components/exam.editor.global.audio'
 import { ExamConfigForm } from '@/features/courses/components/exam.config.form'
 import { CourseExamQuestionsList } from '@/features/courses/components/course.exam.questions.list'
@@ -34,6 +36,11 @@ export function CourseExamQuestionsEditor({
       (initialExam.skills_enabled === 'ALL' ? '4SKILLS' : '2SKILLS')
   )
   const is4Skills = formPlacementSkills === '4SKILLS'
+  const courseTestKind = getCourseTestKindFromExamId(initialExam._id || initialExam.id)
+  const courseTestLimits = useMemo(
+    () => (courseTestKind ? getCourseTestLimits(courseTestKind, is4Skills) : null),
+    [courseTestKind, is4Skills]
+  )
   const [formDuration, setFormDuration] = useState<number>(initialExam.duration_minutes ?? 0)
   const [formPassingScore, setFormPassingScore] = useState<number>(initialExam.passing_score ?? 0)
   const [formDescription, setFormDescription] = useState<string>(initialExam.description || '')
@@ -155,10 +162,13 @@ export function CourseExamQuestionsEditor({
     cleanupSessionMedia,
     sessionUploadedUrlsRef,
     isDirty,
+    skillCounts,
+    initialSkillCounts,
   } = useExamQuestionEditor({
     isOpen: true,
     exam: initialExam,
     is4Skills,
+    testLimits: courseTestLimits,
     isVi,
     onExamUpdated: () => {},
     onClose: () => handleRequestCancel(),
@@ -189,6 +199,9 @@ export function CourseExamQuestionsEditor({
     sessionUploadedUrlsRef,
     cleanupSessionMedia,
     isDirty,
+    testLimits: courseTestLimits,
+    skillCounts,
+    initialSkillCounts,
     setIsConfigExpanded: handleSetConfigExpanded,
     onBack,
   })
@@ -244,7 +257,7 @@ export function CourseExamQuestionsEditor({
             isCanceling={isCanceling}
           />
 
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-clip">
             <ExamEditorHeader
               exam={activeExamConfig}
               isVi={isVi}
@@ -266,6 +279,12 @@ export function CourseExamQuestionsEditor({
               isVi={isVi}
               onRemove={handleRemoveGlobalAudio}
             />
+
+            {courseTestKind && courseTestLimits && (
+              <div className="sticky top-[68px] z-20 px-4 sm:px-6 py-3 border-b border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 backdrop-blur-sm">
+                <CourseTestLimitBar kind={courseTestKind} limits={courseTestLimits} counts={skillCounts} isVi={isVi} is4Skills={is4Skills} />
+              </div>
+            )}
 
             <CourseExamQuestionsList
               enableCourseClassification={!isSystemPlacement && !isToeic}

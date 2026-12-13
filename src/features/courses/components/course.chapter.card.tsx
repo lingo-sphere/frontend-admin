@@ -100,7 +100,7 @@ export function CourseChapterCard({
   const hasLessons = module.lessons.length > 0
 
   return (
-    <div className={`rounded-2xl border-2 transition-all overflow-hidden ${
+    <div className={`rounded-2xl border-2 transition-all overflow-clip ${
       isExpanded
         ? 'border-indigo-500/80 bg-white shadow-md shadow-indigo-500/5 dark:border-indigo-500/60 dark:bg-slate-900 border-l-[8px] border-l-indigo-600 dark:border-l-indigo-500'
         : 'border-slate-200 bg-white hover:border-indigo-300 dark:border-slate-800 dark:bg-slate-900/80 border-l-[8px] border-l-slate-300 dark:border-l-slate-700'
@@ -123,7 +123,7 @@ export function CourseChapterCard({
 
       {(isExpanded || Boolean(questionEditor)) && (
         <div className={`p-4 sm:p-6 space-y-6 bg-slate-50/50 dark:bg-slate-950/50 ${isExpanded ? '' : 'hidden'}`}>
-          <div className="rounded-2xl border border-slate-200/90 bg-white dark:border-slate-800 dark:bg-slate-900 shadow-2xs overflow-hidden">
+          <div className="rounded-2xl border border-slate-200/90 bg-white dark:border-slate-800 dark:bg-slate-900 shadow-2xs overflow-clip">
             <div
               onClick={() => setIsBasicInfoExpanded((prev) => !prev)}
               className={`flex items-center justify-between gap-2 p-4 cursor-pointer select-none transition-colors hover:bg-slate-50/70 dark:hover:bg-slate-800/40 ${

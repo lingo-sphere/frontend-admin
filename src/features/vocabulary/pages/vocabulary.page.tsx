@@ -7,6 +7,8 @@ import { useDebounce } from '@/hooks/use.debounce'
 import { DataTable } from '@/components/data.table'
 import { AdminTabs } from '@/components/admin.tabs'
 import { useNavigate } from 'react-router-dom'
+import { useQueryClient } from '@tanstack/react-query'
+import { vocabAdminKeys } from '@/features/vocabulary/keys/vocabulary.admin.keys'
 import { toast } from '@/store/toast.store'
 import type { LexicalItem, Topic, FlashcardDeck } from '@/features/vocabulary/data/vocabulary.data'
 import { VocabularyFilterBar } from '@/features/vocabulary/components/vocabulary.filter.bar'
@@ -37,6 +39,7 @@ export function VocabularyPage() {
   const { i18n } = useTranslation()
   const isVi = i18n.language === 'vi'
   const navigate = useNavigate()
+  const queryClient = useQueryClient()
   const { can } = usePermission()
 
   const canCreateWord = can('POST', '/vocabulary/lexical-items')
@@ -227,14 +230,30 @@ export function VocabularyPage() {
     toast.success(isVi ? 'Đã đặt lại bộ lọc và tải lại từ vựng' : 'Vocabulary filters reset')
   }
 
+  // Cập nhật audio vừa tạo vào mọi trang danh sách đang cache, không cần tải lại trang
+  const handleAudioGenerated = useCallback(
+    (wordId: string, accent: 'us' | 'uk', url: string) => {
+      const field = accent === 'us' ? 'audio_url_us' : 'audio_url_uk'
+      queryClient.setQueriesData<{ items: LexicalItem[] }>(
+        { queryKey: [...vocabAdminKeys.all, 'words'] },
+        (old) =>
+          old?.items
+            ? { ...old, items: old.items.map((item) => (item.id === wordId ? { ...item, [field]: url } : item)) }
+            : old,
+      )
+    },
+    [queryClient],
+  )
+
   const columns = useMemo(() => {
     return getVocabularyColumns({
       isVi,
       onEditWord: canEditWord ? handleEditWord : undefined,
       onDeleteWord: canDeleteWord ? handleDeleteWord : undefined,
       onViewDetail: (id) => setDetailModalId(id),
+      onAudioGenerated: handleAudioGenerated,
     })
-  }, [isVi, canEditWord, canDeleteWord, handleEditWord, handleDeleteWord])
+  }, [isVi, canEditWord, canDeleteWord, handleEditWord, handleDeleteWord, handleAudioGenerated])
 
   return (
     <div className="space-y-6">

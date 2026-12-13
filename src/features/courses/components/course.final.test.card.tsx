@@ -33,7 +33,7 @@ export function CourseFinalTestCard({
   const finalQuestionsCount = formData.final_test_questions?.length || 0
 
   return (
-    <div className="rounded-2xl border border-indigo-500/20 bg-white dark:bg-slate-900 shadow-xs overflow-hidden">
+    <div className="rounded-2xl border border-indigo-500/20 bg-white dark:bg-slate-900 shadow-xs overflow-clip">
       <div
         onClick={() => setIsExpanded((prev) => !prev)}
         className={`flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 p-5 sm:px-6 cursor-pointer select-none transition-colors hover:bg-slate-50/70 dark:hover:bg-slate-800/40 ${
@@ -183,6 +183,7 @@ export function CourseFinalTestCard({
                 : 'Comprehensive graduation exam'
             }
             is4Skills={formData.category === 'TOEIC_4_SKILLS'}
+            testKind="FINAL"
             isVi={isVi}
             initialQuestions={
               (formData.final_test_questions || []) as ExamQuestionItem[]

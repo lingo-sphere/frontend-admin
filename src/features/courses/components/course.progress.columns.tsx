@@ -130,21 +130,6 @@ export function createCourseProgressColumns({
       },
     },
     {
-      key: 'pre_test',
-      title: isVi ? 'Đầu Vào' : 'Baseline',
-      sortable: true,
-      align: 'center',
-      width: '120px',
-      render: (st) =>
-        typeof st.measurement_summary?.baseline_internal === 'number' ? (
-          <span className="inline-block px-2 py-0.5 rounded-lg text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 whitespace-nowrap">
-            {st.measurement_summary?.baseline_internal}/100
-          </span>
-        ) : (
-          <span className="text-slate-400 text-xs">-</span>
-        ),
-    },
-    {
       key: 'modules',
       title: isVi ? 'KT Chương' : 'Modules',
       align: 'center',

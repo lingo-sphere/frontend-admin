@@ -1,6 +1,7 @@
 // Modal hiển thị chi tiết từ vựng với đầy đủ phiên âm, nghĩa và ví dụ minh họa.
 
 import { useState, useEffect } from 'react'
+import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { X, Volume2, Loader2, BookOpen, MessageSquare, CheckCircle, Edit2, Folder, Star } from 'lucide-react'
 import { playAudio } from '@/features/vocabulary/helpers/vocabulary.helper'
@@ -150,9 +151,10 @@ export function VocabularyDetailModal({
 
   if (!isOpen) return null
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center">
-      <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" />
+  // Gắn ra body để lớp phủ che kín toàn màn hình (tránh bị khung trang có transform cắt mất)
+  return createPortal(
+    <div className="fixed inset-0 z-[1000] flex items-center justify-center p-4">
+      <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={onClose} />
 
       <div className="relative z-10 w-full max-w-3xl max-h-[90vh] overflow-hidden bg-white dark:bg-slate-900 rounded-2xl shadow-2xl">
         <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 dark:border-slate-800">
@@ -434,6 +436,7 @@ export function VocabularyDetailModal({
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }
