@@ -19,7 +19,6 @@ import {
   AlertCircle,
   Plus,
   ChevronDown,
-  ChevronUp,
 } from 'lucide-react'
 import { useAdminExamsQuery, useUpdateExamMutation, useAdminPlacementAttemptsQuery, useDeleteExamMutation } from '@/features/exams/hooks/use.exams.admin.query'
 import { PlacementAttemptsTable } from '@/features/exams/components/placement.attempts.table'
@@ -52,16 +51,11 @@ export function PlacementTestsPage() {
   )
   const effectiveTab: TabType = activeTab === 'student-attempts' && !canViewAttempts ? 'system-exams' : activeTab
   const [isRefreshing, setIsRefreshing] = useState(false)
-  const [isFeaturedCollapsed, setIsFeaturedCollapsed] = useState<boolean>(() => {
-    return storage.get<boolean>(STORAGE_KEYS.PLACEMENT_FEATURED_COLLAPSED, false) ?? false
-  })
+  // Mặc định luôn thu gọn mỗi lần vào trang
+  const [isFeaturedCollapsed, setIsFeaturedCollapsed] = useState<boolean>(true)
 
   const handleToggleFeaturedCollapse = () => {
-    setIsFeaturedCollapsed((prev) => {
-      const next = !prev
-      storage.set(STORAGE_KEYS.PLACEMENT_FEATURED_COLLAPSED, next)
-      return next
-    })
+    setIsFeaturedCollapsed((prev) => !prev)
   }
 
   const placementQueryParams = useMemo(() => ({ isSystemPlacement: 'true' }), [])
@@ -383,8 +377,8 @@ export function PlacementTestsPage() {
         </div>
 
         <div className="p-4 bg-slate-50/80 dark:bg-slate-800/40 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
-          <div className="text-[11px] text-slate-400 font-mono truncate">
-            {exam?._id ? `ID: ${exam._id}` : (isVi ? 'Chưa có bản ghi trong hệ thống' : 'Not created in system')}
+          <div className="text-[11px] text-slate-400 truncate">
+            {exam ? '' : (isVi ? 'Chưa có bản ghi trong hệ thống' : 'Not created in system')}
           </div>
 
           {exam ? (
@@ -575,30 +569,30 @@ export function PlacementTestsPage() {
                   className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold transition-all cursor-pointer shadow-2xs"
                   title={isFeaturedCollapsed ? (isVi ? 'Mở rộng hiển thị' : 'Expand') : (isVi ? 'Thu gọn hiển thị' : 'Collapse')}
                 >
-                  {isFeaturedCollapsed ? (
-                    <>
-                      <ChevronDown className="w-4 h-4 text-slate-400" />
-                      <span>{isVi ? 'Mở rộng' : 'Expand'}</span>
-                    </>
-                  ) : (
-                    <>
-                      <ChevronUp className="w-4 h-4 text-slate-400" />
-                      <span>{isVi ? 'Thu gọn' : 'Collapse'}</span>
-                    </>
-                  )}
+                  <ChevronDown
+                    className={`w-4 h-4 text-slate-400 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                      isFeaturedCollapsed ? 'rotate-0' : 'rotate-180'
+                    }`}
+                  />
+                  <span>{isFeaturedCollapsed ? (isVi ? 'Mở rộng' : 'Expand') : (isVi ? 'Thu gọn' : 'Collapse')}</span>
                 </button>
               </div>
             </div>
 
             <div
-              className={`grid transition-[grid-template-rows,opacity] duration-300 ease-in-out ${
-                isFeaturedCollapsed
-                  ? 'grid-rows-[0fr] opacity-0 pointer-events-none'
-                  : 'grid-rows-[1fr] opacity-100 border-t border-slate-100 dark:border-slate-800'
+              aria-hidden={isFeaturedCollapsed}
+              className={`grid transition-[grid-template-rows] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+                isFeaturedCollapsed ? 'grid-rows-[0fr] pointer-events-none' : 'grid-rows-[1fr]'
               }`}
             >
-              <div className="overflow-hidden">
-                <div className="p-5 space-y-5 bg-slate-50/40 dark:bg-slate-950/20">
+              <div className="overflow-hidden min-h-0">
+                <div
+                  className={`p-5 space-y-5 bg-slate-50/40 dark:bg-slate-950/20 border-t border-slate-100 dark:border-slate-800 transition-[opacity,transform] ease-out motion-reduce:transition-none ${
+                    isFeaturedCollapsed
+                      ? 'opacity-0 -translate-y-2 duration-200'
+                      : 'opacity-100 translate-y-0 duration-500 delay-100'
+                  }`}
+                >
                   <div className="p-4 rounded-xl bg-blue-50/60 dark:bg-blue-950/30 border border-blue-200/80 dark:border-blue-900/60 flex items-start gap-3">
                     <AlertCircle className="w-5 h-5 text-blue-600 dark:text-blue-400 shrink-0 mt-0.5" />
                     <div className="text-xs text-blue-900 dark:text-blue-200 space-y-1">
