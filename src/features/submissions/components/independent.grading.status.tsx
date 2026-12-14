@@ -1,9 +1,11 @@
 // Nhãn trạng thái của phiên chấm điểm độc lập.
 import { CheckCircle2, Clock3, CircleDashed } from 'lucide-react'
+import { tUi, useUiLanguage } from '@/i18n/ui.text'
 
 export function IndependentGradingStatus({ status }: { status?: string; count?: number }) {
+  useUiLanguage()
   const label =
-    status === 'FINALIZED' ? 'Đã chốt điểm' : status === 'IN_PROGRESS' ? 'Đang chấm' : 'Chưa chấm'
+    status === 'FINALIZED' ? tUi('Đã chốt điểm') : status === 'IN_PROGRESS' ? tUi('Đang chấm') : tUi('Chưa chấm')
   const Icon =
     status === 'FINALIZED' ? CheckCircle2 : status === 'IN_PROGRESS' ? Clock3 : CircleDashed
   const color =

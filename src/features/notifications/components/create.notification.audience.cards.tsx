@@ -2,6 +2,7 @@
 
 import { Users, Crown, Sparkles, UserCheck } from 'lucide-react'
 import type { TargetAudience } from '@/features/notifications/hooks/use.create.notification.form'
+import { tUi, useUiLanguage } from '@/i18n/ui.text'
 
 interface CreateNotificationAudienceCardsProps {
   targetAudience: TargetAudience
@@ -12,11 +13,12 @@ export function CreateNotificationAudienceCards({
   targetAudience,
   onChange,
 }: CreateNotificationAudienceCardsProps) {
+  useUiLanguage()
   return (
     <div className="space-y-2">
       <label className="text-xs font-bold text-slate-900 dark:text-slate-100 flex items-center gap-1.5">
         <Users className="w-4 h-4 text-indigo-500" />
-        <span>Đối Tượng Học Viên Nhận Thông Báo</span>
+        <span>{tUi('Đối Tượng Học Viên Nhận Thông Báo')}</span>
       </label>
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
         <button
@@ -29,7 +31,7 @@ export function CreateNotificationAudienceCards({
           }`}
         >
           <Users className="w-4 h-4" />
-          <span>Toàn bộ học viên</span>
+          <span>{tUi('Toàn bộ học viên')}</span>
         </button>
 
         <button
@@ -42,7 +44,7 @@ export function CreateNotificationAudienceCards({
           }`}
         >
           <Sparkles className="w-4 h-4" />
-          <span>Gói Miễn phí</span>
+          <span>{tUi('Gói Miễn phí')}</span>
         </button>
 
         <button
@@ -55,7 +57,7 @@ export function CreateNotificationAudienceCards({
           }`}
         >
           <Crown className="w-4 h-4" />
-          <span>Gói VIP Premium</span>
+          <span>{tUi('Gói VIP Premium')}</span>
         </button>
 
         <button
@@ -68,7 +70,7 @@ export function CreateNotificationAudienceCards({
           }`}
         >
           <UserCheck className="w-4 h-4" />
-          <span>Đích danh cá nhân</span>
+          <span>{tUi('Đích danh cá nhân')}</span>
         </button>
       </div>
     </div>

@@ -4,6 +4,7 @@ import { useState, useRef, useEffect } from 'react'
 import { mediaService } from '@/features/media/services/media.service'
 import { videoDimensionsCache } from '@/components/video.preview.modal'
 import { resolveMediaUrl } from '@/lib/media.utils'
+import { tUi } from '@/i18n/ui.text'
 
 export const resolveStreamUrl = (url: string) => {
   return resolveMediaUrl(url)
@@ -169,7 +170,7 @@ export function useR2Uploader({
         onChange(uploadedUrl)
         setError(null)
       } else {
-        throw new Error('Máy chủ không trả về đường dẫn file')
+        throw new Error(tUi('Máy chủ không trả về đường dẫn file'))
       }
     } catch (err: unknown) {
       const msg =

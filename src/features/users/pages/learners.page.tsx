@@ -25,8 +25,10 @@ import { LearnerReminderModal } from '@/features/users/components/learner.remind
 import { ConfirmModal } from '@/components/confirm.modal'
 import { useDebounce } from '@/hooks/use.debounce'
 import { usePermission } from '@/features/rbac/hooks/use.permission'
+import { tUi, useUiLanguage } from '@/i18n/ui.text'
 
 export function LearnersPage() {
+  useUiLanguage()
   const { i18n } = useTranslation()
   const isVi = i18n.language === 'vi'
   const navigate = useNavigate()
@@ -111,13 +113,13 @@ export function LearnersPage() {
       await updateLearnerStatus({ userId: user.user_id, status: newStatus })
       toast.success(
         action === 'ban'
-          ? 'Đã khóa tài khoản học viên thành công!'
+          ? tUi('Đã khóa tài khoản học viên thành công!')
           : user.status === 'DELETED'
-            ? 'Đã khôi phục tài khoản học viên thành công!'
-            : 'Đã mở khóa tài khoản học viên thành công!'
+            ? tUi('Đã khôi phục tài khoản học viên thành công!')
+            : tUi('Đã mở khóa tài khoản học viên thành công!')
       )
     } catch {
-      toast.error('Cập nhật trạng thái học viên thất bại')
+      toast.error(tUi('Cập nhật trạng thái học viên thất bại'))
     }
   }
 

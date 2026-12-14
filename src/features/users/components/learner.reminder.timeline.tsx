@@ -15,6 +15,7 @@ import {
 } from 'lucide-react'
 import type { ReminderTimelineItem } from '@/features/notifications/services/notification.service'
 import type { ReminderFilterCategory } from '@/features/users/hooks/use.learner.reminder.history'
+import { tUi, useUiLanguage, uiLocale } from '@/i18n/ui.text'
 
 interface LearnerReminderTimelineProps {
   reminders: ReminderTimelineItem[]
@@ -26,7 +27,7 @@ function formatTimelineDate(dateStr: string): string {
   try {
     const d = new Date(dateStr)
     if (isNaN(d.getTime())) return dateStr
-    return d.toLocaleString('vi-VN', {
+    return d.toLocaleString(uiLocale(), {
       hour: '2-digit',
       minute: '2-digit',
       day: '2-digit',
@@ -66,6 +67,7 @@ export function LearnerReminderTimeline({
   filterCategory,
   onSelectFilterCategory,
 }: LearnerReminderTimelineProps) {
+  useUiLanguage()
   const getEventMeta = (type: string) => {
     switch (type) {
       case 'ON_TIME':
@@ -105,7 +107,7 @@ export function LearnerReminderTimeline({
         }
       default:
         return {
-          label: 'Nhắc nhở học tập',
+          label: tUi('Nhắc nhở học tập'),
           icon: Mail,
           colorClass: 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-700',
           dotBg: 'bg-slate-400',
@@ -114,11 +116,11 @@ export function LearnerReminderTimeline({
   }
 
   const tabs: { key: ReminderFilterCategory; label: string }[] = [
-    { key: 'ALL', label: 'Tất cả' },
-    { key: 'ON_TIME', label: 'Nhắc đúng giờ' },
-    { key: 'LATE_WARNING', label: 'Cảnh báo muộn 15p' },
-    { key: 'LOCK_UNLOCK', label: 'Khóa / Mở khóa' },
-    { key: 'WEEKLY', label: 'Nhắc cuối tuần' },
+    { key: 'ALL', label: tUi('Tất cả') },
+    { key: 'ON_TIME', label: tUi('Nhắc đúng giờ') },
+    { key: 'LATE_WARNING', label: tUi('Cảnh báo muộn 15p') },
+    { key: 'LOCK_UNLOCK', label: tUi('Khóa / Mở khóa') },
+    { key: 'WEEKLY', label: tUi('Nhắc cuối tuần') },
   ]
 
   return (
@@ -126,10 +128,10 @@ export function LearnerReminderTimeline({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-4">
         <div>
           <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
-            Lịch sử Email Nhắc Nhở & Cảnh Báo
+            {tUi('Lịch sử Email Nhắc Nhở & Cảnh Báo')}
           </h2>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            Theo dõi từng nhịp gửi email tự động và biến động trạng thái học tập của học viên
+            {tUi('Theo dõi từng nhịp gửi email tự động và biến động trạng thái học tập của học viên')}
           </p>
         </div>
 
@@ -157,10 +159,10 @@ export function LearnerReminderTimeline({
             <Inbox className="w-7 h-7" />
           </div>
           <div className="text-sm font-bold text-slate-700 dark:text-slate-300">
-            Chưa có lịch sử email nào
+            {tUi('Chưa có lịch sử email nào')}
           </div>
           <p className="text-xs text-slate-400 max-w-sm mx-auto">
-            Học viên chưa nhận email nhắc nhở nào thuộc phân loại này. Khi hệ thống kích hoạt cron gửi mail nhắc học, các mốc thời gian sẽ hiển thị tại đây.
+            {tUi('Học viên chưa nhận email nhắc nhở nào thuộc phân loại này. Khi hệ thống kích hoạt cron gửi mail nhắc học, các mốc thời gian sẽ hiển thị tại đây.')}
           </p>
         </div>
       ) : (
@@ -184,7 +186,7 @@ export function LearnerReminderTimeline({
                       </span>
                       {item.violation_count !== undefined && item.violation_count > 0 && (
                         <span className="px-2 py-0.5 rounded-lg text-[11px] font-bold bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-800">
-                          Vi phạm {item.violation_count}/5
+                          {tUi('Vi phạm')} {item.violation_count}/5
                         </span>
                       )}
                       {(() => {
@@ -225,7 +227,7 @@ export function LearnerReminderTimeline({
 
                   {item.recipient_email && (
                     <div className="pt-2 border-t border-slate-200/60 dark:border-slate-700/60 flex items-center justify-between text-[11px] text-slate-400">
-                      <span>Địa chỉ nhận: <strong className="text-slate-600 dark:text-slate-300 font-medium">{item.recipient_email}</strong></span>
+                      <span>{tUi('Địa chỉ nhận:')} <strong className="text-slate-600 dark:text-slate-300 font-medium">{item.recipient_email}</strong></span>
                       <span className="font-mono text-[10px] text-slate-400">ID: {item.id.slice(-8)}</span>
                     </div>
                   )}

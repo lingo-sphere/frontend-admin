@@ -14,6 +14,7 @@ import {
 } from 'lucide-react'
 import { useAdminUserAttemptsQuery } from '@/features/exams/hooks/use.exams.admin.query'
 import type { UserProfile } from '@/features/users/schemas/user.schema'
+import { tUi, useUiLanguage, uiLocale } from '@/i18n/ui.text'
 
 interface LearnerExamHistorySectionProps {
   userId: string
@@ -24,6 +25,7 @@ export function LearnerExamHistorySection({
   userId,
   userProfile,
 }: LearnerExamHistorySectionProps) {
+  useUiLanguage()
   const navigate = useNavigate()
   const { data: attempts = [], isLoading } = useAdminUserAttemptsQuery(userId)
 
@@ -34,7 +36,7 @@ export function LearnerExamHistorySection({
   const hasPlacementTest = placementScore > 0 || attempts.some((a) => a.attempt_type === 'PLACEMENT' || a.exam_type === 'DIAGNOSTIC_TEST')
 
   const formatDuration = (seconds?: number) => {
-    if (!seconds || seconds <= 0) return '0 phút'
+    if (!seconds || seconds <= 0) return tUi('0 phút')
     const mins = Math.floor(seconds / 60)
     const secs = seconds % 60
     if (mins === 0) return `${secs}s`
@@ -44,7 +46,7 @@ export function LearnerExamHistorySection({
   const formatDateTime = (dateStr?: string) => {
     if (!dateStr) return '-'
     const d = new Date(dateStr)
-    return d.toLocaleString('vi-VN', {
+    return d.toLocaleString(uiLocale(), {
       hour: '2-digit',
       minute: '2-digit',
       day: '2-digit',
@@ -54,11 +56,11 @@ export function LearnerExamHistorySection({
   }
 
   const getScoreBand = (score: number) => {
-    if (score >= 855) return { text: 'C1 Nâng Cao', color: 'text-purple-600 bg-purple-500/10 border-purple-500/20' }
-    if (score >= 785) return { text: 'B2+ Giao Tiếp', color: 'text-indigo-600 bg-indigo-500/10 border-indigo-500/20' }
-    if (score >= 550) return { text: 'B1 Trung Cấp', color: 'text-blue-600 bg-blue-500/10 border-blue-500/20' }
-    if (score >= 255) return { text: 'A2 Sơ Cấp', color: 'text-emerald-600 bg-emerald-500/10 border-emerald-500/20' }
-    return { text: 'A1 Bắt Đầu', color: 'text-amber-600 bg-amber-500/10 border-amber-500/20' }
+    if (score >= 855) return { text: tUi('C1 Nâng Cao'), color: 'text-purple-600 bg-purple-500/10 border-purple-500/20' }
+    if (score >= 785) return { text: tUi('B2+ Giao Tiếp'), color: 'text-indigo-600 bg-indigo-500/10 border-indigo-500/20' }
+    if (score >= 550) return { text: tUi('B1 Trung Cấp'), color: 'text-blue-600 bg-blue-500/10 border-blue-500/20' }
+    if (score >= 255) return { text: tUi('A2 Sơ Cấp'), color: 'text-emerald-600 bg-emerald-500/10 border-emerald-500/20' }
+    return { text: tUi('A1 Bắt Đầu'), color: 'text-amber-600 bg-amber-500/10 border-amber-500/20' }
   }
 
   return (
@@ -71,10 +73,10 @@ export function LearnerExamHistorySection({
             </div>
             <div>
               <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
-                Đánh Giá Năng Lực Đầu Vào TOEIC
+                {tUi('Đánh Giá Năng Lực Đầu Vào TOEIC')}
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Điểm số bài kiểm tra trình độ ban đầu để thiết lập lộ trình học tập cá nhân hóa
+                {tUi('Điểm số bài kiểm tra trình độ ban đầu để thiết lập lộ trình học tập cá nhân hóa')}
               </p>
             </div>
           </div>
@@ -90,7 +92,7 @@ export function LearnerExamHistorySection({
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-2">
             <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/60">
               <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-                Tổng điểm đầu vào
+                {tUi('Tổng điểm đầu vào')}
               </span>
               <div className="flex items-baseline gap-2 mt-1">
                 <span className="text-2xl font-black text-slate-900 dark:text-slate-100">
@@ -123,7 +125,7 @@ export function LearnerExamHistorySection({
             <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/60">
               <div className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
                 <Calendar className="w-3.5 h-3.5" />
-                <span>Ngày kiểm tra</span>
+                <span>{tUi('Ngày kiểm tra')}</span>
               </div>
               <p className="text-xs font-bold text-slate-900 dark:text-slate-100 mt-1.5 truncate">
                 {formatDateTime(testedAt ?? undefined)}
@@ -133,10 +135,10 @@ export function LearnerExamHistorySection({
         ) : (
           <div className="p-6 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-dashed border-slate-200 dark:border-slate-700 text-center space-y-1">
             <p className="text-xs font-bold text-slate-600 dark:text-slate-300">
-              Học viên chưa thực hiện bài kiểm tra đầu vào
+              {tUi('Học viên chưa thực hiện bài kiểm tra đầu vào')}
             </p>
             <p className="text-[11px] text-slate-400 dark:text-slate-500">
-              Điểm số sẽ được cập nhật tự động ngay khi học viên hoàn thành bài test đầu vào.
+              {tUi('Điểm số sẽ được cập nhật tự động ngay khi học viên hoàn thành bài test đầu vào.')}
             </p>
           </div>
         )}
@@ -150,32 +152,32 @@ export function LearnerExamHistorySection({
             </div>
             <div>
               <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
-                Lịch Sử Thi & Luyện Đề TOEIC
+                {tUi('Lịch Sử Thi & Luyện Đề TOEIC')}
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Toàn bộ các lần thi thử, bài test đầu vào và kết quả chi tiết từng lần làm
+                {tUi('Toàn bộ các lần thi thử, bài test đầu vào và kết quả chi tiết từng lần làm')}
               </p>
             </div>
           </div>
 
           <span className="px-3 py-1 rounded-full text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
-            {attempts.length} lượt thi
+            {attempts.length} {tUi('lượt thi')}
           </span>
         </div>
 
         {isLoading ? (
           <div className="py-12 flex flex-col items-center justify-center space-y-2">
             <div className="w-6 h-6 border-2 border-blue-600 border-t-transparent rounded-full animate-spin" />
-            <span className="text-xs text-slate-400">Đang tải lịch sử thi...</span>
+            <span className="text-xs text-slate-400">{tUi('Đang tải lịch sử thi...')}</span>
           </div>
         ) : attempts.length === 0 ? (
           <div className="p-8 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-dashed border-slate-200 dark:border-slate-700 text-center space-y-1">
             <Award className="w-8 h-8 text-slate-300 dark:text-slate-600 mx-auto" />
             <p className="text-xs font-bold text-slate-600 dark:text-slate-300">
-              Chưa có dữ liệu lượt thi nào
+              {tUi('Chưa có dữ liệu lượt thi nào')}
             </p>
             <p className="text-[11px] text-slate-400 dark:text-slate-500">
-              Học viên chưa nộp bài thi TOEIC nào trên hệ thống.
+              {tUi('Học viên chưa nộp bài thi TOEIC nào trên hệ thống.')}
             </p>
           </div>
         ) : (
@@ -184,14 +186,14 @@ export function LearnerExamHistorySection({
               <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="border-b border-slate-200/80 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/20 text-slate-700 dark:text-slate-200 font-bold text-[13px] tracking-wide">
-                    <th className="py-3 px-4 text-center whitespace-nowrap">Bài thi</th>
-                    <th className="py-3 px-4 text-center whitespace-nowrap">Loại đề</th>
-                    <th className="py-3 px-4 text-center whitespace-nowrap">Điểm TOEIC</th>
-                    <th className="py-3 px-4 text-center whitespace-nowrap">Kỹ năng (L / R)</th>
-                    <th className="py-3 px-4 text-center whitespace-nowrap">Độ chính xác</th>
-                    <th className="py-3 px-4 text-center whitespace-nowrap">Thời gian</th>
-                    <th className="py-3 px-4 text-center whitespace-nowrap">Ngày nộp</th>
-                    <th className="py-3 px-4 text-center whitespace-nowrap">Thao tác</th>
+                    <th className="py-3 px-4 text-center whitespace-nowrap">{tUi('Bài thi')}</th>
+                    <th className="py-3 px-4 text-center whitespace-nowrap">{tUi('Loại đề')}</th>
+                    <th className="py-3 px-4 text-center whitespace-nowrap">{tUi('Điểm TOEIC')}</th>
+                    <th className="py-3 px-4 text-center whitespace-nowrap">{tUi('Kỹ năng (L / R)')}</th>
+                    <th className="py-3 px-4 text-center whitespace-nowrap">{tUi('Độ chính xác')}</th>
+                    <th className="py-3 px-4 text-center whitespace-nowrap">{tUi('Thời gian')}</th>
+                    <th className="py-3 px-4 text-center whitespace-nowrap">{tUi('Ngày nộp')}</th>
+                    <th className="py-3 px-4 text-center whitespace-nowrap">{tUi('Thao tác')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60 text-xs">
@@ -202,7 +204,7 @@ export function LearnerExamHistorySection({
                       <tr key={att._id} className="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors">
                         <td className="py-3 px-4">
                           <p className="font-semibold text-slate-900 dark:text-slate-100">
-                            {att.exam_title || 'Đề thi TOEIC'}
+                            {att.exam_title || tUi('Đề thi TOEIC')}
                           </p>
                           <span className="text-[10px] text-slate-400">{att.exam_code}</span>
                         </td>
@@ -216,7 +218,7 @@ export function LearnerExamHistorySection({
                             }`}
                           >
                             {isPlacement ? <Sparkles className="w-3 h-3" /> : null}
-                            <span>{isPlacement ? 'Test đầu vào' : 'Luyện đề Full'}</span>
+                            <span>{isPlacement ? tUi('Test đầu vào') : tUi('Luyện đề Full')}</span>
                           </span>
                         </td>
 
@@ -262,7 +264,7 @@ export function LearnerExamHistorySection({
                             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-500/10 hover:bg-blue-500/20 text-blue-600 dark:text-blue-400 border border-blue-500/20 text-xs font-bold transition-all cursor-pointer shadow-2xs"
                           >
                             <Eye className="w-3.5 h-3.5" />
-                            <span>Chi tiết</span>
+                            <span>{tUi('Chi tiết')}</span>
                           </button>
                         </td>
                       </tr>

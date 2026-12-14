@@ -2,6 +2,7 @@
 
 import { BookOpen, Mic, PenTool, Plus, Search, Volume2, X } from 'lucide-react'
 import type { ToeicExamItem } from '@/features/exams/services/exam.service'
+import { tUi, useUiLanguage } from '@/i18n/ui.text'
 
 interface ExamEditorHeaderProps {
   exam: Pick<ToeicExamItem, 'title' | 'course_title'>
@@ -44,6 +45,7 @@ export function ExamEditorHeader({
   onOpenGlobalAudioPicker,
   onAddQuestion,
 }: ExamEditorHeaderProps) {
+  useUiLanguage()
   return (
     <>
       <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-950/60">
@@ -63,7 +65,7 @@ export function ExamEditorHeader({
                   : 'Exam Question Bank Editor'}
               </h2>
               <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-800">
-                {questionsCount} câu hỏi
+                {questionsCount} {tUi('câu hỏi')}
               </span>
               {isLessonMode ? (
                 <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
@@ -86,11 +88,11 @@ export function ExamEditorHeader({
                   )}
                   {is4Skills ? (
                     <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-teal-50 dark:bg-teal-950/60 text-teal-700 dark:text-teal-300 border border-teal-200 dark:border-teal-800">
-                      4 Kỹ năng (LRSW)
+                      {tUi('4 Kỹ năng (LRSW)')}
                     </span>
                   ) : (
                     <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-violet-50 dark:bg-violet-950/60 text-violet-700 dark:text-violet-300 border border-violet-200 dark:border-violet-800">
-                      2 Kỹ năng (LR)
+                      {tUi('2 Kỹ năng (LR)')}
                     </span>
                   )}
                 </>

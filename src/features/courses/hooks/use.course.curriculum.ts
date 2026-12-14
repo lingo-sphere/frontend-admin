@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import type { CourseModule, CourseLesson } from '@/features/courses/components/course.basic.info.tab'
 import type { ExamQuestionItem } from '@/features/courses/hooks/use.exam.question.editor'
+import { tUi } from '@/i18n/ui.text'
 
 interface UseCourseCurriculumProps {
   modules: CourseModule[]
@@ -224,14 +225,14 @@ export function useCourseCurriculum({ modules, onChange }: UseCourseCurriculumPr
       if (seconds < 60) return `${seconds}s`
       const m = Math.floor(seconds / 60)
       const s = seconds % 60
-      return s > 0 ? `${m}p ${s}s` : `${m} phút`
+      return s > 0 ? `${m}p ${s}s` : tUi('{{v0}} phút', { v0: m })
     }
     if (typeof minutes === 'number' && minutes > 0) {
       if (minutes < 1) {
         const s = Math.round(minutes * 60)
         return `${s}s`
       }
-      return `${minutes} phút`
+      return tUi('{{v0}} phút', { v0: minutes })
     }
     return '0s'
   }

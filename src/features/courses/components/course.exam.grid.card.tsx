@@ -3,12 +3,13 @@
 import { BookOpen, Clock, Edit3, Trash2, Sparkles, Layers, Check, AlertCircle } from 'lucide-react'
 import { Popconfirm } from '@/components/popconfirm'
 import type { ToeicExamItem } from '@/features/exams/services/exam.service'
+import { tUi, useUiLanguage } from '@/i18n/ui.text'
 
 export const getExamTypeBadge = (type?: string | null, exam?: ToeicExamItem) => {
   if (exam?.is_system_placement || type === 'DIAGNOSTIC_TEST') {
     const is4Skills = exam?.placement_type === '4SKILLS' || exam?.skills_enabled === 'ALL'
     return {
-      label: is4Skills ? 'Đầu vào Hệ thống (4 Kỹ năng)' : 'Đầu vào Hệ thống (2 Kỹ năng)',
+      label: is4Skills ? tUi('Đầu vào Hệ thống (4 Kỹ năng)') : tUi('Đầu vào Hệ thống (2 Kỹ năng)'),
       color: is4Skills
         ? 'bg-teal-50 text-teal-700 border-teal-200 dark:bg-teal-950/50 dark:text-teal-300 dark:border-teal-800'
         : 'bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-950/50 dark:text-indigo-300 dark:border-indigo-800',
@@ -16,12 +17,12 @@ export const getExamTypeBadge = (type?: string | null, exam?: ToeicExamItem) => 
   }
   if (type === 'FULL_TEST') {
     return {
-      label: 'Thi Tốt Nghiệp',
+      label: tUi('Thi Tốt Nghiệp'),
       color: 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800',
     }
   }
   return {
-    label: 'Thử Thách Chương',
+    label: tUi('Thử Thách Chương'),
     color: 'bg-sky-50 text-sky-700 border-sky-200 dark:bg-sky-950/50 dark:text-sky-300 dark:border-sky-800',
   }
 }
@@ -41,6 +42,7 @@ export function CourseExamGridCard({
   onTogglePublish,
   onDelete,
 }: CourseExamGridCardProps) {
+  useUiLanguage()
   const badge = getExamTypeBadge(exam.type, exam)
   const examId = exam._id
 
@@ -113,7 +115,7 @@ export function CourseExamGridCard({
             {isPlacement ? (
               <div className="flex items-center gap-1 text-violet-600 dark:text-violet-400 font-medium">
                 <Sparkles className="w-3.5 h-3.5 shrink-0" />
-                <span className="truncate">Toàn Hệ Thống</span>
+                <span className="truncate">{tUi('Toàn Hệ Thống')}</span>
               </div>
             ) : exam.course_title ? (
               <div className="flex items-center gap-1 text-indigo-600 dark:text-indigo-400 font-medium">
@@ -146,7 +148,7 @@ export function CourseExamGridCard({
               {isVi ? 'Số câu hỏi' : 'Questions'}
             </span>
             <span className="text-xs font-bold text-indigo-600 dark:text-indigo-400 mt-0.5 block">
-              {qCount} câu
+              {qCount} {tUi('câu')}
             </span>
           </div>
           <div>

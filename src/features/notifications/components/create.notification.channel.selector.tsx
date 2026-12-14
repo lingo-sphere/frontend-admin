@@ -2,6 +2,7 @@
 
 import { Bell, Check, Mail, Radio, Smartphone } from 'lucide-react'
 import type { NotificationChannel } from '@/features/notifications/services/notification.service'
+import { tUi, useUiLanguage } from '@/i18n/ui.text'
 
 interface CreateNotificationChannelSelectorProps {
   selectedChannels: NotificationChannel[]
@@ -20,22 +21,22 @@ interface ChannelOptionItem {
 const CHANNEL_OPTIONS: ChannelOptionItem[] = [
   {
     value: 'IN_APP',
-    label: 'Trong ứng dụng',
-    description: 'Chuông thông báo & hộp thư Web / App',
+    get label() { return tUi('Trong ứng dụng') },
+    get description() { return tUi('Chuông thông báo & hộp thư Web / App') },
     icon: Bell,
     activeIconClass: 'bg-indigo-100 dark:bg-indigo-500/20 text-indigo-600 dark:text-indigo-300',
   },
   {
     value: 'PUSH',
     label: 'Push Mobile',
-    description: 'Thông báo đẩy trên thiết bị di động',
+    get description() { return tUi('Thông báo đẩy trên thiết bị di động') },
     icon: Smartphone,
     activeIconClass: 'bg-emerald-100 dark:bg-emerald-500/20 text-emerald-600 dark:text-emerald-300',
   },
   {
     value: 'EMAIL',
-    label: 'Thư điện tử (Email)',
-    description: 'Gửi trực tiếp tới email học viên',
+    get label() { return tUi('Thư điện tử (Email)') },
+    get description() { return tUi('Gửi trực tiếp tới email học viên') },
     icon: Mail,
     activeIconClass: 'bg-amber-100 dark:bg-amber-500/20 text-amber-600 dark:text-amber-300',
   },
@@ -46,6 +47,7 @@ export function CreateNotificationChannelSelector({
   onToggleChannel,
   onSelectAll,
 }: CreateNotificationChannelSelectorProps) {
+  useUiLanguage()
   const isAllSelected = CHANNEL_OPTIONS.every((item) => selectedChannels.includes(item.value))
 
   return (
@@ -54,20 +56,20 @@ export function CreateNotificationChannelSelector({
         <label className="text-xs font-bold text-slate-900 dark:text-slate-100 flex items-center gap-1.5">
           <Radio className="w-4 h-4 text-indigo-500" />
           <span>
-            Kênh Phát Thông Báo <span className="text-rose-500">*</span>
+            {tUi('Kênh Phát Thông Báo')} <span className="text-rose-500">*</span>
           </span>
         </label>
 
         <div className="flex items-center gap-2">
           <span className="px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
-            Đã chọn {selectedChannels.length}/{CHANNEL_OPTIONS.length} kênh
+            {tUi('Đã chọn')} {selectedChannels.length}/{CHANNEL_OPTIONS.length} {tUi('kênh')}
           </span>
           <button
             type="button"
             onClick={onSelectAll}
             className="text-[11px] font-bold text-indigo-600 hover:text-indigo-500 dark:text-indigo-400 cursor-pointer"
           >
-            {isAllSelected ? 'Chỉ trong ứng dụng' : 'Chọn tất cả'}
+            {isAllSelected ? tUi('Chỉ trong ứng dụng') : tUi('Chọn tất cả')}
           </button>
         </div>
       </div>
@@ -132,7 +134,7 @@ export function CreateNotificationChannelSelector({
 
       {selectedChannels.length === 0 && (
         <p className="text-[11px] font-semibold text-rose-600 dark:text-rose-400">
-          Vui lòng chọn ít nhất một kênh để phát thông báo.
+          {tUi('Vui lòng chọn ít nhất một kênh để phát thông báo.')}
         </p>
       )}
     </div>

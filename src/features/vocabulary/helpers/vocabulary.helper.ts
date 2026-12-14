@@ -2,6 +2,7 @@
 import { resolveMediaUrl } from '@/lib/media.utils'
 import { toast } from '@/store/toast.store'
 import { vocabularyService } from '@/features/vocabulary/services/vocabulary.service'
+import { tUi } from '@/i18n/ui.text'
 
 export type VocabularyTabType = 'words' | 'topics' | 'decks'
 
@@ -21,7 +22,7 @@ const pendingRecovery = new Map<string, Promise<string>>()
 function recoverAudio(context: PronunciationContext, key: string): Promise<string> {
   const pending = pendingRecovery.get(key)
   if (pending) return pending
-  toast.info('Đang tạo lại bản phát âm. Vui lòng chờ trong giây lát.')
+  toast.info(tUi('Đang tạo lại bản phát âm. Vui lòng chờ trong giây lát.'))
   const generation = (async () => {
     try {
       const result = await vocabularyService.autoGenerateAudio({
@@ -101,7 +102,7 @@ export function playAudio(url?: string | null, context?: PronunciationContext): 
     } catch {
       if (request === playbackRequest)
         toast.error(
-          'Không phát được hoặc tạo lại audio. Vui lòng kiểm tra dịch vụ phát âm và thử lại.'
+          tUi('Không phát được hoặc tạo lại audio. Vui lòng kiểm tra dịch vụ phát âm và thử lại.')
         )
     }
   })()

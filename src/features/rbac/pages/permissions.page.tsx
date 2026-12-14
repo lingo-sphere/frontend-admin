@@ -18,10 +18,12 @@ import {
   useAssignRoleMutation,
 } from '@/features/rbac/hooks/use.rbac.query'
 import { RBAC_MODULES } from '@/features/rbac/constants/rbac.constants'
+import { tUi, useUiLanguage } from '@/i18n/ui.text'
 
 type PermTabType = 'permissions' | 'assign'
 
 export function PermissionsPage() {
+  useUiLanguage()
   const [activeTab, setActiveTab] = useState<PermTabType>('permissions')
 
   const [userSearch, setUserSearch] = useState('')
@@ -58,11 +60,11 @@ export function PermissionsPage() {
       setSyncSummary(result)
       toast.success(
         result.added_count > 0
-          ? `Đã đồng bộ thêm ${result.added_count} quyền mới từ Backend (tổng ${result.total_permissions} quyền)`
-          : `Danh mục quyền đã đồng bộ đủ với ${result.discovered_routes_count} route trên API Gateway`,
+          ? tUi('Đã đồng bộ thêm {{v0}} quyền mới từ Backend (tổng {{v1}} quyền)', { v0: result.added_count, v1: result.total_permissions })
+          : tUi('Danh mục quyền đã đồng bộ đủ với {{v0}} route trên API Gateway', { v0: result.discovered_routes_count }),
       )
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Đồng bộ quyền hạn từ Backend thất bại'
+      const msg = err instanceof Error ? err.message : tUi('Đồng bộ quyền hạn từ Backend thất bại')
       toast.error(msg)
     }
   }
@@ -77,10 +79,10 @@ export function PermissionsPage() {
     setIsSubmitting(true)
     try {
       await updatePermMutate({ id: editingPerm._id, payload })
-      toast.success(`Đã cập nhật thông tin quyền "${payload.name || editingPerm.name}" thành công!`)
+      toast.success(tUi('Đã cập nhật thông tin quyền "{{v0}}" thành công!', { v0: payload.name || editingPerm.name }))
       setIsPermModalOpen(false)
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Cập nhật quyền hạn thất bại'
+      const msg = err instanceof Error ? err.message : tUi('Cập nhật quyền hạn thất bại')
       toast.error(msg)
     } finally {
       setIsSubmitting(false)
@@ -99,9 +101,9 @@ export function PermissionsPage() {
             }
           : null,
       )
-      toast.success('Đã xóa quyền hạn thành công!')
+      toast.success(tUi('Đã xóa quyền hạn thành công!'))
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Xóa quyền hạn thất bại'
+      const msg = err instanceof Error ? err.message : tUi('Xóa quyền hạn thất bại')
       toast.error(msg)
     }
   }
@@ -109,27 +111,27 @@ export function PermissionsPage() {
   const handleAssignRole = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!selectedUser) {
-      toast.error('Vui lòng chọn thành viên để gán vai trò')
+      toast.error(tUi('Vui lòng chọn thành viên để gán vai trò'))
       return
     }
     if (!assignRoleName) {
-      toast.error('Vui lòng chọn vai trò cần gán')
+      toast.error(tUi('Vui lòng chọn vai trò cần gán'))
       return
     }
     const targetUserId = selectedUser.user_id
     if (!targetUserId) {
-      toast.error('Không tìm thấy ID thành viên')
+      toast.error(tUi('Không tìm thấy ID thành viên'))
       return
     }
 
     setIsAssigning(true)
     try {
       await assignRoleMutate({ userId: targetUserId, role: assignRoleName })
-      toast.success(`Đã gán vai trò ${assignRoleName} cho ${selectedUser.full_name} thành công!`)
+      toast.success(tUi('Đã gán vai trò {{v0}} cho {{v1}} thành công!', { v0: assignRoleName, v1: selectedUser.full_name }))
       setSelectedUser(null)
       setAssignRoleName('')
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Gán quyền thất bại'
+      const msg = err instanceof Error ? err.message : tUi('Gán quyền thất bại')
       toast.error(msg)
     } finally {
       setIsAssigning(false)
@@ -145,10 +147,10 @@ export function PermissionsPage() {
           </div>
           <div>
             <h1 className="text-2xl font-black text-slate-900 dark:text-slate-100 tracking-tight">
-              Quản Lý Quyền Hạn (Permissions)
+              {tUi('Quản Lý Quyền Hạn (Permissions)')}
             </h1>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-              Đồng bộ danh mục endpoint API trực tiếp từ Controller Backend, chỉnh sửa thông tin hiển thị và gán vai trò kế thừa quyền
+              {tUi('Đồng bộ danh mục endpoint API trực tiếp từ Controller Backend, chỉnh sửa thông tin hiển thị và gán vai trò kế thừa quyền')}
             </p>
           </div>
         </div>
@@ -160,12 +162,12 @@ export function PermissionsPage() {
         items={[
           {
             key: 'permissions',
-            label: 'Danh Sách Quyền Hạn',
+            label: tUi('Danh Sách Quyền Hạn'),
             icon: KeyRound,
           },
           {
             key: 'assign',
-            label: 'Gán Vai Trò cho Thành Viên',
+            label: tUi('Gán Vai Trò cho Thành Viên'),
             icon: UserCheck,
           },
         ]}
@@ -178,10 +180,10 @@ export function PermissionsPage() {
               <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
               <div className="space-y-1">
                 <p className="font-bold">
-                  Phát hiện {syncSummary.unmatched_permissions_count} quyền hạn trong DB không còn khớp với Controller Backend
+                  {tUi('Phát hiện')} {syncSummary.unmatched_permissions_count} {tUi('quyền hạn trong DB không còn khớp với Controller Backend')}
                 </p>
                 <p className="text-[11px] opacity-90">
-                  Các endpoint dưới đây không xuất hiện trên API Gateway hiện tại. Hãy kiểm tra và gỡ khỏi Role (nếu có) rồi xóa nếu đã ngưng sử dụng:
+                  {tUi('Các endpoint dưới đây không xuất hiện trên API Gateway hiện tại. Hãy kiểm tra và gỡ khỏi Role (nếu có) rồi xóa nếu đã ngưng sử dụng:')}
                 </p>
               </div>
             </div>

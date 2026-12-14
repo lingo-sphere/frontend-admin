@@ -1,6 +1,7 @@
 // Tab duyệt các từ vựng do người dùng đóng góp vào kho từ điển chung.
 import { Check, Pencil, Search, Trash2, Volume2 } from 'lucide-react'
 import type { LexicalItem } from '@/features/vocabulary/schemas/vocabulary.schema'
+import { tUi, useUiLanguage } from '@/i18n/ui.text'
 
 interface VocabularyContributionsTabProps {
   items: LexicalItem[]
@@ -27,6 +28,7 @@ export function VocabularyContributionsTab({
   onReject,
   isPendingAction = false,
 }: VocabularyContributionsTabProps) {
+  useUiLanguage()
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
@@ -35,32 +37,32 @@ export function VocabularyContributionsTab({
           <input
             value={searchValue}
             onChange={(e) => onSearchChange(e.target.value)}
-            placeholder="Tìm từ vựng user đóng góp..."
+            placeholder={tUi('Tìm từ vựng user đóng góp...')}
             className="w-full h-10 pl-9 pr-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
           />
         </div>
         <div className="text-xs text-slate-500 dark:text-slate-400">
-          Tổng: <strong className="text-slate-900 dark:text-white">{total}</strong> từ đang chờ duyệt
+          {tUi('Tổng:')} <strong className="text-slate-900 dark:text-white">{total}</strong> {tUi('từ đang chờ duyệt')}
         </div>
       </div>
 
       <div className="overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
         {isLoading && items.length === 0 ? (
-          <div className="p-10 text-center text-sm text-slate-500">Đang tải danh sách chờ duyệt...</div>
+          <div className="p-10 text-center text-sm text-slate-500">{tUi('Đang tải danh sách chờ duyệt...')}</div>
         ) : items.length === 0 ? (
           <div className="p-10 text-center text-sm text-slate-500">
-            Hiện không có từ vựng nào do người dùng đóng góp đang chờ duyệt.
+            {tUi('Hiện không có từ vựng nào do người dùng đóng góp đang chờ duyệt.')}
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
               <thead className="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 text-xs uppercase text-slate-500">
                 <tr>
-                  <th className="px-4 py-3 font-semibold">Từ vựng</th>
-                  <th className="px-4 py-3 font-semibold">Loại / CEFR</th>
-                  <th className="px-4 py-3 font-semibold">Nghĩa chính</th>
+                  <th className="px-4 py-3 font-semibold">{tUi('Từ vựng')}</th>
+                  <th className="px-4 py-3 font-semibold">{tUi('Loại / CEFR')}</th>
+                  <th className="px-4 py-3 font-semibold">{tUi('Nghĩa chính')}</th>
                   <th className="px-4 py-3 font-semibold">Audio US / UK</th>
-                  <th className="px-4 py-3 font-semibold text-right">Thao tác</th>
+                  <th className="px-4 py-3 font-semibold text-right">{tUi('Thao tác')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
@@ -100,7 +102,7 @@ export function VocabularyContributionsTab({
                             </p>
                           </div>
                         ) : (
-                          <span className="text-xs italic text-slate-400">Chưa có nghĩa</span>
+                          <span className="text-xs italic text-slate-400">{tUi('Chưa có nghĩa')}</span>
                         )}
                       </td>
                       <td className="px-4 py-3">
@@ -132,37 +134,37 @@ export function VocabularyContributionsTab({
                           {onEdit && (
                             <button
                               type="button"
-                              title="Chỉnh sửa dữ liệu từ vựng"
+                              title={tUi('Chỉnh sửa dữ liệu từ vựng')}
                               disabled={isPendingAction}
                               onClick={() => onEdit(id)}
                               className="inline-flex items-center gap-1 rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
                             >
                               <Pencil className="w-3.5 h-3.5" />
-                              Sửa
+                              {tUi('Sửa')}
                             </button>
                           )}
                           {onApprove && (
                             <button
                               type="button"
-                              title="Duyệt vào kho từ vựng chính thức"
+                              title={tUi('Duyệt vào kho từ vựng chính thức')}
                               disabled={isPendingAction}
                               onClick={() => onApprove(id, item.word)}
                               className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 px-2.5 py-1.5 text-xs font-semibold text-white cursor-pointer disabled:opacity-50"
                             >
                               <Check className="w-3.5 h-3.5" />
-                              Duyệt
+                              {tUi('Duyệt')}
                             </button>
                           )}
                           {onReject && (
                             <button
                               type="button"
-                              title="Từ chối đưa vào từ điển chung (chỉ giữ riêng trong sổ tay người tạo)"
+                              title={tUi('Từ chối đưa vào từ điển chung (chỉ giữ riêng trong sổ tay người tạo)')}
                               disabled={isPendingAction}
                               onClick={() => onReject(id, item.word)}
                               className="inline-flex items-center gap-1 rounded-lg bg-rose-600 hover:bg-rose-500 px-2.5 py-1.5 text-xs font-semibold text-white cursor-pointer disabled:opacity-50"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
-                              Từ chối
+                              {tUi('Từ chối')}
                             </button>
                           )}
                         </div>

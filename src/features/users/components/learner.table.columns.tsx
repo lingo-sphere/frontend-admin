@@ -7,6 +7,7 @@ import type { LearnerPlanSlug } from '@/features/users/hooks/use.learners.query'
 import type { DataTableColumn } from '@/components/data.table'
 import { TableRowActions, ActionPopconfirmButton } from '@/components/table.row.actions'
 import { resolveMediaUrl } from '@/lib/media.utils'
+import { tUi } from '@/i18n/ui.text'
 
 export const LEARNER_PLAN_OPTIONS: Array<{ value: LearnerPlanSlug; labelVi: string; labelEn: string }> = [
   { value: 'free', labelVi: 'Miễn phí', labelEn: 'Free' },
@@ -97,7 +98,7 @@ export function getLearnerColumns({
           {u.placement_test_score !== undefined && u.placement_test_score > 0 ? (
             <div className="flex items-center gap-1 text-[11px] font-semibold text-blue-600 dark:text-blue-400">
               <Trophy className="w-3 h-3 text-blue-500" />
-              <span>Test đầu vào: {u.placement_test_score}đ</span>
+              <span>{tUi('Test đầu vào:')} {u.placement_test_score}{tUi('đ')}</span>
             </div>
           ) : (
             <p className="text-[11px] text-slate-400 dark:text-slate-500 italic">

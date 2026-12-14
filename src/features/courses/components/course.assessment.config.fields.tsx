@@ -5,6 +5,7 @@ import { Input, InputNumber, Tag, Tooltip } from 'antd'
 import { Mic, PenTool, Scale, Info, Sliders, ChevronDown, ChevronUp } from 'lucide-react'
 import { api } from '@/services/api.client'
 import { CustomSelect } from '@/components/custom.select'
+import { tUi, useUiLanguage } from '@/i18n/ui.text'
 
 const { TextArea } = Input
 
@@ -31,27 +32,27 @@ export interface CourseAssessmentConfig {
 }
 
 const SPEAKING_TYPES = [
-  { value: 'OPINION_RESPONSE', label: 'Nêu quan điểm (Express an Opinion)' },
-  { value: 'READ_ALOUD', label: 'Đọc thành tiếng (Read Aloud)' },
-  { value: 'DESCRIBE_PICTURE', label: 'Mô tả tranh (Describe a Picture)' },
-  { value: 'ANSWER_QUESTION', label: 'Trả lời câu hỏi (Respond to Questions)' },
-  { value: 'RESPOND_USING_INFORMATION', label: 'Trả lời theo thông tin cho sẵn (Propose a Solution)' },
+  { value: 'OPINION_RESPONSE', get label() { return tUi('Nêu quan điểm (Express an Opinion)') } },
+  { value: 'READ_ALOUD', get label() { return tUi('Đọc thành tiếng (Read Aloud)') } },
+  { value: 'DESCRIBE_PICTURE', get label() { return tUi('Mô tả tranh (Describe a Picture)') } },
+  { value: 'ANSWER_QUESTION', get label() { return tUi('Trả lời câu hỏi (Respond to Questions)') } },
+  { value: 'RESPOND_USING_INFORMATION', get label() { return tUi('Trả lời theo thông tin cho sẵn (Propose a Solution)') } },
 ]
 
 const WRITING_TYPES = [
-  { value: 'EXPRESS_OPINION', label: 'Viết bài nêu quan điểm (Write an Opinion Essay)' },
-  { value: 'WRITE_EMAIL', label: 'Trả lời email (Respond to an Email)' },
-  { value: 'DESCRIBE_PICTURE', label: 'Viết câu theo tranh (Write a Sentence Based on Picture)' },
-  { value: 'SENTENCE_COMPLETION', label: 'Hoàn thành câu (Sentence Completion)' },
+  { value: 'EXPRESS_OPINION', get label() { return tUi('Viết bài nêu quan điểm (Write an Opinion Essay)') } },
+  { value: 'WRITE_EMAIL', get label() { return tUi('Trả lời email (Respond to an Email)') } },
+  { value: 'DESCRIBE_PICTURE', get label() { return tUi('Viết câu theo tranh (Write a Sentence Based on Picture)') } },
+  { value: 'SENTENCE_COMPLETION', get label() { return tUi('Hoàn thành câu (Sentence Completion)') } },
 ]
 
 const CEFR_LEVELS = [
-  { value: 'A1', label: 'A1 - Căn bản' },
-  { value: 'A2', label: 'A2 - Sơ cấp' },
-  { value: 'B1', label: 'B1 - Trung cấp (Target 550-650)' },
-  { value: 'B2', label: 'B2 - Khá (Target 700-800)' },
-  { value: 'C1', label: 'C1 - Cao cấp (Target 850-950)' },
-  { value: 'C2', label: 'C2 - Thành thạo (Target 990)' },
+  { value: 'A1', get label() { return tUi('A1 - Căn bản') } },
+  { value: 'A2', get label() { return tUi('A2 - Sơ cấp') } },
+  { value: 'B1', get label() { return tUi('B1 - Trung cấp (Target 550-650)') } },
+  { value: 'B2', get label() { return tUi('B2 - Khá (Target 700-800)') } },
+  { value: 'C1', get label() { return tUi('C1 - Cao cấp (Target 850-950)') } },
+  { value: 'C2', get label() { return tUi('C2 - Thành thạo (Target 990)') } },
 ]
 
 const SKILL_COLORS: Record<string, { bg: string; text: string; badge: string }> = {
@@ -68,6 +69,7 @@ export function CourseAssessmentConfigFields({
   value?: CourseAssessmentConfig
   onChange: (val: CourseAssessmentConfig) => void
 }) {
+  useUiLanguage()
   const [isExpanded, setIsExpanded] = useState(false)
 
   const profiles = useQuery({
@@ -80,10 +82,10 @@ export function CourseAssessmentConfigFields({
   })
 
   const measurementProfileOptions = [
-    { value: '', label: 'Chỉ theo dõi điểm nội bộ (Chưa kích hoạt hiệu chuẩn)' },
+    { value: '', label: tUi('Chỉ theo dõi điểm nội bộ (Chưa kích hoạt hiệu chuẩn)') },
     ...(profiles.data?.map((p) => ({
       value: p._id,
-      label: `${p.name} · Phiên bản: ${p.version}`,
+      label: tUi('{{v0}} · Phiên bản: {{v1}}', { v0: p.name, v1: p.version }),
     })) || []),
   ]
 
@@ -103,10 +105,10 @@ export function CourseAssessmentConfigFields({
           </div>
           <div className="min-w-0">
             <h5 className="text-xs font-bold text-slate-800 dark:text-slate-100 uppercase tracking-wider">
-              Cấu hình đánh giá Nói / Viết (Assessment Rubric)
+              {tUi('Cấu hình đánh giá Nói / Viết (Assessment Rubric)')}
             </h5>
             <p className="text-[11px] text-slate-500 dark:text-slate-400">
-              Thiết lập tiêu chuẩn chấm điểm AI, nhóm đề tương đương và phân bổ trọng số 4 kỹ năng
+              {tUi('Thiết lập tiêu chuẩn chấm điểm AI, nhóm đề tương đương và phân bổ trọng số 4 kỹ năng')}
             </p>
           </div>
         </div>
@@ -122,7 +124,7 @@ export function CourseAssessmentConfigFields({
             }}
             className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold transition-colors cursor-pointer"
           >
-            <span className="hidden sm:inline">{isExpanded ? 'Thu gọn' : 'Mở rộng'}</span>
+            <span className="hidden sm:inline">{isExpanded ? tUi('Thu gọn') : tUi('Mở rộng')}</span>
             {isExpanded ? <ChevronUp className="w-3.5 h-3.5 text-slate-500" /> : <ChevronDown className="w-3.5 h-3.5 text-slate-500" />}
           </button>
         </div>
@@ -133,25 +135,25 @@ export function CourseAssessmentConfigFields({
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div className="space-y-1.5">
           <label className="text-xs font-bold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
-            <span>Nhóm đề tương đương để đo tiến bộ</span>
-            <Tooltip title="Chỉ dùng cùng mã khi cấu trúc, độ khó và điều kiện làm bài tương đương để AI theo dõi mức độ tiến bộ của học viên">
+            <span>{tUi('Nhóm đề tương đương để đo tiến bộ')}</span>
+            <Tooltip title={tUi('Chỉ dùng cùng mã khi cấu trúc, độ khó và điều kiện làm bài tương đương để AI theo dõi mức độ tiến bộ của học viên')}>
               <Info className="w-3.5 h-3.5 text-slate-400 cursor-pointer" />
             </Tooltip>
           </label>
           <Input
             value={value.comparison_group || ''}
             onChange={(e) => onChange({ ...value, comparison_group: e.target.value })}
-            placeholder="Ví dụ: TOEIC_SW_SET_A, PROGRESSION_LEVEL_1..."
+            placeholder={tUi('Ví dụ: TOEIC_SW_SET_A, PROGRESSION_LEVEL_1...')}
             size="middle"
             className="rounded-xl text-xs"
           />
-          <p className="text-[11px] text-slate-400">Dùng mã định danh đồng bộ giữa các bài kiểm tra cùng cấp độ</p>
+          <p className="text-[11px] text-slate-400">{tUi('Dùng mã định danh đồng bộ giữa các bài kiểm tra cùng cấp độ')}</p>
         </div>
 
         <div className="space-y-1.5">
           <label className="text-xs font-bold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
-            <span>Hiệu chuẩn ước tính TOEIC</span>
-            <Tooltip title="Hiệu chuẩn chỉ áp dụng nếu bài thi khớp với cấu trúc, thời lượng và rubric chuẩn">
+            <span>{tUi('Hiệu chuẩn ước tính TOEIC')}</span>
+            <Tooltip title={tUi('Hiệu chuẩn chỉ áp dụng nếu bài thi khớp với cấu trúc, thời lượng và rubric chuẩn')}>
               <Info className="w-3.5 h-3.5 text-slate-400 cursor-pointer" />
             </Tooltip>
           </label>
@@ -169,7 +171,7 @@ export function CourseAssessmentConfigFields({
             size="md"
             className="w-full"
           />
-          <p className="text-[11px] text-slate-400">Mỗi phiên thi của học viên sẽ giữ nguyên phiên bản hiệu chuẩn đã chọn</p>
+          <p className="text-[11px] text-slate-400">{tUi('Mỗi phiên thi của học viên sẽ giữ nguyên phiên bản hiệu chuẩn đã chọn')}</p>
         </div>
       </div>
 
@@ -178,7 +180,7 @@ export function CourseAssessmentConfigFields({
           <div className="flex items-center justify-between border-b border-amber-100 dark:border-amber-900/40 pb-2">
             <span className="text-xs font-extrabold text-amber-800 dark:text-amber-200 flex items-center gap-1.5">
               <Mic className="w-4 h-4 text-amber-600" />
-              Tiêu chuẩn kỹ năng Nói (Speaking)
+              {tUi('Tiêu chuẩn kỹ năng Nói (Speaking)')}
             </span>
             <Tag color="gold" className="m-0 text-[10px] font-bold">
               Speaking
@@ -186,7 +188,7 @@ export function CourseAssessmentConfigFields({
           </div>
 
           <div className="space-y-1.5">
-            <label className="text-xs font-bold text-slate-700 dark:text-slate-300">Dạng bài Nói (Speaking Task)</label>
+            <label className="text-xs font-bold text-slate-700 dark:text-slate-300">{tUi('Dạng bài Nói (Speaking Task)')}</label>
             <CustomSelect<string>
               value={value.speaking?.exercise_type || 'OPINION_RESPONSE'}
               onChange={(exercise_type) =>
@@ -202,7 +204,7 @@ export function CourseAssessmentConfigFields({
           </div>
 
           <div className="space-y-1.5">
-            <label className="text-xs font-bold text-slate-700 dark:text-slate-300">Chuẩn chấm điểm Speaking</label>
+            <label className="text-xs font-bold text-slate-700 dark:text-slate-300">{tUi('Chuẩn chấm điểm Speaking')}</label>
             <CustomSelect<string>
               value={value.speaking?.grading_standard || 'PRACTICAL'}
               onChange={(grading_standard) =>
@@ -212,8 +214,8 @@ export function CourseAssessmentConfigFields({
                 })
               }
               options={[
-                { value: 'PRACTICAL', label: 'Luyện tập thực tế (Thang điểm 0–100)' },
-                { value: 'TOEIC', label: 'Tham chiếu Rubric TOEIC theo nhiệm vụ bài thi' },
+                { value: 'PRACTICAL', label: tUi('Luyện tập thực tế (Thang điểm 0–100)') },
+                { value: 'TOEIC', label: tUi('Tham chiếu Rubric TOEIC theo nhiệm vụ bài thi') },
               ]}
               className="w-full"
               size="md"
@@ -221,7 +223,7 @@ export function CourseAssessmentConfigFields({
           </div>
 
           <div className="space-y-1.5">
-            <label className="text-xs font-bold text-slate-700 dark:text-slate-300">Trình độ mục tiêu</label>
+            <label className="text-xs font-bold text-slate-700 dark:text-slate-300">{tUi('Trình độ mục tiêu')}</label>
             <CustomSelect<string>
               value={value.speaking?.cefr_level || 'B1'}
               onChange={(cefr_level) =>
@@ -241,7 +243,7 @@ export function CourseAssessmentConfigFields({
           <div className="flex items-center justify-between border-b border-emerald-100 dark:border-emerald-900/40 pb-2">
             <span className="text-xs font-extrabold text-emerald-800 dark:text-emerald-200 flex items-center gap-1.5">
               <PenTool className="w-4 h-4 text-emerald-600" />
-              Tiêu chuẩn kỹ năng Viết (Writing)
+              {tUi('Tiêu chuẩn kỹ năng Viết (Writing)')}
             </span>
             <Tag color="green" className="m-0 text-[10px] font-bold">
               Writing
@@ -249,7 +251,7 @@ export function CourseAssessmentConfigFields({
           </div>
 
           <div className="space-y-1.5">
-            <label className="text-xs font-bold text-slate-700 dark:text-slate-300">Dạng bài Viết (Writing Task)</label>
+            <label className="text-xs font-bold text-slate-700 dark:text-slate-300">{tUi('Dạng bài Viết (Writing Task)')}</label>
             <CustomSelect<string>
               value={value.writing?.exercise_type || 'EXPRESS_OPINION'}
               onChange={(exercise_type) =>
@@ -269,7 +271,7 @@ export function CourseAssessmentConfigFields({
           </div>
 
           <div className="space-y-1.5">
-            <label className="text-xs font-bold text-slate-700 dark:text-slate-300">Chuẩn chấm điểm Writing</label>
+            <label className="text-xs font-bold text-slate-700 dark:text-slate-300">{tUi('Chuẩn chấm điểm Writing')}</label>
             <CustomSelect<string>
               value={value.writing?.grading_standard || 'PRACTICAL'}
               onChange={(grading_standard) =>
@@ -279,10 +281,10 @@ export function CourseAssessmentConfigFields({
                 })
               }
               options={[
-                { value: 'PRACTICAL', label: 'Luyện tập thực tế (Thang điểm 0–100)' },
+                { value: 'PRACTICAL', label: tUi('Luyện tập thực tế (Thang điểm 0–100)') },
                 {
                   value: 'TOEIC',
-                  label: 'Tham chiếu Rubric TOEIC theo nhiệm vụ bài thi',
+                  label: tUi('Tham chiếu Rubric TOEIC theo nhiệm vụ bài thi'),
                   disabled: isWritingSentence,
                 },
               ]}
@@ -292,7 +294,7 @@ export function CourseAssessmentConfigFields({
           </div>
 
           <div className="space-y-1.5">
-            <label className="text-xs font-bold text-slate-700 dark:text-slate-300">Trình độ mục tiêu</label>
+            <label className="text-xs font-bold text-slate-700 dark:text-slate-300">{tUi('Trình độ mục tiêu')}</label>
             <CustomSelect<string>
               value={value.writing?.writing_level || 'B1'}
               onChange={(writing_level) =>
@@ -309,7 +311,7 @@ export function CourseAssessmentConfigFields({
 
           <div className="grid grid-cols-2 gap-3 pt-0.5">
             <div className="space-y-1">
-              <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">Số từ tối thiểu</label>
+              <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">{tUi('Số từ tối thiểu')}</label>
               <InputNumber
                 min={0}
                 max={10000}
@@ -323,13 +325,13 @@ export function CourseAssessmentConfigFields({
                     },
                   })
                 }
-                placeholder="Ví dụ: 80"
+                placeholder={tUi('Ví dụ: 80')}
                 className="w-full"
                 size="middle"
               />
             </div>
             <div className="space-y-1">
-              <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">Số từ tối đa</label>
+              <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">{tUi('Số từ tối đa')}</label>
               <InputNumber
                 min={0}
                 max={10000}
@@ -343,7 +345,7 @@ export function CourseAssessmentConfigFields({
                     },
                   })
                 }
-                placeholder="Ví dụ: 300"
+                placeholder={tUi('Ví dụ: 300')}
                 className="w-full"
                 size="middle"
               />
@@ -352,7 +354,7 @@ export function CourseAssessmentConfigFields({
 
           <div className="space-y-1 pt-1">
             <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-              Yêu cầu nội dung Writing (mỗi dòng một ý)
+              {tUi('Yêu cầu nội dung Writing (mỗi dòng một ý)')}
             </label>
             <TextArea
               autoSize={{ minRows: 2, maxRows: 4 }}
@@ -375,14 +377,14 @@ export function CourseAssessmentConfigFields({
                   },
                 })
               }
-              placeholder="Nhập từng tiêu chí nội dung bắt buộc..."
+              placeholder={tUi('Nhập từng tiêu chí nội dung bắt buộc...')}
               className="rounded-xl text-xs"
             />
           </div>
 
           <div className="space-y-1">
             <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-              Từ khóa bắt buộc (phân cách bằng dấu phẩy)
+              {tUi('Từ khóa bắt buộc (phân cách bằng dấu phẩy)')}
             </label>
             <Input
               value={value.writing?.keywords?.join(',') || ''}
@@ -404,7 +406,7 @@ export function CourseAssessmentConfigFields({
                   },
                 })
               }
-              placeholder="Ví dụ: however, in addition, because..."
+              placeholder={tUi('Ví dụ: however, in addition, because...')}
               className="rounded-xl text-xs"
               size="middle"
             />
@@ -412,7 +414,7 @@ export function CourseAssessmentConfigFields({
 
           <div className="space-y-1">
             <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-              Mô tả nội dung tranh dùng để đối chiếu (nếu có)
+              {tUi('Mô tả nội dung tranh dùng để đối chiếu (nếu có)')}
             </label>
             <TextArea
               autoSize={{ minRows: 2, maxRows: 3 }}
@@ -426,7 +428,7 @@ export function CourseAssessmentConfigFields({
                   },
                 })
               }
-              placeholder="Mô tả bối cảnh hình ảnh để hỗ trợ AI chấm bài viết tranh chính xác..."
+              placeholder={tUi('Mô tả bối cảnh hình ảnh để hỗ trợ AI chấm bài viết tranh chính xác...')}
               className="rounded-xl text-xs"
             />
           </div>
@@ -438,11 +440,11 @@ export function CourseAssessmentConfigFields({
           <div className="flex items-center gap-1.5">
             <Scale className="w-4 h-4 text-indigo-600" />
             <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
-              Phân bổ trọng số & Điểm sàn 4 kỹ năng
+              {tUi('Phân bổ trọng số & Điểm sàn 4 kỹ năng')}
             </span>
           </div>
           <p className="text-[11px] text-slate-500">
-            Mỗi kỹ năng có trọng số mặc định 25%. Tổng điểm là đánh giá nội bộ khóa học.
+            {tUi('Mỗi kỹ năng có trọng số mặc định 25%. Tổng điểm là đánh giá nội bộ khóa học.')}
           </p>
         </div>
 
@@ -466,7 +468,7 @@ export function CourseAssessmentConfigFields({
 
                 <div className="space-y-1">
                   <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-400 block">
-                    Trọng số (%)
+                    {tUi('Trọng số (%)')}
                   </label>
                   <InputNumber
                     min={1}
@@ -493,7 +495,7 @@ export function CourseAssessmentConfigFields({
 
                 <div className="space-y-1">
                   <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-400 block">
-                    Điểm sàn tối thiểu
+                    {tUi('Điểm sàn tối thiểu')}
                   </label>
                   <InputNumber
                     min={0}

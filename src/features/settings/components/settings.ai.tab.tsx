@@ -9,8 +9,10 @@ import { AiArchitectureCards } from '@/features/settings/components/ai.architect
 import { AiQuotaSettingsCard } from '@/features/settings/components/ai.quota.settings.card'
 import { AiUsageLogsCard } from '@/features/settings/components/ai.usage.logs.card'
 import { AzureSpeechLogsCard } from '@/features/settings/components/azure.speech.logs.card'
+import { tUi, useUiLanguage } from '@/i18n/ui.text'
 
 export function SettingsAiTab() {
+  useUiLanguage()
   const [primaryProvider, setPrimaryProvider] = useState<'gemini' | 'groq'>('gemini')
   const [isSwitchingProvider, setIsSwitchingProvider] = useState<boolean>(false)
   const [isSyncing, setIsSyncing] = useState<boolean>(false)
@@ -38,12 +40,12 @@ export function SettingsAiTab() {
       const newPrimary = updated?.primary_provider === 'groq' ? 'groq' : 'gemini'
       setPrimaryProvider(newPrimary)
       toast.success(
-        `Đã chuyển mô hình AI chính toàn sàn sang ${newPrimary === 'groq' ? 'Groq Cloud LPU' : 'Google Gemini'} thành công!`,
-        'Điều Phối AI'
+        tUi('Đã chuyển mô hình AI chính toàn sàn sang {{v0}} thành công!', { v0: newPrimary === 'groq' ? 'Groq Cloud LPU' : 'Google Gemini' }),
+        tUi('Điều Phối AI')
       )
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Không thể chuyển đổi mô hình AI. Vui lòng thử lại.'
-      toast.error(msg, 'Lỗi chuyển đổi AI')
+      const msg = err instanceof Error ? err.message : tUi('Không thể chuyển đổi mô hình AI. Vui lòng thử lại.')
+      toast.error(msg, tUi('Lỗi chuyển đổi AI'))
     } finally {
       setIsSwitchingProvider(false)
     }
@@ -53,10 +55,10 @@ export function SettingsAiTab() {
     setIsSyncing(true)
     try {
       await loadProviderConfig()
-      toast.success('Đã đồng bộ và kiểm tra kết nối hạ tầng AI thành công!', 'Hạ Tầng AI')
+      toast.success(tUi('Đã đồng bộ và kiểm tra kết nối hạ tầng AI thành công!'), tUi('Hạ Tầng AI'))
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Không thể đồng bộ kết nối AI.'
-      toast.error(msg, 'Lỗi kết nối')
+      const msg = err instanceof Error ? err.message : tUi('Không thể đồng bộ kết nối AI.')
+      toast.error(msg, tUi('Lỗi kết nối'))
     } finally {
       setIsSyncing(false)
     }
@@ -72,10 +74,10 @@ export function SettingsAiTab() {
             </div>
             <div>
               <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">
-                Cấu Hình & Điều Phối Mô hình Trí Tuệ Nhân Tạo (AI)
+                {tUi('Cấu Hình & Điều Phối Mô hình Trí Tuệ Nhân Tạo (AI)')}
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Quản lý kiến trúc 2-Tier Cloud Hybrid (Groq LPU + Google Gemini) phục vụ toàn bộ dịch vụ học tập thông minh.
+                {tUi('Quản lý kiến trúc 2-Tier Cloud Hybrid (Groq LPU + Google Gemini) phục vụ toàn bộ dịch vụ học tập thông minh.')}
               </p>
             </div>
           </div>
@@ -83,14 +85,14 @@ export function SettingsAiTab() {
           <div className="flex items-center gap-2 flex-wrap pt-1">
             <span className="flex items-center gap-1.5 text-xs font-semibold px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-500/20">
               <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-              Trạng thái: 100% Hoạt động
+              {tUi('Trạng thái: 100% Hoạt động')}
             </span>
             <span className="flex items-center gap-1.5 text-xs font-semibold px-3 py-1 rounded-full bg-indigo-50 dark:bg-indigo-500/10 text-indigo-700 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-500/20">
               <ShieldCheck className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
-              Cơ chế: Tự động Failover
+              {tUi('Cơ chế: Tự động Failover')}
             </span>
             <span className="text-xs font-semibold px-3 py-1 rounded-full bg-purple-50 dark:bg-purple-500/10 text-purple-700 dark:text-purple-400 border border-purple-200 dark:border-purple-500/20">
-              Mô hình chính: {primaryProvider === 'groq' ? 'Groq Cloud LPU' : 'Google Gemini 3.1 Flash Lite'}
+              {tUi('Mô hình chính:')} {primaryProvider === 'groq' ? 'Groq Cloud LPU' : 'Google Gemini 3.1 Flash Lite'}
             </span>
           </div>
         </div>
@@ -102,7 +104,7 @@ export function SettingsAiTab() {
           className="flex items-center justify-center gap-2 h-11 px-5 rounded-2xl bg-purple-600 hover:bg-purple-500 text-xs font-bold text-white shadow-lg shadow-purple-600/20 transition-all cursor-pointer disabled:opacity-60 shrink-0 self-start md:self-auto"
         >
           <RefreshCw className={`w-4 h-4 ${isSyncing ? 'animate-spin' : ''}`} />
-          <span>Kiểm tra kết nối AI</span>
+          <span>{tUi('Kiểm tra kết nối AI')}</span>
         </button>
       </div>
 

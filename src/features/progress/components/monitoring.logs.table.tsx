@@ -15,6 +15,7 @@ import {
 import { Dropdown, Checkbox } from 'antd'
 import { Pagination } from '@/components/pagination'
 import type { BetterStackLogItem } from '@/types/api.types'
+import { tUi, useUiLanguage } from '@/i18n/ui.text'
 
 interface MonitoringLogsTableProps {
   liveLogs: BetterStackLogItem[]
@@ -68,9 +69,9 @@ const getLevelBadgeClass = (level: string) => {
 }
 
 const DENSITY_LABELS: Record<'compact' | 'normal' | 'comfortable', string> = {
-  compact: 'Gọn',
-  normal: 'Vừa',
-  comfortable: 'Rộng',
+  get compact() { return tUi('Gọn') },
+  get normal() { return tUi('Vừa') },
+  get comfortable() { return tUi('Rộng') },
 }
 
 const DENSITY_PADDING: Record<'compact' | 'normal' | 'comfortable', string> = {
@@ -97,6 +98,7 @@ export function MonitoringLogsTable({
   onLimitChange,
   onPageChange,
 }: MonitoringLogsTableProps) {
+  useUiLanguage()
   const [density, setDensity] = useState<'compact' | 'normal' | 'comfortable'>('normal')
   const [visibleColumns, setVisibleColumns] = useState<string[]>([
     'timestamp',
@@ -182,9 +184,9 @@ export function MonitoringLogsTable({
             trigger={['click']}
             menu={{
               items: [
-                { key: 'compact', label: 'Gọn' },
-                { key: 'normal', label: 'Vừa' },
-                { key: 'comfortable', label: 'Rộng' },
+                { key: 'compact', label: tUi('Gọn') },
+                { key: 'normal', label: tUi('Vừa') },
+                { key: 'comfortable', label: tUi('Rộng') },
               ],
               selectedKeys: [density],
               onClick: ({ key }) => setDensity(key as 'compact' | 'normal' | 'comfortable'),

@@ -17,6 +17,7 @@ import { NumberInput } from '@/components/number.input'
 import { CustomSelect } from '@/components/custom.select'
 import { toast } from '@/store/toast.store'
 import type { ToeicExamItem } from '@/features/exams/services/exam.service'
+import { tUi, useUiLanguage } from '@/i18n/ui.text'
 
 interface ExamConfigFormProps {
   initialExam: ToeicExamItem
@@ -67,6 +68,7 @@ export function ExamConfigForm({
   onCancelExam,
   isCanceling,
 }: ExamConfigFormProps) {
+  useUiLanguage()
   return (
     <>
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl px-5 py-3 shadow-xs">
@@ -129,7 +131,7 @@ export function ExamConfigForm({
                   {isVi ? 'Thông Tin Cấu Hình Bài Thi' : 'Exam Configuration'}
                 </h3>
                 <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-800">
-                  {formPlacementSkills === '4SKILLS' ? '4 Kỹ năng (LRSW)' : '2 Kỹ năng (LR)'}
+                  {formPlacementSkills === '4SKILLS' ? tUi('4 Kỹ năng (LRSW)') : tUi('2 Kỹ năng (LR)')}
                 </span>
                 <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400">
                   {formDuration} {isVi ? 'phút' : 'mins'}
@@ -290,7 +292,7 @@ export function ExamConfigForm({
                         </span>
                       </div>
                       <span className="text-[11px] font-bold text-teal-600 dark:text-teal-400">
-                        Toàn diện 4 Kỹ năng
+                        {tUi('Toàn diện 4 Kỹ năng')}
                       </span>
                     </div>
                     <p className="text-[11px] text-slate-500 dark:text-slate-400">

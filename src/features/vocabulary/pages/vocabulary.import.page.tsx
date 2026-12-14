@@ -12,6 +12,7 @@ import {
 } from '@/features/vocabulary/components/vocabulary.import.history.table'
 import { queryClient } from '@/config/query.config'
 import { vocabAdminKeys } from '@/features/vocabulary/keys/vocabulary.admin.keys'
+import { tUi, useUiLanguage } from '@/i18n/ui.text'
 
 const HISTORY_STORAGE_KEY = 'lingosphere_admin_vocab_import_history'
 
@@ -96,6 +97,7 @@ function normalizeRowToVocabularyPayload(row: Record<string, unknown>): Record<s
 }
 
 export function VocabularyImportPage() {
+  useUiLanguage()
   const navigate = useNavigate()
   const [selectedFile, setSelectedFile] = useState<File | null>(null)
   const [importType, setImportType] = useState<'CSV' | 'JSON' | 'EXCEL'>('CSV')
@@ -183,7 +185,7 @@ export function VocabularyImportPage() {
 
   const handleStartImport = async () => {
     if (!selectedFile) {
-      toast.error('Vui lòng chọn một tệp dữ liệu trước khi tiếp tục')
+      toast.error(tUi('Vui lòng chọn một tệp dữ liệu trước khi tiếp tục'))
       return
     }
 
@@ -213,7 +215,7 @@ export function VocabularyImportPage() {
         .filter((item): item is Record<string, unknown> => item !== null)
 
       if (items.length === 0) {
-        toast.error('File dữ liệu không có dòng từ vựng nào hợp lệ')
+        toast.error(tUi('File dữ liệu không có dòng từ vựng nào hợp lệ'))
         return
       }
 
@@ -249,12 +251,12 @@ export function VocabularyImportPage() {
       setSelectedFile(null)
       await queryClient.invalidateQueries({ queryKey: vocabAdminKeys.all })
       toast.success(
-        `Hoàn tất: ${successCount}/${items.length} từ mới (kèm tự tạo audio US/UK)` +
-          (duplicateCount > 0 ? `, ${duplicateCount} từ trùng` : '') +
-          (failedCount > 0 ? `, ${failedCount} lỗi` : '')
+        tUi('Hoàn tất: {{v0}}/{{v1}} từ mới (kèm tự tạo audio US/UK)', { v0: successCount, v1: items.length }) +
+          (duplicateCount > 0 ? tUi(', {{v0}} từ trùng', { v0: duplicateCount }) : '') +
+          (failedCount > 0 ? tUi(', {{v0}} lỗi', { v0: failedCount }) : '')
       )
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Có lỗi xảy ra khi nhập tệp từ vựng'
+      const msg = err instanceof Error ? err.message : tUi('Có lỗi xảy ra khi nhập tệp từ vựng')
       toast.error(msg)
     } finally {
       setIsImporting(false)
@@ -274,10 +276,10 @@ export function VocabularyImportPage() {
           </button>
           <div>
             <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">
-              Nhập Từ Vựng Hàng Loạt (Bulk Import)
+              {tUi('Nhập Từ Vựng Hàng Loạt (Bulk Import)')}
             </h1>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-              Hỗ trợ CSV, Excel (.xlsx) và JSON đầy đủ trường dữ liệu kèm tự động tạo audio US/UK
+              {tUi('Hỗ trợ CSV, Excel (.xlsx) và JSON đầy đủ trường dữ liệu kèm tự động tạo audio US/UK')}
             </p>
           </div>
         </div>
@@ -288,7 +290,7 @@ export function VocabularyImportPage() {
           className="flex items-center gap-1.5 h-10 px-4 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-300 transition-colors cursor-pointer"
         >
           <Download className="w-4 h-4" />
-          <span>Tải file {importType} mẫu</span>
+          <span>{tUi('Tải file')} {importType} {tUi('mẫu')}</span>
         </button>
       </div>
 

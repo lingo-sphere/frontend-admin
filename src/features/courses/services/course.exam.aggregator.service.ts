@@ -5,6 +5,7 @@ import { courseService, type CourseModule } from '@/features/courses/services/co
 import { progressService, type CourseExamStatsSummary } from '@/features/progress/services/progress.service'
 import type { CourseSelectItem } from '@/features/courses/components/course.exam.header.actions'
 import type { Course } from '@/features/courses/schemas/course.schema'
+import { tUi } from '@/i18n/ui.text'
 
 interface FetchAggregatedParams {
   isTeacher: boolean
@@ -191,7 +192,7 @@ class CourseExamAggregatorService {
         }
 
         seenIds.add(eid)
-        const courseTitle = matched?.title || e.course_title || 'Khóa học'
+        const courseTitle = matched?.title || e.course_title || tUi('Khóa học')
 
         const qCount =
           Array.isArray(e.questions) && e.questions.length > 0

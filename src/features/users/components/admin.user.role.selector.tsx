@@ -2,6 +2,7 @@
 
 import { Shield, GraduationCap, CheckCircle2, UserCheck, KeyRound } from 'lucide-react'
 import type { Role } from '@/types/api.types'
+import { tUi, useUiLanguage } from '@/i18n/ui.text'
 
 interface AdminUserRoleSelectorProps {
   selectedRole: string
@@ -12,8 +13,8 @@ interface AdminUserRoleSelectorProps {
 }
 
 const getRoleTitle = (roleName: string): string => {
-  if (roleName === 'ADMIN') return 'Quản Trị Viên (ADMIN)'
-  if (roleName === 'INSTRUCTOR') return 'Giảng Viên (INSTRUCTOR)'
+  if (roleName === 'ADMIN') return tUi('Quản Trị Viên (ADMIN)')
+  if (roleName === 'INSTRUCTOR') return tUi('Giảng Viên (INSTRUCTOR)')
   return roleName
 }
 
@@ -24,6 +25,7 @@ export function AdminUserRoleSelector({
   onRoleChange,
   onStatusChange,
 }: AdminUserRoleSelectorProps) {
+  useUiLanguage()
   const normalizedSelected = selectedRole.trim().toUpperCase()
 
   return (
@@ -35,10 +37,10 @@ export function AdminUserRoleSelector({
           </div>
           <div>
             <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
-              Vai Trò Kế Thừa Quyền & Trạng Thái
+              {tUi('Vai Trò Kế Thừa Quyền & Trạng Thái')}
             </h3>
             <p className="text-[11px] text-slate-500 dark:text-slate-400">
-              Tài khoản tự động kế thừa toàn bộ Permission được cấu hình trong Vai trò (Role) được chọn
+              {tUi('Tài khoản tự động kế thừa toàn bộ Permission được cấu hình trong Vai trò (Role) được chọn')}
             </p>
           </div>
         </div>
@@ -47,7 +49,7 @@ export function AdminUserRoleSelector({
       <div className="space-y-4">
         <div>
           <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-2.5">
-            Chọn vai trò (Role)
+            {tUi('Chọn vai trò (Role)')}
           </label>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             {availableRoles.map((role) => {
@@ -109,11 +111,11 @@ export function AdminUserRoleSelector({
                     </h4>
                   </div>
                   <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed line-clamp-2">
-                    {role.description || `Vai trò ${roleName}`}
+                    {role.description || tUi('Vai trò {{v0}}', { v0: roleName })}
                   </p>
                   <div className="mt-2.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-[10px] font-semibold text-slate-600 dark:text-slate-300">
                     <KeyRound className="w-3 h-3" />
-                    <span>{permCount} quyền kế thừa</span>
+                    <span>{permCount} {tUi('quyền kế thừa')}</span>
                   </div>
                 </div>
               )
@@ -123,7 +125,7 @@ export function AdminUserRoleSelector({
 
         <div className="pt-3 border-t border-slate-100 dark:border-slate-800">
           <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-2.5">
-            Trạng thái tài khoản
+            {tUi('Trạng thái tài khoản')}
           </label>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <button
@@ -146,10 +148,10 @@ export function AdminUserRoleSelector({
               </span>
               <div>
                 <p className="text-xs font-bold text-emerald-700 dark:text-emerald-400">
-                  Hoạt động (Active)
+                  {tUi('Hoạt động (Active)')}
                 </p>
                 <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                  Được phép đăng nhập và thao tác bình thường
+                  {tUi('Được phép đăng nhập và thao tác bình thường')}
                 </p>
               </div>
             </button>
@@ -174,10 +176,10 @@ export function AdminUserRoleSelector({
               </span>
               <div>
                 <p className="text-xs font-bold text-rose-700 dark:text-rose-400">
-                  Tạm khóa (Blocked)
+                  {tUi('Tạm khóa (Blocked)')}
                 </p>
                 <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                  Chặn đăng nhập và vô hiệu hóa mọi phiên truy cập
+                  {tUi('Chặn đăng nhập và vô hiệu hóa mọi phiên truy cập')}
                 </p>
               </div>
             </button>

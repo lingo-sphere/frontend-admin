@@ -5,6 +5,7 @@ import { Bell, Send, X, Smartphone, Sparkles, Flame, Target, BookOpen, Mail, Che
 import type { User } from '@/features/users/types/learner.types'
 import { notificationService } from '@/features/notifications/services/notification.service'
 import { toast } from '@/store/toast.store'
+import { tUi, useUiLanguage } from '@/i18n/ui.text'
 
 export interface LearnerReminderModalProps {
   isOpen: boolean
@@ -27,21 +28,21 @@ const CHANNELS: ChannelOption[] = [
   {
     id: 'IN_APP',
     title: 'Website (In-App)',
-    subtitle: 'Chuông thông báo trên nền tảng web khi học viên truy cập',
+    get subtitle() { return tUi('Chuông thông báo trên nền tảng web khi học viên truy cập') },
     icon: Bell,
     badgeColor: 'text-violet-600 dark:text-violet-400 bg-violet-500/10 border-violet-500/20',
   },
   {
     id: 'PUSH',
-    title: 'Push Di Động',
-    subtitle: 'Thông báo đẩy bật lên màn hình khóa điện thoại học viên',
+    get title() { return tUi('Push Di Động') },
+    get subtitle() { return tUi('Thông báo đẩy bật lên màn hình khóa điện thoại học viên') },
     icon: Smartphone,
     badgeColor: 'text-sky-600 dark:text-sky-400 bg-sky-500/10 border-sky-500/20',
   },
   {
     id: 'EMAIL',
-    title: 'Hòm Thư Email',
-    subtitle: 'Gửi thư điện tử nhắc nhở trực tiếp vào email học viên',
+    get title() { return tUi('Hòm Thư Email') },
+    get subtitle() { return tUi('Gửi thư điện tử nhắc nhở trực tiếp vào email học viên') },
     icon: Mail,
     badgeColor: 'text-amber-600 dark:text-amber-400 bg-amber-500/10 border-amber-500/20',
   },
@@ -51,27 +52,28 @@ const PRESETS = [
   {
     id: 'streak',
     icon: Flame,
-    label: '🔥 Nhắc giữ chuỗi Streak',
-    title: 'Đừng để mất chuỗi Streak hôm nay! 🔥',
-    content: 'Bạn đang có chuỗi học tập rất tốt! Hãy dành ra 5 phút hôm nay để giữ vững phong độ và bảo vệ chuỗi Streak nhé!',
+    get label() { return tUi('🔥 Nhắc giữ chuỗi Streak') },
+    get title() { return tUi('Đừng để mất chuỗi Streak hôm nay! 🔥') },
+    get content() { return tUi('Bạn đang có chuỗi học tập rất tốt! Hãy dành ra 5 phút hôm nay để giữ vững phong độ và bảo vệ chuỗi Streak nhé!') },
   },
   {
     id: 'goal',
     icon: Target,
-    label: '🎯 Nhắc mục tiêu TOEIC',
-    title: 'Mục tiêu học tiếng Anh hôm nay đang chờ bạn! 🎯',
-    content: 'Dành ra 15 phút luyện tập hôm nay để giữ vững phong độ và sớm đạt mục tiêu điểm số TOEIC nhé!',
+    get label() { return tUi('🎯 Nhắc mục tiêu TOEIC') },
+    get title() { return tUi('Mục tiêu học tiếng Anh hôm nay đang chờ bạn! 🎯') },
+    get content() { return tUi('Dành ra 15 phút luyện tập hôm nay để giữ vững phong độ và sớm đạt mục tiêu điểm số TOEIC nhé!') },
   },
   {
     id: 'lesson',
     icon: BookOpen,
-    label: '📚 Nhắc học bài mới',
-    title: 'Tiếp tục bài học đang dang dở nào! 📚',
-    content: 'Đã đến giờ học theo lộ trình của bạn. Hãy vào học tiếp bài giảng hôm nay để không bị trễ tiến độ nhé!',
+    get label() { return tUi('📚 Nhắc học bài mới') },
+    get title() { return tUi('Tiếp tục bài học đang dang dở nào! 📚') },
+    get content() { return tUi('Đã đến giờ học theo lộ trình của bạn. Hãy vào học tiếp bài giảng hôm nay để không bị trễ tiến độ nhé!') },
   },
 ]
 
 export function LearnerReminderModal({ isOpen, onClose, user, onSuccess }: LearnerReminderModalProps) {
+  useUiLanguage()
   const [title, setTitle] = useState('Mục tiêu học tiếng Anh hôm nay đang chờ bạn! 🎯')
   const [content, setContent] = useState('Dành ra 15 phút luyện tập hôm nay để giữ vững phong độ và bảo vệ chuỗi ngày học nhé!')
   const [selectedChannels, setSelectedChannels] = useState<ReminderChannel[]>(['IN_APP', 'PUSH', 'EMAIL'])
@@ -81,10 +83,10 @@ export function LearnerReminderModal({ isOpen, onClose, user, onSuccess }: Learn
   useEffect(() => {
     if (isOpen) {
       if (user) {
-        setTitle(`⏰ [Nhắc học] ${user.full_name || 'Bạn'} ơi, vào học tiếng Anh thôi! 🎯`)
+        setTitle(tUi('⏰ [Nhắc học] {{v0}} ơi, vào học tiếng Anh thôi! 🎯', { v0: user.full_name || 'Bạn' }))
         setContent(`Chào ${user.full_name || 'bạn'}, hôm nay bạn chưa hoàn thành mục tiêu học tập. Hãy dành 15 phút ôn luyện để giữ vững phong độ nhé!`)
       } else {
-        setTitle('Mục tiêu học tiếng Anh hôm nay đang chờ bạn! 🎯')
+        setTitle(tUi('Mục tiêu học tiếng Anh hôm nay đang chờ bạn! 🎯'))
         setContent('Dành ra 15 phút luyện tập hôm nay để giữ vững phong độ và bảo vệ chuỗi ngày học nhé!')
       }
     }
@@ -99,14 +101,14 @@ export function LearnerReminderModal({ isOpen, onClose, user, onSuccess }: Learn
   if (!isOpen) return null
 
   const isAll = !user
-  const targetName = user ? (user.full_name || user.email) : 'toàn bộ học viên'
+  const targetName = user ? (user.full_name || user.email) : tUi('toàn bộ học viên')
   const recipientEmail = user?.email || 'hocvien@lingosphere.edu.vn'
 
   const handleToggleChannel = (channelId: ReminderChannel) => {
     setSelectedChannels((prev) => {
       if (prev.includes(channelId)) {
         if (prev.length === 1) {
-          toast.error('Vui lòng chọn ít nhất một kênh để phát thông báo!')
+          toast.error(tUi('Vui lòng chọn ít nhất một kênh để phát thông báo!'))
           return prev
         }
         return prev.filter((c) => c !== channelId)
@@ -118,12 +120,12 @@ export function LearnerReminderModal({ isOpen, onClose, user, onSuccess }: Learn
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!title.trim() || !content.trim()) {
-      toast.error('Vui lòng nhập đầy đủ tiêu đề và nội dung thông báo')
+      toast.error(tUi('Vui lòng nhập đầy đủ tiêu đề và nội dung thông báo'))
       return
     }
 
     if (selectedChannels.length === 0) {
-      toast.error('Vui lòng chọn ít nhất một kênh phát thông báo (Website, Push hoặc Email)')
+      toast.error(tUi('Vui lòng chọn ít nhất một kênh phát thông báo (Website, Push hoặc Email)'))
       return
     }
 
@@ -148,13 +150,13 @@ export function LearnerReminderModal({ isOpen, onClose, user, onSuccess }: Learn
       const countMsg = channelDetails ? ` (${channelDetails})` : ''
       toast.success(
         isAll
-          ? `Đã gửi thông báo nhắc học đến toàn bộ học viên thành công!${countMsg}`
-          : `Đã gửi thông báo nhắc học đến ${targetName} thành công!${countMsg}`
+          ? tUi('Đã gửi thông báo nhắc học đến toàn bộ học viên thành công!{{v0}}', { v0: countMsg })
+          : tUi('Đã gửi thông báo nhắc học đến {{v0}} thành công!{{v1}}', { v0: targetName, v1: countMsg })
       )
       onSuccess?.()
       onClose()
     } catch {
-      toast.error('Gửi thông báo nhắc học thất bại, vui lòng thử lại')
+      toast.error(tUi('Gửi thông báo nhắc học thất bại, vui lòng thử lại'))
     } finally {
       setIsSubmitting(false)
     }
@@ -176,12 +178,12 @@ export function LearnerReminderModal({ isOpen, onClose, user, onSuccess }: Learn
             </div>
             <div>
               <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
-                {isAll ? 'Nhắc nhở toàn bộ học viên' : `Nhắc nhở học tập: ${targetName}`}
+                {isAll ? tUi('Nhắc nhở toàn bộ học viên') : tUi('Nhắc nhở học tập: {{v0}}', { v0: targetName })}
               </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400">
                 {isAll
-                  ? 'Phát thông báo học tập đến toàn bộ học viên qua các kênh bạn chọn'
-                  : `Phát thông báo học tập trực tiếp đến học viên (${user?.email})`}
+                  ? tUi('Phát thông báo học tập đến toàn bộ học viên qua các kênh bạn chọn')
+                  : tUi('Phát thông báo học tập trực tiếp đến học viên ({{v0}})', { v0: user?.email })}
               </p>
             </div>
           </div>
@@ -196,7 +198,7 @@ export function LearnerReminderModal({ isOpen, onClose, user, onSuccess }: Learn
         <form onSubmit={handleSubmit} className="p-6 space-y-5 overflow-y-auto flex-1">
           <div>
             <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-2">
-              Kênh phát thông báo <span className="text-rose-500">*</span>
+              {tUi('Kênh phát thông báo')} <span className="text-rose-500">*</span>
             </label>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               {CHANNELS.map((ch) => {
@@ -242,7 +244,7 @@ export function LearnerReminderModal({ isOpen, onClose, user, onSuccess }: Learn
 
           <div>
             <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wider mb-2">
-              Gợi ý mẫu thông báo nhanh
+              {tUi('Gợi ý mẫu thông báo nhanh')}
             </label>
             <div className="flex flex-wrap gap-2">
               {PRESETS.map((preset) => (
@@ -264,13 +266,13 @@ export function LearnerReminderModal({ isOpen, onClose, user, onSuccess }: Learn
 
           <div>
             <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-              Tiêu đề thông báo <span className="text-rose-500">*</span>
+              {tUi('Tiêu đề thông báo')} <span className="text-rose-500">*</span>
             </label>
             <input
               type="text"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="Nhập tiêu đề thông báo..."
+              placeholder={tUi('Nhập tiêu đề thông báo...')}
               className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-hidden focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all font-medium"
               required
             />
@@ -278,12 +280,12 @@ export function LearnerReminderModal({ isOpen, onClose, user, onSuccess }: Learn
 
           <div>
             <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-              Nội dung thông báo <span className="text-rose-500">*</span>
+              {tUi('Nội dung thông báo')} <span className="text-rose-500">*</span>
             </label>
             <textarea
               value={content}
               onChange={(e) => setContent(e.target.value)}
-              placeholder="Nhập nội dung nhắc nhở học viên..."
+              placeholder={tUi('Nhập nội dung nhắc nhở học viên...')}
               rows={3}
               className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-hidden focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all resize-none leading-relaxed"
               required
@@ -294,7 +296,7 @@ export function LearnerReminderModal({ isOpen, onClose, user, onSuccess }: Learn
             <div className="flex items-center justify-between flex-wrap gap-2">
               <div className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
                 <Sparkles className="w-3.5 h-3.5 text-indigo-500" />
-                <span>Xem trước giao diện nhận thông báo</span>
+                <span>{tUi('Xem trước giao diện nhận thông báo')}</span>
               </div>
               <div className="flex items-center gap-1 p-0.5 rounded-xl bg-slate-200/70 dark:bg-slate-700/60 text-xs font-bold">
                 {selectedChannels.includes('PUSH') && (
@@ -308,7 +310,7 @@ export function LearnerReminderModal({ isOpen, onClose, user, onSuccess }: Learn
                     }`}
                   >
                     <Smartphone className="w-3 h-3" />
-                    <span>Push Di Động</span>
+                    <span>{tUi('Push Di Động')}</span>
                   </button>
                 )}
                 {selectedChannels.includes('IN_APP') && (
@@ -322,7 +324,7 @@ export function LearnerReminderModal({ isOpen, onClose, user, onSuccess }: Learn
                     }`}
                   >
                     <Bell className="w-3 h-3" />
-                    <span>Chuông Web</span>
+                    <span>{tUi('Chuông Web')}</span>
                   </button>
                 )}
                 {selectedChannels.includes('EMAIL') && (
@@ -336,7 +338,7 @@ export function LearnerReminderModal({ isOpen, onClose, user, onSuccess }: Learn
                     }`}
                   >
                     <Mail className="w-3 h-3" />
-                    <span>Hộp Thư Email</span>
+                    <span>{tUi('Hộp Thư Email')}</span>
                   </button>
                 )}
               </div>
@@ -348,13 +350,13 @@ export function LearnerReminderModal({ isOpen, onClose, user, onSuccess }: Learn
                   <span className="text-[11px] font-bold text-indigo-600 dark:text-indigo-400 flex items-center gap-1">
                     <Sparkles className="w-3 h-3" /> LingoSphere
                   </span>
-                  <span className="text-[10px] text-slate-400">Vừa xong</span>
+                  <span className="text-[10px] text-slate-400">{tUi('Vừa xong')}</span>
                 </div>
                 <p className="text-xs font-bold text-slate-800 dark:text-slate-200 line-clamp-1">
-                  {title || 'Tiêu đề thông báo'}
+                  {title || tUi('Tiêu đề thông báo')}
                 </p>
                 <p className="text-xs text-slate-600 dark:text-slate-400 line-clamp-2 mt-0.5 leading-relaxed">
-                  {content || 'Nội dung thông báo'}
+                  {content || tUi('Nội dung thông báo')}
                 </p>
               </div>
             )}
@@ -367,16 +369,16 @@ export function LearnerReminderModal({ isOpen, onClose, user, onSuccess }: Learn
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center justify-between">
                     <p className="text-xs font-bold text-slate-900 dark:text-slate-100 truncate">
-                      {title || 'Tiêu đề thông báo'}
+                      {title || tUi('Tiêu đề thông báo')}
                     </p>
-                    <span className="text-[10px] text-slate-400 shrink-0 ml-2">Vừa xong</span>
+                    <span className="text-[10px] text-slate-400 shrink-0 ml-2">{tUi('Vừa xong')}</span>
                   </div>
                   <p className="text-xs text-slate-600 dark:text-slate-400 mt-1 line-clamp-2 leading-relaxed">
-                    {content || 'Nội dung thông báo'}
+                    {content || tUi('Nội dung thông báo')}
                   </p>
                   <div className="mt-2.5 flex items-center gap-2">
                     <span className="text-[10px] font-bold text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/50 px-2 py-0.5 rounded-md border border-indigo-200/60 dark:border-indigo-800/60">
-                      Hệ thống LingoSphere
+                      {tUi('Hệ thống LingoSphere')}
                     </span>
                   </div>
                 </div>
@@ -386,20 +388,20 @@ export function LearnerReminderModal({ isOpen, onClose, user, onSuccess }: Learn
             {previewTab === 'EMAIL' && (
               <div className="p-3.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200/60 dark:border-slate-700 shadow-xs space-y-2">
                 <div className="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-slate-700/60 text-[11px] text-slate-500">
-                  <span><strong>Đến:</strong> {recipientEmail}</span>
+                  <span><strong>{tUi('Đến:')}</strong> {recipientEmail}</span>
                   <span className="text-[10px] text-slate-400">no-reply@lingosphere.edu.vn</span>
                 </div>
                 <div className="space-y-1">
                   <p className="text-xs font-bold text-slate-900 dark:text-slate-100">
-                    {title || 'Tiêu đề email'}
+                    {title || tUi('Tiêu đề email')}
                   </p>
                   <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed whitespace-pre-wrap">
-                    {content || 'Nội dung nhắc nhở học tập...'}
+                    {content || tUi('Nội dung nhắc nhở học tập...')}
                   </p>
                 </div>
                 <div className="pt-2 flex justify-start">
                   <span className="inline-block px-3 py-1.5 rounded-lg text-[11px] font-bold text-white bg-indigo-600 shadow-xs">
-                    Vào ôn luyện ngay 🚀
+                    {tUi('Vào ôn luyện ngay 🚀')}
                   </span>
                 </div>
               </div>
@@ -408,7 +410,7 @@ export function LearnerReminderModal({ isOpen, onClose, user, onSuccess }: Learn
 
           <div className="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-slate-800">
             <span className="text-xs text-slate-500 dark:text-slate-400">
-              Kênh đã chọn: <strong>{selectedChannels.length}/3 kênh</strong>
+              {tUi('Kênh đã chọn:')} <strong>{selectedChannels.length}{tUi('/3 kênh')}</strong>
             </span>
             <div className="flex items-center gap-3">
               <button
@@ -417,7 +419,7 @@ export function LearnerReminderModal({ isOpen, onClose, user, onSuccess }: Learn
                 disabled={isSubmitting}
                 className="px-4 py-2.5 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 transition-colors cursor-pointer disabled:opacity-50"
               >
-                Hủy
+                {tUi('Hủy')}
               </button>
               <button
                 type="submit"
@@ -425,7 +427,7 @@ export function LearnerReminderModal({ isOpen, onClose, user, onSuccess }: Learn
                 className="flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 transition-colors cursor-pointer shadow-sm shadow-indigo-500/20 disabled:opacity-60"
               >
                 <Send className={`w-3.5 h-3.5 ${isSubmitting ? 'animate-spin' : ''}`} />
-                <span>{isSubmitting ? 'Đang gửi thông báo...' : (isAll ? 'Gửi cho tất cả học viên' : 'Gửi nhắc nhở ngay')}</span>
+                <span>{isSubmitting ? tUi('Đang gửi thông báo...') : (isAll ? tUi('Gửi cho tất cả học viên') : tUi('Gửi nhắc nhở ngay'))}</span>
               </button>
             </div>
           </div>

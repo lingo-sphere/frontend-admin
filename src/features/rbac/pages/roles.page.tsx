@@ -9,8 +9,10 @@ import type { Role } from '@/types/api.types'
 import { RolesListTab } from '@/features/rbac/components/roles.list.tab'
 import { useDeleteRoleMutation } from '@/features/rbac/hooks/use.rbac.query'
 import { rbacKeys } from '@/features/rbac/keys/rbac.keys'
+import { tUi, useUiLanguage } from '@/i18n/ui.text'
 
 export function RolesPage() {
+  useUiLanguage()
   const navigate = useNavigate()
   const { i18n } = useTranslation()
   const isVi = i18n.language === 'vi'
@@ -34,9 +36,9 @@ export function RolesPage() {
   const handleDeleteRole = async (roleId: string) => {
     try {
       await deleteRoleMutation.mutateAsync(roleId)
-      toast.success('Đã xóa vai trò thành công!')
+      toast.success(tUi('Đã xóa vai trò thành công!'))
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Xóa vai trò thất bại'
+      const msg = err instanceof Error ? err.message : tUi('Xóa vai trò thất bại')
       toast.error(msg)
     }
   }
@@ -47,10 +49,10 @@ export function RolesPage() {
         <div>
           <h1 className="text-2xl font-black text-slate-900 dark:text-slate-100 tracking-tight flex items-center gap-2.5">
             <Shield className="w-6 h-6 text-blue-600 dark:text-blue-400" />
-            <span>Quản Lý Vai Trò (Roles)</span>
+            <span>{tUi('Quản Lý Vai Trò (Roles)')}</span>
           </h1>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-            Thiết lập danh mục các nhóm vai trò và phân bổ quyền hạn truy cập cho từng chức danh
+            {tUi('Thiết lập danh mục các nhóm vai trò và phân bổ quyền hạn truy cập cho từng chức danh')}
           </p>
         </div>
 

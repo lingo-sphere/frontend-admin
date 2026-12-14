@@ -1,6 +1,7 @@
 // Hàm tiện ích chuẩn hóa dữ liệu bảng âm và bài tập ngữ âm IPA.
 import { normalizeToRelativePath } from '@/lib/media.utils'
 import { ipaAudioFields, type IpaExerciseRecord, type IpaSymbolRecord, type SaveIpaExercise, type SaveIpaSymbol } from '@/features/practice/types/ipa-admin.types'
+import { tUi } from '@/i18n/ui.text'
 
 export function symbolPayload(record: IpaSymbolRecord): SaveIpaSymbol {
   return {
@@ -20,5 +21,5 @@ export function exercisePayload(record: IpaExerciseRecord): SaveIpaExercise {
     ...(record._id ? { expected_revision: record.revision || 0 } : {}),
   }
 }
-export function ipaError(error: unknown) { return error instanceof Error ? error.message : 'Không lưu được dữ liệu. Vui lòng thử lại.' }
-export const mediaKeyRule = { validator: (_: unknown, value?: string) => !value || (!/[:?#\\\s%]/u.test(value) && !value.startsWith('/') && !value.split('/').some(part => part === '.' || part === '..')) ? Promise.resolve() : Promise.reject(new Error('Dùng storage key tương đối, không nhập URL đầy đủ')) }
+export function ipaError(error: unknown) { return error instanceof Error ? error.message : tUi('Không lưu được dữ liệu. Vui lòng thử lại.') }
+export const mediaKeyRule = { validator: (_: unknown, value?: string) => !value || (!/[:?#\\\s%]/u.test(value) && !value.startsWith('/') && !value.split('/').some(part => part === '.' || part === '..')) ? Promise.resolve() : Promise.reject(new Error(tUi('Dùng storage key tương đối, không nhập URL đầy đủ'))) }

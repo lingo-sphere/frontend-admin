@@ -8,6 +8,7 @@ import type { ToeicExamItem } from '@/features/exams/services/exam.service'
 import { TableRowActions } from '@/components/table.row.actions'
 import { TableStatusSwitch } from '@/components/table.status.switch'
 import { resolveMediaUrl } from '@/lib/media.utils'
+import { tUi } from '@/i18n/ui.text'
 
 interface GetExamColumnsOptions {
   isVi: boolean
@@ -192,11 +193,11 @@ export function getExamColumns({
           </span>
           {exam.skills_enabled === 'ALL' || exam.skills_enabled === '4SKILLS' || exam.skills_enabled === 'LRSW' ? (
             <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-50 text-purple-600 border border-purple-200 dark:bg-purple-950/50 dark:text-purple-300 dark:border-purple-800">
-              4 Kỹ Năng
+              {tUi('4 Kỹ Năng')}
             </span>
           ) : (
             <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-blue-600 border border-blue-200 dark:bg-blue-950/50 dark:text-blue-300 dark:border-blue-800">
-              2 Kỹ Năng
+              {tUi('2 Kỹ Năng')}
             </span>
           )}
         </div>
@@ -274,9 +275,9 @@ export function getExamColumns({
         <TableStatusSwitch
           checked={Boolean(exam.is_published)}
           disabled={!onTogglePublish}
-          checkedChildren="Bật"
-          unCheckedChildren="Ẩn"
-          ariaLabel={`Xuất bản ${exam.title}`}
+          checkedChildren={tUi('Bật')}
+          unCheckedChildren={tUi('Ẩn')}
+          ariaLabel={tUi('Xuất bản {{v0}}', { v0: exam.title })}
           onChange={() => onTogglePublish?.(exam._id || '', Boolean(exam.is_published))}
         />
       ),

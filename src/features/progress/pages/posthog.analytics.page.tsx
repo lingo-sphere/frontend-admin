@@ -5,8 +5,10 @@ import { progressService } from '@/features/progress/services/progress.service'
 import { PostHogAnalyticsTab } from '@/features/progress/components/posthog.analytics.tab'
 import type { PostHogAnalyticsData } from '@/types/api.types'
 import { toast } from '@/store/toast.store'
+import { tUi, useUiLanguage } from '@/i18n/ui.text'
 
 export function PostHogAnalyticsPage() {
+  useUiLanguage()
   const [data, setData] = useState<PostHogAnalyticsData | null>(null)
   const [isLoading, setIsLoading] = useState<boolean>(true)
   const [params, setParams] = useState<{
@@ -27,7 +29,7 @@ export function PostHogAnalyticsPage() {
       setData(res)
     } catch (err) {
       console.warn('Error loading PostHog analytics:', err)
-      toast.error('Không thể tải dữ liệu PostHog Analytics')
+      toast.error(tUi('Không thể tải dữ liệu PostHog Analytics'))
     } finally {
       setIsLoading(false)
     }

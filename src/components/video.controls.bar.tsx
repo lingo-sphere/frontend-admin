@@ -16,6 +16,7 @@ import {
   RotateCw,
   FastForward,
 } from 'lucide-react'
+import { tUi, useUiLanguage } from '@/i18n/ui.text'
 
 const PLAYBACK_SPEEDS = [0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0]
 
@@ -83,6 +84,7 @@ export function VideoControlsBar({
   onTogglePip,
   onToggleFullscreen,
 }: VideoControlsBarProps) {
+  useUiLanguage()
   const [showSettingsMenu, setShowSettingsMenu] = useState(false)
 
   const playedPercent = duration > 0 ? (currentTime / duration) * 100 : 0
@@ -138,7 +140,7 @@ export function VideoControlsBar({
             type="button"
             onClick={onTogglePlay}
             className="p-1.5 text-white hover:text-white hover:bg-white/10 rounded-full transition-colors cursor-pointer"
-            title={isPlaying ? 'Tạm dừng (k)' : 'Phát (k)'}
+            title={isPlaying ? tUi('Tạm dừng (k)') : tUi('Phát (k)')}
           >
             {isPlaying ? (
               <Pause size={22} className="fill-white" />
@@ -151,7 +153,7 @@ export function VideoControlsBar({
             type="button"
             onClick={() => onSeekRelative(-10)}
             className="p-1.5 text-white/80 hover:text-white hover:bg-white/10 rounded-full transition-colors cursor-pointer"
-            title="Lùi 10s (j)"
+            title={tUi('Lùi 10s (j)')}
           >
             <RotateCcw size={18} />
           </button>
@@ -160,7 +162,7 @@ export function VideoControlsBar({
             type="button"
             onClick={() => onSeekRelative(10)}
             className="p-1.5 text-white/80 hover:text-white hover:bg-white/10 rounded-full transition-colors cursor-pointer"
-            title="Tới 10s (l)"
+            title={tUi('Tới 10s (l)')}
           >
             <RotateCw size={18} />
           </button>
@@ -170,7 +172,7 @@ export function VideoControlsBar({
               type="button"
               onClick={onToggleMute}
               className="p-1.5 text-white/90 hover:text-white hover:bg-white/10 rounded-full transition-colors cursor-pointer"
-              title={isMuted ? 'Bật âm thanh (m)' : 'Tắt tiếng (m)'}
+              title={isMuted ? tUi('Bật âm thanh (m)') : tUi('Tắt tiếng (m)')}
             >
               {isMuted || volume === 0 ? (
                 <VolumeX size={20} className="text-[#ff0000]" />
@@ -248,7 +250,7 @@ export function VideoControlsBar({
             type="button"
             onClick={onTogglePip}
             className="p-1.5 rounded-full text-white/90 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
-            title="Hình trong hình (p)"
+            title={tUi('Hình trong hình (p)')}
           >
             <PictureInPicture2 size={18} />
           </button>
@@ -257,7 +259,7 @@ export function VideoControlsBar({
             type="button"
             onClick={onToggleFullscreen}
             className="p-1.5 rounded-full text-white/90 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
-            title={isFullscreen ? 'Thoát toàn màn hình (f)' : 'Toàn màn hình (f)'}
+            title={isFullscreen ? tUi('Thoát toàn màn hình (f)') : tUi('Toàn màn hình (f)')}
           >
             {isFullscreen ? <Minimize size={20} /> : <Maximize size={20} />}
           </button>

@@ -5,6 +5,7 @@ import { adminUserKeys } from '@/features/users/keys/admin.user.keys'
 import { isStaffRole } from '@/features/rbac/utils/rbac.access'
 import type { AdminUser } from '@/features/users/helpers/admin.user.helper'
 import type { UserProfile } from '@/types/api.types'
+import { tUi } from '@/i18n/ui.text'
 
 export async function fetchAdminUsers(): Promise<AdminUser[]> {
   const pageSize = 100
@@ -50,7 +51,7 @@ export async function fetchAdminUsers(): Promise<AdminUser[]> {
     is_active: u.status?.toUpperCase() === 'ACTIVE',
     avatar: u.avatar_url || undefined,
     created_at: u.created_at || new Date().toISOString(),
-    last_active: 'Vừa xong',
+    last_active: tUi('Vừa xong'),
     phone: u.phone_number || undefined,
   }))
 }

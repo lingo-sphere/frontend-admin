@@ -44,6 +44,7 @@ import { meaningfulReviewerName, useReviewerNames } from '@/features/submissions
 import { TeacherReviewConfirmation } from '@/features/submissions/components/teacher.review.confirmation'
 import { GradingCheckbox, GradingTextArea } from '@/features/submissions/components/grading.form.controls'
 import type { DiscrepantArea } from '@/features/submissions/helpers/grading.comparison'
+import { tUi, useUiLanguage } from '@/i18n/ui.text'
 
 interface DiscrepancyRecheckAudit {
   triggered?: boolean
@@ -109,19 +110,19 @@ interface TeacherAssessmentView {
 }
 
 const CRITERION_FALLBACK_LABELS: Record<string, string> = {
-  task_achievement: 'Hoàn thành yêu cầu',
-  coherence_cohesion: 'Mạch lạc & liên kết',
-  coherence: 'Mạch lạc & liên kết',
-  lexical_resource: 'Vốn từ vựng',
-  vocabulary: 'Từ vựng',
-  grammatical_range_accuracy: 'Ngữ pháp & độ chính xác',
-  grammatical_accuracy: 'Độ chính xác ngữ pháp',
-  grammar: 'Ngữ pháp',
-  naturalness: 'Độ tự nhiên',
-  register: 'Văn phong phù hợp',
-  pronunciation: 'Phát âm',
-  fluency: 'Độ trôi chảy',
-  content: 'Nội dung',
+  get task_achievement() { return tUi('Hoàn thành yêu cầu') },
+  get coherence_cohesion() { return tUi('Mạch lạc & liên kết') },
+  get coherence() { return tUi('Mạch lạc & liên kết') },
+  get lexical_resource() { return tUi('Vốn từ vựng') },
+  get vocabulary() { return tUi('Từ vựng') },
+  get grammatical_range_accuracy() { return tUi('Ngữ pháp & độ chính xác') },
+  get grammatical_accuracy() { return tUi('Độ chính xác ngữ pháp') },
+  get grammar() { return tUi('Ngữ pháp') },
+  get naturalness() { return tUi('Độ tự nhiên') },
+  get register() { return tUi('Văn phong phù hợp') },
+  get pronunciation() { return tUi('Phát âm') },
+  get fluency() { return tUi('Độ trôi chảy') },
+  get content() { return tUi('Nội dung') },
 }
 
 function assessmentOutcomeBadge(outcome?: string | null): { label: string; className: string } | null {
@@ -199,6 +200,7 @@ function EvidenceMedia({
   image?: boolean
   onError: () => void
 }) {
+  useUiLanguage()
   const isId = /^[a-f\d]{24}$/i.test(value)
   const query = useQuery({
     queryKey: ['independent-evidence-media', value],
@@ -214,19 +216,19 @@ function EvidenceMedia({
   if (isId && query.isPending)
     return (
       <p role="status" className="text-sm">
-        Đang tải tệp gốc…
+        {tUi('Đang tải tệp gốc…')}
       </p>
     )
   if (query.isError || !src)
     return (
       <p role="alert" className="text-sm text-rose-700">
-        Không tải được tệp gốc. Cần khôi phục tệp trước khi chấm.
+        {tUi('Không tải được tệp gốc. Cần khôi phục tệp trước khi chấm.')}
       </p>
     )
   return image ? (
     <Image
       src={src}
-      alt="Hình ảnh đề bài gốc"
+      alt={tUi('Hình ảnh đề bài gốc')}
       onError={onError}
       className="max-h-80 object-contain"
     />
@@ -247,6 +249,7 @@ export function IndependentGradingPanel({
   /** Phần kỹ năng nằm trong một bài kiểm tra: header gọn, không lặp mô tả chung */
   nested?: boolean
 }) {
+  useUiLanguage()
   const reviewer = useAuthStore((s) => s.user?.user_id || s.profile?.user_id)
   const query = useQuery({
     queryKey: ['independent-assessment', endpoint, reviewer],
@@ -262,7 +265,7 @@ export function IndependentGradingPanel({
         role="status"
         className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-6 text-sm text-slate-500 shadow-sm dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400"
       >
-        <Spin /> <span className="ml-2">Đang tải đề và bài làm gốc…</span>
+        <Spin /> <span className="ml-2">{tUi('Đang tải đề và bài làm gốc…')}</span>
       </div>
     )
   if (query.isError)
@@ -272,7 +275,7 @@ export function IndependentGradingPanel({
         className="space-y-3 rounded-2xl border border-rose-200 bg-rose-50 p-5 text-sm text-rose-700 dark:border-rose-900 dark:bg-rose-950/30 dark:text-rose-300"
       >
         <p>{query.error.message}</p>
-        <Button onClick={() => void query.refetch()}>Thử tải lại phiếu độc lập</Button>
+        <Button onClick={() => void query.refetch()}>{tUi('Thử tải lại phiếu độc lập')}</Button>
       </div>
     )
   const rawEvidence = query.data as Partial<Evidence> | null | undefined
@@ -282,8 +285,8 @@ export function IndependentGradingPanel({
         role="alert"
         className="space-y-3 rounded-2xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-800 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-300"
       >
-        <p>Không nhận được dữ liệu bài làm từ máy chủ.</p>
-        <Button onClick={() => void query.refetch()}>Thử tải lại</Button>
+        <p>{tUi('Không nhận được dữ liệu bài làm từ máy chủ.')}</p>
+        <Button onClick={() => void query.refetch()}>{tUi('Thử tải lại')}</Button>
       </div>
     )
   const rawRubric = rawEvidence.fixed_rubric || rawEvidence.rubric || null
@@ -313,19 +316,19 @@ export function IndependentGradingPanel({
 const SKILL_META: Record<string, { label: string; sub: string; icon: typeof Mic; tile: string }> = {
   SPEAKING: {
     label: 'Speaking',
-    sub: 'Kỹ năng nói',
+    get sub() { return tUi('Kỹ năng nói') },
     icon: Mic,
     tile: 'from-violet-500 to-indigo-600 shadow-indigo-500/25',
   },
   WRITING: {
     label: 'Writing',
-    sub: 'Kỹ năng viết',
+    get sub() { return tUi('Kỹ năng viết') },
     icon: PenLine,
     tile: 'from-emerald-500 to-teal-600 shadow-emerald-500/25',
   },
   OBJECTIVE: {
-    label: 'Bài kiểm tra',
-    sub: 'Trắc nghiệm & các phần kỹ năng',
+    get label() { return tUi('Bài kiểm tra') },
+    get sub() { return tUi('Trắc nghiệm & các phần kỹ năng') },
     icon: ClipboardList,
     tile: 'from-indigo-500 to-blue-600 shadow-indigo-500/25',
   },
@@ -347,6 +350,7 @@ function IndependentForm({
   isRefreshing?: boolean
   onRefresh?: () => void
 }) {
+  useUiLanguage()
   const client = useQueryClient()
   const [draft, setDraft] = useState(emptyTeacherDraft)
   const [feedback, setFeedback] = useState('')
@@ -504,34 +508,34 @@ function IndependentForm({
   const recheckBlocker =
     recheckState && !hasChangedSinceRecheck
       ? !recheckConfirmed
-        ? 'Hãy rà soát lại bài làm gốc (điều chỉnh lại điểm nếu cần) hoặc tick xác nhận giữ nguyên kết quả chấm.'
+        ? tUi('Hãy rà soát lại bài làm gốc (điều chỉnh lại điểm nếu cần) hoặc tick xác nhận giữ nguyên kết quả chấm.')
         : recheckNote.trim().length < 10
-        ? 'Nhập lý do xác nhận sau khi rà soát (tối thiểu 10 ký tự).'
+        ? tUi('Nhập lý do xác nhận sau khi rà soát (tối thiểu 10 ký tự).')
         : recheckNote.trim().length > 1000
-        ? 'Lý do xác nhận tối đa 1000 ký tự.'
+        ? tUi('Lý do xác nhận tối đa 1000 ký tự.')
         : ''
       : recheckNote.trim().length > 1000
-      ? 'Lý do xác nhận tối đa 1000 ký tự.'
+      ? tUi('Lý do xác nhận tối đa 1000 ký tự.')
       : ''
   const blockers = [
-    !priorExposure ? 'Chọn xác nhận việc đã xem kết quả AI trước đây.' : '',
-    !confirmed ? 'Xác nhận đã kiểm tra bài làm gốc.' : '',
+    !priorExposure ? tUi('Chọn xác nhận việc đã xem kết quả AI trước đây.') : '',
+    !confirmed ? tUi('Xác nhận đã kiểm tra bài làm gốc.') : '',
     !evidence.can_submit
-      ? evidence.blocked_reason || 'Bài đã khóa hoặc chưa có suất chấm hợp lệ.'
+      ? evidence.blocked_reason || tUi('Bài đã khóa hoặc chưa có suất chấm hợp lệ.')
       : '',
     priorExposure === 'yes' || aiViewed || evidence.ai_viewed
-      ? 'Đã xem AI: không nộp phiếu vào luồng chấm mù.'
+      ? tUi('Đã xem AI: không nộp phiếu vào luồng chấm mù.')
       : '',
-    !feedback.trim() ? 'Nhập nhận xét riêng của giáo viên.' : '',
-    missingEvidence || mediaError ? 'Thiếu hoặc không truy cập được bài làm gốc.' : '',
+    !feedback.trim() ? tUi('Nhập nhận xét riêng của giáo viên.') : '',
+    missingEvidence || mediaError ? tUi('Thiếu hoặc không truy cập được bài làm gốc.') : '',
     evidence.skill === 'OBJECTIVE'
       ? evidence.questions.some((q) => !questionGrades[q.index])
-        ? 'Đánh giá đủ từng câu hỏi.'
+        ? tUi('Đánh giá đủ từng câu hỏi.')
         : ''
       : !evidence.rubric
-      ? 'Bài cũ chưa có đủ đề/rubric để chấm độc lập.'
+      ? tUi('Bài cũ chưa có đủ đề/rubric để chấm độc lập.')
       : !preview.grade || preview.pending
-      ? 'Hoàn thành phiếu chấm hợp lệ để tính điểm.'
+      ? tUi('Hoàn thành phiếu chấm hợp lệ để tính điểm.')
       : '',
     recheckBlocker,
   ].filter(Boolean)
@@ -609,12 +613,12 @@ function IndependentForm({
                 {nested
                   ? `${meta.label} · ${meta.sub}`
                   : isLockedView
-                    ? 'Đề bài, bài làm & phiếu giáo viên'
-                    : 'Phiếu giáo viên chấm độc lập'}
+                    ? tUi('Đề bài, bài làm & phiếu giáo viên')
+                    : tUi('Phiếu giáo viên chấm độc lập')}
               </h2>
               <p className="mt-0.5 truncate text-xs text-slate-500 dark:text-slate-400">
                 {nested
-                  ? 'Chấm riêng theo rubric của phần này'
+                  ? tUi('Chấm riêng theo rubric của phần này')
                   : typeof task.title === 'string' && task.title.trim()
                     ? task.title
                     : `${meta.label} · ${meta.sub}`}
@@ -628,8 +632,8 @@ function IndependentForm({
                 type="button"
                 onClick={onRefresh}
                 disabled={isRefreshing}
-                title="Tải lại phiếu chấm"
-                aria-label="Tải lại phiếu chấm"
+                title={tUi('Tải lại phiếu chấm')}
+                aria-label={tUi('Tải lại phiếu chấm')}
                 className="flex size-8 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-500 transition-colors hover:border-indigo-300 hover:text-indigo-600 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400 cursor-pointer"
               >
                 <RotateCcw aria-hidden="true" className={`size-3.5 ${isRefreshing ? 'animate-spin' : ''}`} />
@@ -640,8 +644,8 @@ function IndependentForm({
         {!nested && evidence.grading_status !== 'FINALIZED' && (
           <p className="relative mt-3 max-w-4xl text-sm leading-6 text-slate-600 dark:text-slate-300">
             {evidence.read_only
-              ? 'Bạn đang xem đề và bài làm gốc. Mở tab Đối chiếu AI để xem điểm và nhận xét tự động.'
-              : 'Một giáo viên chấm từ đề và bài làm gốc, tự nhập điểm và nhận xét. Nộp phiếu sẽ chốt điểm cho học viên. Điểm, nhận xét AI và bản chép tự động được ẩn trong trang này.'}
+              ? tUi('Bạn đang xem đề và bài làm gốc. Mở tab Đối chiếu AI để xem điểm và nhận xét tự động.')
+              : tUi('Một giáo viên chấm từ đề và bài làm gốc, tự nhập điểm và nhận xét. Nộp phiếu sẽ chốt điểm cho học viên. Điểm, nhận xét AI và bản chép tự động được ẩn trong trang này.')}
           </p>
         )}
         {(Boolean(displayAssessment) ||
@@ -652,13 +656,13 @@ function IndependentForm({
             {displayAssessment && gradedByName && (
               <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-1 font-medium text-slate-700 dark:bg-slate-800 dark:text-slate-200">
                 <ShieldCheck aria-hidden="true" className="size-3.5" />
-                Giáo viên chấm: {gradedByName}
+                {tUi('Giáo viên chấm:')} {gradedByName}
               </span>
             )}
             {displayAssessment && (displayAssessment.submitted_at || evidence.submitted_at) && (
               <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-1 dark:bg-slate-800">
                 <CalendarDays aria-hidden="true" className="size-3.5" />
-                Chấm lúc: {practiceDateLabel(displayAssessment.submitted_at || evidence.submitted_at!)}
+                {tUi('Chấm lúc:')} {practiceDateLabel(displayAssessment.submitted_at || evidence.submitted_at!)}
               </span>
             )}
             {isContainer &&
@@ -679,7 +683,7 @@ function IndependentForm({
                     className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2.5 py-1 font-semibold text-slate-600 transition-colors hover:border-indigo-300 hover:text-indigo-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
                   >
                     <PartIcon aria-hidden="true" className="size-3.5" />
-                    Phần {i + 1}: {m.label}
+                    {tUi('Phần')} {i + 1}: {m.label}
                   </a>
                 )
               })}
@@ -688,7 +692,7 @@ function IndependentForm({
       </div>
       {!evidence.read_only && (aiViewed || evidence.ai_viewed) && !displayAssessment && (
         <GradingEvidenceNotice>
-          Bạn đã tiếp xúc kết quả AI nên không thể nộp phiếu chấm mù cho bài này.
+          {tUi('Bạn đã tiếp xúc kết quả AI nên không thể nộp phiếu chấm mù cho bài này.')}
         </GradingEvidenceNotice>
       )}
       {evidence.blocked_reason &&
@@ -701,20 +705,18 @@ function IndependentForm({
         !displayAssessment &&
         evidence.grading_status !== 'FINALIZED' && (
           <Button loading={decline.isPending} onClick={() => decline.mutate()}>
-            Chỉ xem đối chiếu — không tham gia chấm mù bài này
+            {tUi('Chỉ xem đối chiếu — không tham gia chấm mù bài này')}
           </Button>
         )}
       {evidence.task_source === 'CURRENT_EXERCISE_LEGACY_FALLBACK' &&
         evidence.grading_status !== 'FINALIZED' && (
           <GradingEvidenceNotice>
-            Bài cũ thiếu snapshot: đề được khôi phục từ bài tập hiện tại. Cần xác nhận đề này phù hợp
-            với bài đã nộp; không coi đây là snapshot lịch sử đã được chứng thực.
+            {tUi('Bài cũ thiếu snapshot: đề được khôi phục từ bài tập hiện tại. Cần xác nhận đề này phù hợp với bài đã nộp; không coi đây là snapshot lịch sử đã được chứng thực.')}
           </GradingEvidenceNotice>
         )}
       {evidence.empty_submission && (
         <GradingEvidenceNotice>
-          Dữ liệu nộp gốc ghi nhận bài trống. Phân biệt với tệp bị mất/lỗi kỹ thuật trước khi chọn
-          “Không có nội dung có thể chấm”.
+          {tUi('Dữ liệu nộp gốc ghi nhận bài trống. Phân biệt với tệp bị mất/lỗi kỹ thuật trước khi chọn “Không có nội dung có thể chấm”.')}
         </GradingEvidenceNotice>
       )}
 
@@ -727,8 +729,8 @@ function IndependentForm({
         {hasTaskContent && (
         <GradingEvidenceSection
           icon={FileText}
-          title="Đề bài gốc"
-          description="Nội dung và tài nguyên dùng để đối chiếu bài làm."
+          title={tUi('Đề bài gốc')}
+          description={tUi('Nội dung và tài nguyên dùng để đối chiếu bài làm.')}
         >
           {typeof task.title === 'string' && (
             <p className="break-words text-base font-semibold leading-7 text-slate-900 dark:text-slate-100">
@@ -753,7 +755,7 @@ function IndependentForm({
                   task[key] as Array<{ turn_number: number; prompt: string; audio_url: string }>
                 ).map((t, i) => (
                   <div key={`${key}:${i}`} className="space-y-2 rounded-lg border p-3 text-sm">
-                    <p className="font-medium">Lượt {t.turn_number || i + 1}</p>
+                    <p className="font-medium">{tUi('Lượt')} {t.turn_number || i + 1}</p>
                     <p>{t.prompt}</p>
                     {t.audio_url && (
                       <EvidenceMedia value={t.audio_url} onError={() => setMediaError(true)} />
@@ -774,17 +776,17 @@ function IndependentForm({
         {evidence.skill !== 'OBJECTIVE' && (
           <GradingEvidenceSection
             icon={evidence.skill === 'WRITING' ? PenLine : Headphones}
-            title="Bài làm của học viên"
+            title={tUi('Bài làm của học viên')}
             description={
               evidence.skill === 'WRITING'
-                ? 'Bài viết nguyên văn đã được học viên nộp.'
-                : 'Nghe và kiểm tra bản ghi âm gốc của học viên.'
+                ? tUi('Bài viết nguyên văn đã được học viên nộp.')
+                : tUi('Nghe và kiểm tra bản ghi âm gốc của học viên.')
             }
             accent="teal"
           >
             {evidence.skill === 'WRITING' ? (
               <p className="whitespace-pre-wrap break-words text-sm leading-7">
-                {evidence.content || 'Không có bài viết gốc.'}
+                {evidence.content || tUi('Không có bài viết gốc.')}
               </p>
             ) : (
               <>
@@ -792,7 +794,7 @@ function IndependentForm({
                   <div className="space-y-3 rounded-xl border border-teal-100 bg-teal-50/40 p-3 dark:border-teal-900/50 dark:bg-teal-950/20">
                     <p className="flex items-center gap-2 text-xs font-semibold text-teal-700 dark:text-teal-300">
                       <Mic aria-hidden="true" className="size-4" />
-                      Bản ghi âm đã nộp
+                      {tUi('Bản ghi âm đã nộp')}
                     </p>
                     <EvidenceMedia value={evidence.audio_url} onError={() => setMediaError(true)} />
                   </div>
@@ -804,7 +806,7 @@ function IndependentForm({
                   >
                     <p className="flex items-center gap-2 text-sm font-medium">
                       <Mic aria-hidden="true" className="size-4 text-teal-600 dark:text-teal-400" />
-                      Bản thu lượt {r.turn_number || i + 1}
+                      {tUi('Bản thu lượt')} {r.turn_number || i + 1}
                     </p>
                     <EvidenceMedia
                       value={
@@ -821,7 +823,7 @@ function IndependentForm({
                 ))}
                 <p className="flex items-start gap-2 rounded-xl bg-slate-50 p-3 text-xs leading-5 text-slate-500 dark:bg-slate-800/60 dark:text-slate-400">
                   <ShieldCheck aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-                  Nghe bản thu gốc và tự ghi dẫn chứng; phiếu này không hiển thị bản chép tự động.
+                  {tUi('Nghe bản thu gốc và tự ghi dẫn chứng; phiếu này không hiển thị bản chép tự động.')}
                 </p>
               </>
             )}
@@ -860,14 +862,14 @@ function IndependentForm({
               </span>
               <div className="min-w-0 flex-1">
                 <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400">
-                  Phần {i + 1} / {evidence.submissions!.length}
+                  {tUi('Phần')} {i + 1} / {evidence.submissions!.length}
                 </p>
                 <h3 className="truncate text-sm font-bold text-slate-900 dark:text-white">
-                  {m.label} — chấm riêng theo rubric
+                  {m.label} {tUi('— chấm riêng theo rubric')}
                 </h3>
               </div>
               <span className="hidden text-xs font-semibold text-slate-400 sm:inline">
-                {isOpen ? 'Thu gọn' : 'Mở để chấm'}
+                {isOpen ? tUi('Thu gọn') : tUi('Mở để chấm')}
               </span>
               <span
                 className={`flex size-8 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-500 transition-transform duration-200 dark:border-slate-700 dark:bg-slate-900 ${
@@ -907,12 +909,12 @@ function IndependentForm({
               </span>
               <div>
                 <h3 className="text-base font-semibold text-slate-900 dark:text-white">
-                  Phiếu đánh giá của giáo viên
+                  {tUi('Phiếu đánh giá của giáo viên')}
                 </h3>
                 <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
                   <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-0.5 font-semibold text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300">
                     <ShieldCheck aria-hidden="true" className="size-3.5" />
-                    Chấm bởi: {gradedByName || 'Giáo viên'}
+                    {tUi('Chấm bởi:')} {gradedByName || tUi('Giáo viên')}
                   </span>
                   {(displayAssessment.submitted_at || evidence.submitted_at) && (
                     <span>
@@ -945,7 +947,7 @@ function IndependentForm({
             Object.keys(displayAssessment.criteria_scores).length > 0 && (
               <div className="space-y-2.5">
                 <p className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-                  Điểm theo từng tiêu chí
+                  {tUi('Điểm theo từng tiêu chí')}
                 </p>
                 <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                   {Object.entries(displayAssessment.criteria_scores).map(([key, score]) => {
@@ -993,7 +995,7 @@ function IndependentForm({
           {displayAssessment.feedback?.trim() && (
             <div className="rounded-xl border border-slate-200/80 bg-slate-50/60 p-4 dark:border-slate-800 dark:bg-slate-800/40">
               <p className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-                Nhận xét của giáo viên
+                {tUi('Nhận xét của giáo viên')}
               </p>
               <p className="mt-1.5 whitespace-pre-wrap text-sm leading-6 text-slate-700 dark:text-slate-200">
                 {displayAssessment.feedback}
@@ -1006,21 +1008,21 @@ function IndependentForm({
                 <ShieldAlert aria-hidden="true" className="size-4 shrink-0 text-amber-600 dark:text-amber-400" />
                 <span>
                   {displayAssessment.discrepancy_recheck.confirmed
-                    ? 'Phiếu đã qua bước rà soát lần 2 và được giáo viên xác nhận (chênh lệch lớn so với đánh giá tự động).'
-                    : 'Giáo viên đã rà soát và điều chỉnh lại điểm sau cảnh báo chênh lệch lớn.'}
+                    ? tUi('Phiếu đã qua bước rà soát lần 2 và được giáo viên xác nhận (chênh lệch lớn so với đánh giá tự động).')
+                    : tUi('Giáo viên đã rà soát và điều chỉnh lại điểm sau cảnh báo chênh lệch lớn.')}
                 </span>
               </p>
               {displayAssessment.discrepancy_recheck.revised_after_recheck &&
                 displayAssessment.discrepancy_recheck.initial_teacher_score != null &&
                 displayAssessment.discrepancy_recheck.final_teacher_score != null && (
                   <p className="font-mono text-[11px] text-amber-800 dark:text-amber-300">
-                    Điểm trước rà soát: {displayAssessment.discrepancy_recheck.initial_teacher_score}/100 → Sau rà soát:{' '}
+                    {tUi('Điểm trước rà soát:')} {displayAssessment.discrepancy_recheck.initial_teacher_score}{tUi('/100 → Sau rà soát:')}{' '}
                     {displayAssessment.discrepancy_recheck.final_teacher_score}/100
                   </p>
                 )}
               {displayAssessment.discrepancy_recheck.recheck_note && (
                 <p className="whitespace-pre-wrap text-slate-700 dark:text-slate-200">
-                  <strong className="font-semibold">Lý do xác nhận:</strong>{' '}
+                  <strong className="font-semibold">{tUi('Lý do xác nhận:')}</strong>{' '}
                   {displayAssessment.discrepancy_recheck.recheck_note}
                 </p>
               )}
@@ -1028,7 +1030,7 @@ function IndependentForm({
                 displayAssessment.discrepancy_recheck.flagged_areas.length > 0 && (
                   <div className="flex flex-wrap items-center gap-1.5 pt-1">
                     <span className="font-semibold text-amber-800 dark:text-amber-300">
-                      Mục đã rà soát:
+                      {tUi('Mục đã rà soát:')}
                     </span>
                     {displayAssessment.discrepancy_recheck.flagged_areas.map((area) => (
                       <span
@@ -1060,10 +1062,10 @@ function IndependentForm({
               </span>
               <div>
                 <h3 className="font-semibold text-slate-900 dark:text-slate-100">
-                  Đánh giá của giáo viên
+                  {tUi('Đánh giá của giáo viên')}
                 </h3>
                 <p className="mt-1 text-xs leading-5 text-slate-500 dark:text-slate-400">
-                  Chấm theo tiêu chí, ghi dẫn chứng và nhận xét từ bài làm gốc.
+                  {tUi('Chấm theo tiêu chí, ghi dẫn chứng và nhận xét từ bài làm gốc.')}
                 </p>
               </div>
             </div>
@@ -1152,11 +1154,11 @@ function IndependentForm({
                     </span>
                     <div className="space-y-1">
                       <h4 className="text-sm font-bold text-amber-950 dark:text-amber-100">
-                        Nhắc kiểm tra lại trước khi chốt điểm — Phát hiện chênh lệch lớn
+                        {tUi('Nhắc kiểm tra lại trước khi chốt điểm — Phát hiện chênh lệch lớn')}
                       </h4>
                       <p className="text-xs leading-5 text-amber-900/90 dark:text-amber-200/90">
                         {recheckState.message ||
-                          'Kết quả chấm có độ chênh lệch lớn so với đánh giá tự động. Vui lòng kiểm tra kỹ bài làm gốc và từng tiêu chí rubric trước khi chốt điểm.'}
+                          tUi('Kết quả chấm có độ chênh lệch lớn so với đánh giá tự động. Vui lòng kiểm tra kỹ bài làm gốc và từng tiêu chí rubric trước khi chốt điểm.')}
                       </p>
                     </div>
                   </div>
@@ -1167,7 +1169,7 @@ function IndependentForm({
                       rubricSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
                     }
                   >
-                    Quay lên chấm lại
+                    {tUi('Quay lên chấm lại')}
                   </Button>
                 </div>
 
@@ -1175,10 +1177,10 @@ function IndependentForm({
                   <div className="space-y-2.5 rounded-xl border border-amber-300/80 bg-white/95 p-4 dark:border-amber-700/70 dark:bg-slate-900/80">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <p className="text-xs font-bold text-slate-900 dark:text-white">
-                        Các phần đang lệch nhiều nhất với đánh giá tự động ({flaggedAreas.length} mục — bấm để nhảy thẳng tới đúng chỗ):
+                        {tUi('Các phần đang lệch nhiều nhất với đánh giá tự động (')}{flaggedAreas.length} {tUi('mục — bấm để nhảy thẳng tới đúng chỗ):')}
                       </p>
                       <span className="text-[11px] text-slate-500 dark:text-slate-400">
-                        Không cần dò lại toàn bộ phiếu từ đầu
+                        {tUi('Không cần dò lại toàn bộ phiếu từ đầu')}
                       </span>
                     </div>
                     <div className="grid gap-2 sm:grid-cols-2">
@@ -1205,11 +1207,11 @@ function IndependentForm({
                                     : 'bg-amber-500 text-white'
                                 }`}
                               >
-                                {area.severity === 'HIGH' ? 'Lệch rất cao' : 'Cần rà soát'}
+                                {area.severity === 'HIGH' ? tUi('Lệch rất cao') : tUi('Cần rà soát')}
                               </span>
                               {area.teacher_value != null && area.teacher_value !== '' && (
                                 <span className="font-mono text-[10.5px] font-semibold text-slate-500 dark:text-slate-400">
-                                  (Bạn chấm:{' '}
+                                  {tUi('(Bạn chấm:')}{' '}
                                   {area.kind === 'TASK_OUTCOME'
                                     ? assessmentOutcomeBadge(String(area.teacher_value))?.label || String(area.teacher_value)
                                     : area.kind === 'CRITERION'
@@ -1235,21 +1237,21 @@ function IndependentForm({
 
                 <div className="rounded-xl border border-amber-200/90 bg-white/80 p-3.5 text-xs leading-5 text-slate-700 dark:border-amber-800/70 dark:bg-slate-900/70 dark:text-slate-200 space-y-1.5">
                   <p className="font-semibold text-slate-900 dark:text-white">
-                    Gợi ý rà soát nhanh (điểm AI vẫn được giữ ẩn để bảo toàn chấm độc lập):
+                    {tUi('Gợi ý rà soát nhanh (điểm AI vẫn được giữ ẩn để bảo toàn chấm độc lập):')}
                   </p>
                   <ul className="list-disc space-y-1 pl-5">
-                    <li>Kiểm tra lại xem có gõ nhầm điểm tiêu chí hoặc chọn nhầm mức đáp ứng yêu cầu đề không.</li>
+                    <li>{tUi('Kiểm tra lại xem có gõ nhầm điểm tiêu chí hoặc chọn nhầm mức đáp ứng yêu cầu đề không.')}</li>
                     <li>
                       {evidence.skill === 'SPEAKING'
-                        ? 'Nghe lại bản ghi âm gốc và đối chiếu từng tiêu chí phát âm, độ trôi chảy, yêu cầu đề.'
+                        ? tUi('Nghe lại bản ghi âm gốc và đối chiếu từng tiêu chí phát âm, độ trôi chảy, yêu cầu đề.')
                         : evidence.skill === 'WRITING'
-                        ? 'Đọc lại bài viết gốc, kiểm tra số từ, lạc đề/một phần yêu cầu và dẫn chứng.'
-                        : 'Kiểm tra lại đáp án đúng/sai của từng câu hỏi trắc nghiệm.'}
+                        ? tUi('Đọc lại bài viết gốc, kiểm tra số từ, lạc đề/một phần yêu cầu và dẫn chứng.')
+                        : tUi('Kiểm tra lại đáp án đúng/sai của từng câu hỏi trắc nghiệm.')}
                     </li>
                     <li>
                       {hasChangedSinceRecheck
-                        ? 'Bạn đã thay đổi đánh giá trên phiếu — hãy bấm lưu để hệ thống kiểm tra lại độ chênh lệch.'
-                        : 'Nếu sau khi kiểm tra kỹ bạn vẫn giữ nguyên đánh giá này, hãy tick xác nhận và ghi rõ lý do bên dưới để chốt điểm.'}
+                        ? tUi('Bạn đã thay đổi đánh giá trên phiếu — hãy bấm lưu để hệ thống kiểm tra lại độ chênh lệch.')
+                        : tUi('Nếu sau khi kiểm tra kỹ bạn vẫn giữ nguyên đánh giá này, hãy tick xác nhận và ghi rõ lý do bên dưới để chốt điểm.')}
                     </li>
                   </ul>
                 </div>
@@ -1259,13 +1261,13 @@ function IndependentForm({
                     disabled={save.isPending || !evidence.can_submit}
                     checked={recheckConfirmed}
                     onChange={(e) => setRecheckConfirmed(e.target.checked)}
-                    label="Tôi đã kiểm tra lại toàn bộ bài làm gốc, điểm từng tiêu chí và chắc chắn với kết quả chấm này."
+                    label={tUi('Tôi đã kiểm tra lại toàn bộ bài làm gốc, điểm từng tiêu chí và chắc chắn với kết quả chấm này.')}
                   />
                   <GradingTextArea
                     label={
                       hasChangedSinceRecheck
-                        ? 'Ghi chú rà soát (không bắt buộc nếu điểm mới không còn lệch lớn)'
-                        : 'Lý do xác nhận sau khi rà soát (tối thiểu 10 ký tự)'
+                        ? tUi('Ghi chú rà soát (không bắt buộc nếu điểm mới không còn lệch lớn)')
+                        : tUi('Lý do xác nhận sau khi rà soát (tối thiểu 10 ký tự)')
                     }
                     required={!hasChangedSinceRecheck}
                     disabled={save.isPending || !evidence.can_submit}
@@ -1273,8 +1275,8 @@ function IndependentForm({
                     rows={3}
                     value={recheckNote}
                     onChange={(e) => setRecheckNote(e.target.value)}
-                    placeholder="Ví dụ: Đã nghe/đọc lại toàn bộ bài gốc, học viên bỏ sót ý thứ 2 và mắc nhiều lỗi ngữ pháp cơ bản nên mức điểm này đúng với rubric…"
-                    hint="Lý do này được lưu cùng hồ sơ đối chiếu để đảm bảo tính minh bạch khi rà soát chất lượng chấm."
+                    placeholder={tUi('Ví dụ: Đã nghe/đọc lại toàn bộ bài gốc, học viên bỏ sót ý thứ 2 và mắc nhiều lỗi ngữ pháp cơ bản nên mức điểm này đúng với rubric…')}
+                    hint={tUi('Lý do này được lưu cùng hồ sơ đối chiếu để đảm bảo tính minh bạch khi rà soát chất lượng chấm.')}
                   />
                 </div>
               </div>
@@ -1294,9 +1296,9 @@ function IndependentForm({
                 <LockKeyhole aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
                 {recheckState
                   ? hasChangedSinceRecheck
-                    ? 'Bạn vừa điều chỉnh phiếu chấm. Bấm lưu để kiểm tra lại và chốt điểm.'
-                    : 'Hoàn tất xác nhận rà soát và nhập lý do để chốt điểm lần cuối cho học viên.'
-                  : 'Lưu phiếu sẽ chốt điểm cho học viên. Hoàn tất các mục và xác nhận trước khi lưu.'}
+                    ? tUi('Bạn vừa điều chỉnh phiếu chấm. Bấm lưu để kiểm tra lại và chốt điểm.')
+                    : tUi('Hoàn tất xác nhận rà soát và nhập lý do để chốt điểm lần cuối cho học viên.')
+                  : tUi('Lưu phiếu sẽ chốt điểm cho học viên. Hoàn tất các mục và xác nhận trước khi lưu.')}
               </p>
               <div className="flex flex-col gap-3 sm:flex-row xl:shrink-0">
                 {priorExposure === 'yes' && (
@@ -1307,7 +1309,7 @@ function IndependentForm({
                     loading={decline.isPending}
                     onClick={() => decline.mutate()}
                   >
-                    Trả suất chấm — tôi đã xem kết quả AI
+                    {tUi('Trả suất chấm — tôi đã xem kết quả AI')}
                   </Button>
                 )}
                 <Button
@@ -1321,9 +1323,9 @@ function IndependentForm({
                 >
                   {recheckState
                     ? hasChangedSinceRecheck && !shouldConfirmRecheck
-                      ? 'Kiểm tra lại & Lưu điểm mới'
-                      : 'Xác nhận đã rà soát & Chốt điểm'
-                    : 'Lưu và chốt điểm giáo viên'}
+                      ? tUi('Kiểm tra lại & Lưu điểm mới')
+                      : tUi('Xác nhận đã rà soát & Chốt điểm')
+                    : tUi('Lưu và chốt điểm giáo viên')}
                 </Button>
               </div>
             </div>
@@ -1334,7 +1336,7 @@ function IndependentForm({
         !evidence.questions.length &&
         !evidence.submissions?.length && (
           <p role="status" className="text-sm">
-            Phiên này chưa có đề và bài làm gốc để chấm độc lập.
+            {tUi('Phiên này chưa có đề và bài làm gốc để chấm độc lập.')}
           </p>
         )}
     </div>
@@ -1355,12 +1357,13 @@ function DialoguePrompt({
   scenario: DialogueScenario
   onError: () => void
 }) {
+  useUiLanguage()
   const goals = Array.isArray(scenario?.overall_goals_vi) ? scenario.overall_goals_vi : []
   const turns = Array.isArray(scenario?.turns) ? scenario.turns : []
   return (
     <div className="space-y-3 text-sm">
       <p>{scenario?.setting_vi || scenario?.setting}</p>
-      {scenario?.user_role && <p>Vai học viên: {scenario.user_role}</p>}
+      {scenario?.user_role && <p>{tUi('Vai học viên:')} {scenario.user_role}</p>}
       {goals.length > 0 && (
         <ul className="list-disc pl-5">
           {goals.map((g, i) => (
@@ -1371,8 +1374,8 @@ function DialoguePrompt({
       {turns.map((t, i) => (
         <div key={i} className="space-y-2 rounded-lg border p-3">
           <p className="font-medium">
-            Lượt {t.turn_number || i + 1} ·{' '}
-            {t.speaker === 'USER' ? 'Yêu cầu học viên' : 'Lời thoại đề bài'}
+            {tUi('Lượt')} {t.turn_number || i + 1} ·{' '}
+            {t.speaker === 'USER' ? tUi('Yêu cầu học viên') : tUi('Lời thoại đề bài')}
           </p>
           <p>{t.prompt}</p>
           {t.audio_url && <EvidenceMedia value={t.audio_url} onError={onError} />}

@@ -5,6 +5,7 @@
 
 import { useState, useRef, useEffect, useCallback, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
+import { tUi, useUiLanguage } from '@/i18n/ui.text'
 
 interface PopconfirmProps {
   title: string
@@ -22,14 +23,15 @@ interface PopconfirmProps {
 export function Popconfirm({
   title,
   description,
-  okText = 'Xóa',
-  cancelText = 'Hủy',
+  okText = tUi('Xóa'),
+  cancelText = tUi('Hủy'),
   okType = 'danger',
   onConfirm,
   onCancel,
   children,
   disabled = false,
 }: PopconfirmProps) {
+  useUiLanguage()
   const [isMounted, setIsMounted] = useState(false)
   const [isVisible, setIsVisible] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
@@ -218,7 +220,7 @@ export function Popconfirm({
                     : 'bg-blue-600 hover:bg-blue-500 shadow-blue-600/20'
                 }`}
               >
-                {isLoading ? 'Đang xóa...' : okText}
+                {isLoading ? tUi('Đang xóa...') : okText}
               </button>
             </div>
 

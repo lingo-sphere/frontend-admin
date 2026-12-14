@@ -5,6 +5,7 @@ import type { DataTableColumn } from '@/components/data.table'
 import type { StudentProgressItem } from '@/features/progress/services/progress.service'
 import type { UserProfile } from '@/types/api.types'
 import { resolveMediaUrl } from '@/lib/media.utils'
+import { tUi } from '@/i18n/ui.text'
 
 interface CreateCourseProgressColumnsParams {
   isVi: boolean
@@ -13,7 +14,7 @@ interface CreateCourseProgressColumnsParams {
 }
 
 function formatScheduleDays(days: Array<number | string> = []): string {
-  if (!days || days.length === 0) return 'Mặc định T7'
+  if (!days || days.length === 0) return tUi('Mặc định T7')
   const map: Record<string, string> = {
     '1': 'T2',
     '2': 'T3',
@@ -48,7 +49,7 @@ export function createCourseProgressColumns({
       minWidth: '280px',
       render: (st) => {
         const u = usersMap.get(st.user_id) || usersMap.get(String(st.user_id))
-        const displayName = u?.full_name || st.full_name || u?.email || st.email || st.user_id || 'Học viên'
+        const displayName = u?.full_name || st.full_name || u?.email || st.email || st.user_id || tUi('Học viên')
         const email = u?.email || st.email || ''
         const avatarSrc = u?.avatar_url || st.avatar_url || undefined
         const initials = (displayName.charAt(0) || 'H').toUpperCase()
@@ -91,7 +92,7 @@ export function createCourseProgressColumns({
       render: (st) => (
         <span className="inline-flex max-w-full items-center gap-1 px-2 py-1 rounded-xl text-xs font-semibold bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 border border-indigo-200/80 dark:border-indigo-800/80 whitespace-nowrap">
           <BookOpen className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
-          <span className="truncate min-w-0" title={st.course_title || 'Khóa học tiếng Anh'}>{st.course_title || 'Khóa học tiếng Anh'}</span>
+          <span className="truncate min-w-0" title={st.course_title || tUi('Khóa học tiếng Anh')}>{st.course_title || tUi('Khóa học tiếng Anh')}</span>
         </span>
       ),
     },
@@ -122,7 +123,7 @@ export function createCourseProgressColumns({
                 />
               </div>
               <span className="text-[11px] text-slate-400 whitespace-nowrap">
-                {st.completed_lessons}/{st.total_lessons || 1} bài
+                {st.completed_lessons}/{st.total_lessons || 1} {tUi('bài')}
               </span>
             </div>
           </div>
@@ -144,11 +145,11 @@ export function createCourseProgressColumns({
               const score = maxScore >= 0 ? maxScore : m.best_score
               const passed = m.status === 'COMPLETED' || m.is_passed_by_challenge || (score !== undefined && score >= 70)
               const modOrder = m.order_index || idx + 1
-              const modName = m.title || `Chương ${modOrder}`
+              const modName = m.title || tUi('Chương {{v0}}', { v0: modOrder })
               return (
                 <span
                   key={m.module_id || idx}
-                  title={`${modName}: ${score !== undefined ? score + ' điểm' : m.status}`}
+                  title={`${modName}: ${score !== undefined ? score + tUi(' điểm') : m.status}`}
                   className={`px-1.5 py-0.5 rounded text-[10px] font-bold whitespace-nowrap ${
                     passed
                       ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800'
@@ -160,7 +161,7 @@ export function createCourseProgressColumns({
               )
             })
           ) : (
-            <span className="text-slate-400 text-xs">Chưa test</span>
+            <span className="text-slate-400 text-xs">{tUi('Chưa test')}</span>
           )}
         </div>
       ),
@@ -177,7 +178,7 @@ export function createCourseProgressColumns({
             {st.final_test_score}
           </span>
         ) : (
-          <span className="text-slate-400 text-xs">Chưa thi</span>
+          <span className="text-slate-400 text-xs">{tUi('Chưa thi')}</span>
         ),
     },
     {
@@ -188,7 +189,7 @@ export function createCourseProgressColumns({
       width: '130px',
       render: (st) => {
         const growth = st.measurement_summary?.internal_delta
-        if (typeof growth !== 'number') return <span className="text-xs text-slate-400">Chưa đủ căn cứ</span>
+        if (typeof growth !== 'number') return <span className="text-xs text-slate-400">{tUi('Chưa đủ căn cứ')}</span>
         return growth > 0 ? (
           <span className="inline-flex items-center gap-0.5 text-xs font-bold text-emerald-600 dark:text-emerald-400 whitespace-nowrap">
             <TrendingUp className="w-3 h-3" />+{growth}
@@ -223,20 +224,20 @@ export function createCourseProgressColumns({
               {isLocked ? (
                 <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-800">
                   <ShieldAlert className="w-3 h-3" />
-                  Khóa C{lock?.locked_chapter_order || ''}
+                  {tUi('Khóa C')}{lock?.locked_chapter_order || ''}
                 </span>
               ) : missed > 0 ? (
                 <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 border border-amber-200 dark:border-amber-800">
                   <AlertTriangle className="w-3 h-3" />
-                  Cảnh báo {missed}/5
+                  {tUi('Cảnh báo')} {missed}/5
                 </span>
               ) : sched?.is_active ? (
                 <span className="inline-block px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800">
-                  Đang bật
+                  {tUi('Đang bật')}
                 </span>
               ) : (
                 <span className="inline-block px-1.5 py-0.5 rounded-md text-[10px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-500">
-                  Tắt nhắc
+                  {tUi('Tắt nhắc')}
                 </span>
               )}
             </div>

@@ -2,6 +2,7 @@
 
 import { Trash2 } from 'lucide-react'
 import { CustomAudioPlayer } from '@/components/custom.audio.player'
+import { tUi, useUiLanguage } from '@/i18n/ui.text'
 
 interface ExamEditorGlobalAudioProps {
   globalAudioUrl: string
@@ -14,6 +15,7 @@ export function ExamEditorGlobalAudio({
   isVi,
   onRemove,
 }: ExamEditorGlobalAudioProps) {
+  useUiLanguage()
   if (!globalAudioUrl) return null
 
   return (
@@ -32,7 +34,7 @@ export function ExamEditorGlobalAudio({
         type="button"
         onClick={onRemove}
         className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-rose-600 hover:bg-rose-100/70 dark:hover:bg-rose-950/50 dark:text-rose-400 font-medium transition cursor-pointer shrink-0 border border-rose-200 dark:border-rose-900/40"
-        title="Xóa audio toàn bài"
+        title={tUi('Xóa audio toàn bài')}
       >
         <Trash2 className="w-3.5 h-3.5" />
         <span>{isVi ? 'Xóa audio toàn bài' : 'Delete audio'}</span>

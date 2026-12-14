@@ -16,6 +16,7 @@ import {
 } from 'lucide-react'
 import { practiceDateLabel } from '@/features/submissions/helpers/practice.submission.display'
 import { resolveMediaUrl } from '@/lib/media.utils'
+import { tUi, useUiLanguage } from '@/i18n/ui.text'
 
 export interface SubmissionPageHeaderProps {
   title: string
@@ -30,6 +31,7 @@ export function SubmissionPageHeader({
   isRefreshing,
   onRefresh,
 }: SubmissionPageHeaderProps) {
+  useUiLanguage()
   return (
     <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
       <div className="flex items-start gap-3">
@@ -53,7 +55,7 @@ export function SubmissionPageHeader({
         className="flex items-center gap-2 h-9 px-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer shadow-2xs shrink-0 self-start sm:self-auto disabled:opacity-60"
       >
         <RotateCcw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin text-indigo-500' : ''}`} />
-        <span>Làm mới</span>
+        <span>{tUi('Làm mới')}</span>
       </button>
     </div>
   )
@@ -133,11 +135,12 @@ export function SubmissionTypeBadge({
 }
 
 function BlindHiddenBadge() {
+  useUiLanguage()
   return (
-    <Tooltip title="Điểm và đánh giá được ẩn trong luồng chấm độc lập">
+    <Tooltip title={tUi('Điểm và đánh giá được ẩn trong luồng chấm độc lập')}>
       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10.5px] font-medium bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border border-slate-200/80 dark:border-slate-700 whitespace-nowrap">
         <EyeOff className="w-3 h-3 shrink-0" />
-        <span>Ẩn độc lập</span>
+        <span>{tUi('Ẩn độc lập')}</span>
       </span>
     </Tooltip>
   )
@@ -182,11 +185,12 @@ export function SubmissionTeacherAssessmentCell({
   blindRequired?: boolean
   assessment: SubmissionTeacherAssessmentData | null
 }) {
+  useUiLanguage()
   if (blindRequired) return <BlindHiddenBadge />
   if (!assessment) {
     return (
       <span className="text-xs text-slate-400 dark:text-slate-500 whitespace-nowrap">
-        Chưa chấm
+        {tUi('Chưa chấm')}
       </span>
     )
   }
@@ -201,8 +205,8 @@ export function SubmissionTeacherAssessmentCell({
           title={
             assessment.discrepancy.tooltip ||
             (assessment.discrepancy.rechecked
-              ? 'Chênh lệch lớn so với AI — giáo viên đã rà soát lại và xác nhận'
-              : 'Chênh lệch lớn so với đánh giá tự động của AI')
+              ? tUi('Chênh lệch lớn so với AI — giáo viên đã rà soát lại và xác nhận')
+              : tUi('Chênh lệch lớn so với đánh giá tự động của AI'))
           }
           mouseEnterDelay={0.2}
         >
@@ -226,7 +230,7 @@ export function SubmissionTeacherAssessmentCell({
       {assessment.feedback ? (
         <Popover
           trigger="click"
-          title="Nhận xét của giáo viên"
+          title={tUi('Nhận xét của giáo viên')}
           content={
             <div className="max-h-80 w-80 max-w-[75vw] overflow-y-auto">
               <p className="whitespace-pre-wrap break-words text-sm leading-6">
@@ -244,7 +248,7 @@ export function SubmissionTeacherAssessmentCell({
             icon={<MessageSquareText size={12} />}
             className="!h-auto !px-1 !py-0 !text-[11px] font-medium"
           >
-            Xem nhận xét
+            {tUi('Xem nhận xét')}
           </Button>
         </Popover>
       ) : null}

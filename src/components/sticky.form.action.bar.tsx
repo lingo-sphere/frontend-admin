@@ -1,6 +1,7 @@
 // Thanh tác vụ cố định đáy màn hình giúp quản trị viên lưu biểu mẫu nhanh chóng mà không cần cuộn trang.
 
 import { Save, Loader2, ArrowLeft, Ban } from 'lucide-react'
+import { tUi, useUiLanguage } from '@/i18n/ui.text'
 
 export interface StickyFormActionBarProps {
   title?: string
@@ -22,9 +23,9 @@ export function StickyFormActionBar({
   title,
   statusText = 'Đang quản lý:',
   badgeText,
-  cancelText = 'Hủy Bỏ',
-  saveText = 'Lưu Toàn Bộ Thay Đổi',
-  savingText = 'Đang lưu...',
+  cancelText = tUi('Hủy Bỏ'),
+  saveText = tUi('Lưu Toàn Bộ Thay Đổi'),
+  savingText = tUi('Đang lưu...'),
   isSubmitting = false,
   disabled = false,
   onCancel,
@@ -33,6 +34,7 @@ export function StickyFormActionBar({
   onSave,
   saveButtonType = 'submit',
 }: StickyFormActionBarProps) {
+  useUiLanguage()
   return (
     <div
       data-sticky-action-bar="true"
@@ -64,7 +66,7 @@ export function StickyFormActionBar({
             className="flex items-center gap-1.5 h-10 px-4 rounded-xl border border-rose-300 dark:border-rose-800 bg-rose-50 hover:bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300 dark:hover:bg-rose-900/60 text-xs font-bold transition-all cursor-pointer shadow-xs animate-pulse"
           >
             <Ban className="w-3.5 h-3.5" />
-            <span>{abortText || 'Hủy Lưu & Dọn Dẹp'}</span>
+            <span>{abortText || tUi('Hủy Lưu & Dọn Dẹp')}</span>
           </button>
         ) : onCancel ? (
           <button

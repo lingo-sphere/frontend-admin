@@ -1,5 +1,6 @@
 // Thẻ kiến trúc các mô hình AI hạ tầng phục vụ quản trị.
 import { Cpu, Sparkles, CheckCircle2, ArrowRightLeft, Loader2, Zap, ShieldCheck } from 'lucide-react'
+import { tUi, useUiLanguage } from '@/i18n/ui.text'
 
 export interface AiArchitectureCardsProps {
   primaryProvider?: 'gemini' | 'groq'
@@ -12,6 +13,7 @@ export function AiArchitectureCards({
   isSwitching = false,
   onSelectProvider,
 }: AiArchitectureCardsProps) {
+  useUiLanguage()
   const isGroqPrimary = primaryProvider === 'groq'
   const isGeminiPrimary = primaryProvider === 'gemini'
 
@@ -21,15 +23,15 @@ export function AiArchitectureCards({
         <div>
           <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 uppercase tracking-wider flex items-center gap-2">
             <Zap className="w-4 h-4 text-amber-500" />
-            Kiến Trúc AI Hybrid 2-Tier & Điều Phối Mô Hình Đám Mây
+            {tUi('Kiến Trúc AI Hybrid 2-Tier & Điều Phối Mô Hình Đám Mây')}
           </h3>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            Lựa chọn mô hình chính xử lý toàn bộ yêu cầu của học viên. Mô hình còn lại tự động dự phòng khi nghẽn mạng hoặc vượt ngưỡng giới hạn (Rate-limit).
+            {tUi('Lựa chọn mô hình chính xử lý toàn bộ yêu cầu của học viên. Mô hình còn lại tự động dự phòng khi nghẽn mạng hoặc vượt ngưỡng giới hạn (Rate-limit).')}
           </p>
         </div>
         <div className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800/60 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700/60 self-start sm:self-auto shrink-0">
           <ShieldCheck className="w-3.5 h-3.5 text-emerald-500" />
-          <span>Auto-Failover kích hoạt</span>
+          <span>{tUi('Auto-Failover kích hoạt')}</span>
         </div>
       </div>
 
@@ -50,11 +52,11 @@ export function AiArchitectureCards({
                     : 'bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700'
                 }`}
               >
-                {isGroqPrimary ? '● Mô Hình Chính (Primary Active)' : 'Dự Phòng (Auto Failover)'}
+                {isGroqPrimary ? tUi('● Mô Hình Chính (Primary Active)') : tUi('Dự Phòng (Auto Failover)')}
               </span>
               <span className="flex items-center gap-1.5 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
                 <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                {isGroqPrimary ? 'Đang Tiếp Nhận Toàn Bộ Request' : 'Sẵn Sàng Thay Thế'}
+                {isGroqPrimary ? tUi('Đang Tiếp Nhận Toàn Bộ Request') : tUi('Sẵn Sàng Thay Thế')}
               </span>
             </div>
 
@@ -73,34 +75,34 @@ export function AiArchitectureCards({
                 </div>
               </div>
               <p className="text-xs text-slate-600 dark:text-slate-400 mt-2.5 leading-relaxed">
-                Chip tăng tốc LPU chuyên biệt với tốc độ phản hồi cực nhanh, chuyên trách hội thoại thời gian thực, phản xạ giao tiếp và chấm lỗi câu ngay tức thì.
+                {tUi('Chip tăng tốc LPU chuyên biệt với tốc độ phản hồi cực nhanh, chuyên trách hội thoại thời gian thực, phản xạ giao tiếp và chấm lỗi câu ngay tức thì.')}
               </p>
             </div>
 
             <div className="grid grid-cols-3 gap-2 py-3 px-3.5 rounded-2xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200/80 dark:border-slate-800/80 text-center">
               <div>
-                <span className="text-[11px] text-slate-500 dark:text-slate-400 block">Tốc độ sinh từ</span>
+                <span className="text-[11px] text-slate-500 dark:text-slate-400 block">{tUi('Tốc độ sinh từ')}</span>
                 <span className="text-xs font-bold text-slate-900 dark:text-slate-100 mt-0.5 block font-mono">300+ tok/s</span>
               </div>
               <div className="border-x border-slate-200 dark:border-slate-800">
-                <span className="text-[11px] text-slate-500 dark:text-slate-400 block">Độ trễ trung bình</span>
+                <span className="text-[11px] text-slate-500 dark:text-slate-400 block">{tUi('Độ trễ trung bình')}</span>
                 <span className="text-xs font-bold text-slate-900 dark:text-slate-100 mt-0.5 block font-mono">~0.38s</span>
               </div>
               <div>
-                <span className="text-[11px] text-slate-500 dark:text-slate-400 block">Thế mạnh chính</span>
-                <span className="text-xs font-bold text-amber-700 dark:text-amber-400 mt-0.5 block">Siêu Tốc Độ</span>
+                <span className="text-[11px] text-slate-500 dark:text-slate-400 block">{tUi('Thế mạnh chính')}</span>
+                <span className="text-xs font-bold text-amber-700 dark:text-amber-400 mt-0.5 block">{tUi('Siêu Tốc Độ')}</span>
               </div>
             </div>
 
             <div className="flex items-center gap-1.5 flex-wrap">
               <span className="text-[11px] px-2.5 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
-                Chat Gia sư 1-1
+                {tUi('Chat Gia sư 1-1')}
               </span>
               <span className="text-[11px] px-2.5 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
-                Sửa phát âm tức thì
+                {tUi('Sửa phát âm tức thì')}
               </span>
               <span className="text-[11px] px-2.5 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
-                Dịch nhanh thời gian thực
+                {tUi('Dịch nhanh thời gian thực')}
               </span>
             </div>
           </div>
@@ -113,7 +115,7 @@ export function AiArchitectureCards({
             {isGroqPrimary ? (
               <span className="flex items-center gap-1.5 font-sans text-xs font-bold text-amber-800 dark:text-amber-300 bg-amber-100 dark:bg-amber-500/20 px-3.5 py-2 rounded-xl border border-amber-300 dark:border-amber-500/30">
                 <CheckCircle2 className="w-4 h-4 text-amber-600 dark:text-amber-400" />
-                Mô hình đang hoạt động
+                {tUi('Mô hình đang hoạt động')}
               </span>
             ) : (
               <button
@@ -123,7 +125,7 @@ export function AiArchitectureCards({
                 className="flex items-center gap-2 font-sans text-xs font-bold text-white bg-amber-600 hover:bg-amber-500 active:scale-95 transition-all px-4 py-2 rounded-xl shadow-md shadow-amber-600/20 disabled:opacity-50 cursor-pointer"
               >
                 {isSwitching ? <Loader2 className="w-4 h-4 animate-spin" /> : <ArrowRightLeft className="w-4 h-4" />}
-                Chuyển sang Groq LPU
+                {tUi('Chuyển sang Groq LPU')}
               </button>
             )}
           </div>
@@ -145,11 +147,11 @@ export function AiArchitectureCards({
                     : 'bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700'
                 }`}
               >
-                {isGeminiPrimary ? '● Mô Hình Chính (Primary Active)' : 'Dự Phòng (Auto Failover)'}
+                {isGeminiPrimary ? tUi('● Mô Hình Chính (Primary Active)') : tUi('Dự Phòng (Auto Failover)')}
               </span>
               <span className="flex items-center gap-1.5 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
                 <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                {isGeminiPrimary ? 'Đang Tiếp Nhận Toàn Bộ Request' : 'Sẵn Sàng Thay Thế'}
+                {isGeminiPrimary ? tUi('Đang Tiếp Nhận Toàn Bộ Request') : tUi('Sẵn Sàng Thay Thế')}
               </span>
             </div>
 
@@ -168,7 +170,7 @@ export function AiArchitectureCards({
                 </div>
               </div>
               <p className="text-xs text-slate-600 dark:text-slate-400 mt-2.5 leading-relaxed">
-                Mô hình suy luận sư phạm đa năng từ Google DeepMind, vượt trội về khả năng phân tích ngữ pháp chuyên sâu, giải thích chi tiết và chấm bài thi dài.
+                {tUi('Mô hình suy luận sư phạm đa năng từ Google DeepMind, vượt trội về khả năng phân tích ngữ pháp chuyên sâu, giải thích chi tiết và chấm bài thi dài.')}
               </p>
             </div>
 
@@ -178,24 +180,24 @@ export function AiArchitectureCards({
                 <span className="text-xs font-bold text-slate-900 dark:text-slate-100 mt-0.5 block font-mono">1,000,000</span>
               </div>
               <div className="border-x border-slate-200 dark:border-slate-800">
-                <span className="text-[11px] text-slate-500 dark:text-slate-400 block">Độ trễ trung bình</span>
+                <span className="text-[11px] text-slate-500 dark:text-slate-400 block">{tUi('Độ trễ trung bình')}</span>
                 <span className="text-xs font-bold text-slate-900 dark:text-slate-100 mt-0.5 block font-mono">~1.60s</span>
               </div>
               <div>
-                <span className="text-[11px] text-slate-500 dark:text-slate-400 block">Thế mạnh chính</span>
-                <span className="text-xs font-bold text-purple-700 dark:text-purple-400 mt-0.5 block">Sư Phạm Sâu</span>
+                <span className="text-[11px] text-slate-500 dark:text-slate-400 block">{tUi('Thế mạnh chính')}</span>
+                <span className="text-xs font-bold text-purple-700 dark:text-purple-400 mt-0.5 block">{tUi('Sư Phạm Sâu')}</span>
               </div>
             </div>
 
             <div className="flex items-center gap-1.5 flex-wrap">
               <span className="text-[11px] px-2.5 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
-                Chấm bài viết Writing
+                {tUi('Chấm bài viết Writing')}
               </span>
               <span className="text-[11px] px-2.5 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
-                Giải thích câu sai đề thi
+                {tUi('Giải thích câu sai đề thi')}
               </span>
               <span className="text-[11px] px-2.5 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
-                Phân tích cấu trúc ngữ pháp
+                {tUi('Phân tích cấu trúc ngữ pháp')}
               </span>
             </div>
           </div>
@@ -208,7 +210,7 @@ export function AiArchitectureCards({
             {isGeminiPrimary ? (
               <span className="flex items-center gap-1.5 font-sans text-xs font-bold text-purple-800 dark:text-purple-300 bg-purple-100 dark:bg-purple-500/20 px-3.5 py-2 rounded-xl border border-purple-300 dark:border-purple-500/30">
                 <CheckCircle2 className="w-4 h-4 text-purple-600 dark:text-purple-400" />
-                Mô hình đang hoạt động
+                {tUi('Mô hình đang hoạt động')}
               </span>
             ) : (
               <button
@@ -218,7 +220,7 @@ export function AiArchitectureCards({
                 className="flex items-center gap-2 font-sans text-xs font-bold text-white bg-purple-600 hover:bg-purple-500 active:scale-95 transition-all px-4 py-2 rounded-xl shadow-md shadow-purple-600/20 disabled:opacity-50 cursor-pointer"
               >
                 {isSwitching ? <Loader2 className="w-4 h-4 animate-spin" /> : <ArrowRightLeft className="w-4 h-4" />}
-                Chuyển sang Google Gemini
+                {tUi('Chuyển sang Google Gemini')}
               </button>
             )}
           </div>

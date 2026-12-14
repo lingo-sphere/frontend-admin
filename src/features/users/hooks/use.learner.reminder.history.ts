@@ -15,6 +15,7 @@ import { userService } from '@/features/users/services/user.service'
 import { toast } from '@/store/toast.store'
 import { storage, STORAGE_KEYS } from '@/lib/storage'
 import type { UserProfile } from '@/types/api.types'
+import { tUi } from '@/i18n/ui.text'
 
 interface UseLearnerReminderHistoryProps {
   courseId: string
@@ -86,12 +87,12 @@ export function useLearnerReminderHistory({ courseId, userId }: UseLearnerRemind
   const unlockMutation = useMutation({
     mutationFn: async () => {
       if (!courseId || courseId === 'all' || !userId) {
-        throw new Error('Thiếu thông tin khóa học hoặc học viên')
+        throw new Error(tUi('Thiếu thông tin khóa học hoặc học viên'))
       }
       return progressService.manualUnlockChapter(courseId, userId)
     },
     onSuccess: (res) => {
-      toast.success(res.message || 'Mở khóa chương học thành công!')
+      toast.success(res.message || tUi('Mở khóa chương học thành công!'))
       if (student) {
         const updatedLockState: LearnerLockState = res.lock_state || {
           is_locked: false,
@@ -110,7 +111,7 @@ export function useLearnerReminderHistory({ courseId, userId }: UseLearnerRemind
       queryClient.invalidateQueries({ queryKey: ['course-learners'] })
     },
     onError: () => {
-      toast.error('Có lỗi xảy ra khi mở khóa chương học')
+      toast.error(tUi('Có lỗi xảy ra khi mở khóa chương học'))
     },
   })
 

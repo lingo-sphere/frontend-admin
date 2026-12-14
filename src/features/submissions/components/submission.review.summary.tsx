@@ -1,6 +1,7 @@
 // Thẻ tóm tắt trạng thái yêu cầu phúc khảo và thao tác nhận chấm cho giáo viên/quản trị viên.
 import type { ReactNode } from 'react'
 import { Clock, Flag } from 'lucide-react'
+import { tUi, useUiLanguage } from '@/i18n/ui.text'
 
 export function SubmissionReviewSummary({
   title,
@@ -15,9 +16,10 @@ export function SubmissionReviewSummary({
   reason?: string
   actions?: ReactNode
 }) {
+  useUiLanguage()
   return (
     <section
-      aria-label={title || 'Trạng thái chấm bài'}
+      aria-label={title || tUi('Trạng thái chấm bài')}
       className="rounded-2xl border border-amber-200/80 dark:border-amber-900/60 bg-gradient-to-br from-amber-50/70 via-white to-white dark:from-amber-950/30 dark:via-slate-900 dark:to-slate-900 p-4 shadow-2xs"
     >
       <div className="flex flex-col gap-3">
@@ -28,7 +30,7 @@ export function SubmissionReviewSummary({
             </span>
             <div className="min-w-0">
               <h2 className="text-xs font-bold text-slate-900 dark:text-slate-100 truncate">
-                {title || 'Trạng thái phúc khảo'}
+                {title || tUi('Trạng thái phúc khảo')}
               </h2>
               {requestedAt && (
                 <p className="inline-flex items-center gap-1 text-[11px] text-slate-500 dark:text-slate-400 font-mono mt-0.5">

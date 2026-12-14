@@ -14,8 +14,10 @@ import { AdminProfileInfoForm } from '@/features/auth/components/admin.profile.i
 import { AdminProfileSecurityForm } from '@/features/auth/components/admin.profile.security.form'
 import type { AdminProfileData } from '@/features/auth/helpers/admin.profile.helper'
 import { evaluatePasswordStrength } from '@/features/auth/helpers/admin.profile.helper'
+import { tUi, useUiLanguage, uiLocale } from '@/i18n/ui.text'
 
 export function AdminProfilePage() {
+  useUiLanguage()
   const navigate = useNavigate()
 
   const fetchCurrentUser = useAuthStore((state) => state.fetchCurrentUser)
@@ -57,9 +59,9 @@ export function AdminProfilePage() {
           academic_title: res.academic_title || undefined,
           bio: res.bio || undefined,
           is_active: res.status === 'ACTIVE',
-          last_active: 'Vừa xong',
+          last_active: tUi('Vừa xong'),
           created_at: res.created_at
-            ? new Date(res.created_at).toLocaleDateString('vi-VN')
+            ? new Date(res.created_at).toLocaleDateString(uiLocale())
             : '19/09/2026',
         }
 
@@ -72,7 +74,7 @@ export function AdminProfilePage() {
           bio: loaded.bio || '',
         }))
       } catch {
-        toast.error('Không thể tải thông tin hồ sơ quản trị')
+        toast.error(tUi('Không thể tải thông tin hồ sơ quản trị'))
       } finally {
         setIsLoading(false)
       }
@@ -89,12 +91,12 @@ export function AdminProfilePage() {
       setProfileData((prev) => (prev ? { ...prev, avatar_url: url || undefined } : null))
       await fetchCurrentUser()
       if (url) {
-        toast.success('Cập nhật ảnh đại diện quản trị viên thành công!')
+        toast.success(tUi('Cập nhật ảnh đại diện quản trị viên thành công!'))
       } else {
-        toast.success('Đã xóa ảnh đại diện thành công!')
+        toast.success(tUi('Đã xóa ảnh đại diện thành công!'))
       }
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Tải lên ảnh đại diện thất bại'
+      const msg = err instanceof Error ? err.message : tUi('Tải lên ảnh đại diện thất bại')
       toast.error(msg)
     } finally {
       setIsUploadingAvatar(false)
@@ -110,17 +112,17 @@ export function AdminProfilePage() {
 
       if (form.newPassword) {
         if (!form.currentPassword) {
-          toast.error('Vui lòng nhập mật khẩu hiện tại để xác nhận đổi mật khẩu')
+          toast.error(tUi('Vui lòng nhập mật khẩu hiện tại để xác nhận đổi mật khẩu'))
           setIsSaving(false)
           return
         }
         if (form.newPassword === form.currentPassword) {
-          toast.error('Mật khẩu mới không được trùng với mật khẩu hiện tại')
+          toast.error(tUi('Mật khẩu mới không được trùng với mật khẩu hiện tại'))
           setIsSaving(false)
           return
         }
         if (form.newPassword !== form.confirmPassword) {
-          toast.error('Mật khẩu xác nhận không khớp với mật khẩu mới')
+          toast.error(tUi('Mật khẩu xác nhận không khớp với mật khẩu mới'))
           setIsSaving(false)
           return
         }
@@ -128,7 +130,7 @@ export function AdminProfilePage() {
           old_password: form.currentPassword,
           new_password: form.newPassword,
         })
-        toast.success('Đổi mật khẩu bảo mật thành công!')
+        toast.success(tUi('Đổi mật khẩu bảo mật thành công!'))
       }
 
       await userService.updateMyProfile({
@@ -157,9 +159,9 @@ export function AdminProfilePage() {
         newPassword: '',
         confirmPassword: '',
       }))
-      toast.success('Cập nhật thông tin hồ sơ thành công!')
+      toast.success(tUi('Cập nhật thông tin hồ sơ thành công!'))
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Cập nhật thông tin thất bại'
+      const msg = err instanceof Error ? err.message : tUi('Cập nhật thông tin thất bại')
       toast.error(msg)
     } finally {
       setIsSaving(false)
@@ -170,7 +172,7 @@ export function AdminProfilePage() {
     return (
       <div className="py-24 flex flex-col items-center justify-center gap-3 text-slate-500">
         <Loader2 className="w-8 h-8 animate-spin text-blue-600" />
-        <span className="text-xs font-semibold">Đang tải hồ sơ quản trị viên...</span>
+        <span className="text-xs font-semibold">{tUi('Đang tải hồ sơ quản trị viên...')}</span>
       </div>
     )
   }
@@ -186,16 +188,16 @@ export function AdminProfilePage() {
               onClick={() => navigate('/dashboard')}
               className="p-2 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 transition-colors cursor-pointer shadow-xs"
               type="button"
-              title="Quay lại Tổng quan"
+              title={tUi('Quay lại Tổng quan')}
             >
               <ChevronLeft className="w-5 h-5" />
             </button>
             <div>
               <h1 className="text-2xl font-black text-slate-900 dark:text-slate-100 tracking-tight">
-                Hồ Sơ Quản Trị Viên
+                {tUi('Hồ Sơ Quản Trị Viên')}
               </h1>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                Chỉnh sửa thông tin định danh, ảnh đại diện và bảo mật tài khoản trực tiếp
+                {tUi('Chỉnh sửa thông tin định danh, ảnh đại diện và bảo mật tài khoản trực tiếp')}
               </p>
             </div>
           </div>
@@ -220,9 +222,9 @@ export function AdminProfilePage() {
               bio={form.bio}
               roleName={
                 profileData.role === 'ADMIN'
-                  ? 'Quản Trị Viên (Admin)'
+                  ? tUi('Quản Trị Viên (Admin)')
                   : profileData.role === 'INSTRUCTOR'
-                    ? 'Giảng Viên (Instructor)'
+                    ? tUi('Giảng Viên (Instructor)')
                     : profileData.role
               }
               onNameChange={(val) => setForm((prev) => ({ ...prev, name: val }))}
@@ -245,17 +247,17 @@ export function AdminProfilePage() {
 
         <StickyFormActionBar
           title={profileData.full_name || profileData.email}
-          statusText="Tài khoản:"
+          statusText={tUi('Tài khoản:')}
           badgeText={
             profileData.role === 'ADMIN'
-              ? 'Quản trị viên'
+              ? tUi('Quản trị viên')
               : profileData.role === 'INSTRUCTOR'
-              ? 'Giảng viên'
+              ? tUi('Giảng viên')
               : profileData.role
           }
-          cancelText="Quay Lại"
-          saveText="Lưu Thay Đổi Hồ Sơ"
-          savingText="Đang lưu thay đổi..."
+          cancelText={tUi('Quay Lại')}
+          saveText={tUi('Lưu Thay Đổi Hồ Sơ')}
+          savingText={tUi('Đang lưu thay đổi...')}
           isSubmitting={isSaving}
           onCancel={() => navigate('/dashboard')}
         />

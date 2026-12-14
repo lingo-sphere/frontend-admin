@@ -42,6 +42,7 @@ import { GradingComparison } from '@/features/submissions/components/grading.com
 import { AiCriteriaEvaluationCard } from '@/features/submissions/components/ai.criteria.evaluation.card'
 import { teacherDraftFromAi } from '@/features/submissions/helpers/teacher.ai.draft'
 import { composeTeacherFeedback } from '@/features/submissions/helpers/teacher.quick.feedback'
+import { tUi, useUiLanguage } from '@/i18n/ui.text'
 
 function PracticeMediaRenderer({
   value,
@@ -125,6 +126,7 @@ interface PracticeSubmissionReviewPageProps {
 export function PracticeSubmissionReviewPage({
   skill, id,
 }: PracticeSubmissionReviewPageProps) {
+  useUiLanguage()
   const navigate = useNavigate()
   const [params] = useSearchParams()
   const { can } = usePermission()
@@ -136,9 +138,9 @@ export function PracticeSubmissionReviewPage({
   }
   return <GradingWorkspace key={`${skill}:${id}:${viewOnly}`} viewOnly={viewOnly} endpoint={`/practice/admin/submissions/${skill}/${id}/independent`}
     icon={skill === 'SPEAKING' ? Mic : PenTool}
-    title={`Chấm bài luyện tập ${skill === 'SPEAKING' ? 'Speaking' : 'Writing'}`}
-    viewTitle={`Chi tiết bài luyện tập ${skill === 'SPEAKING' ? 'Speaking' : 'Writing'}`}
-    back={<button type="button" className="inline-flex min-h-10 items-center gap-1.5 rounded-lg pr-3 text-sm font-medium text-slate-500 transition-colors hover:text-indigo-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 dark:text-slate-400 dark:hover:text-indigo-400" onClick={() => navigate(`/submissions/practice/${skill.toLowerCase()}`)}><ChevronLeft aria-hidden="true" className="size-4" />Quay lại danh sách</button>}>
+    title={tUi('Chấm bài luyện tập {{v0}}', { v0: skill === 'SPEAKING' ? 'Speaking' : 'Writing' })}
+    viewTitle={tUi('Chi tiết bài luyện tập {{v0}}', { v0: skill === 'SPEAKING' ? 'Speaking' : 'Writing' })}
+    back={<button type="button" className="inline-flex min-h-10 items-center gap-1.5 rounded-lg pr-3 text-sm font-medium text-slate-500 transition-colors hover:text-indigo-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 dark:text-slate-400 dark:hover:text-indigo-400" onClick={() => navigate(`/submissions/practice/${skill.toLowerCase()}`)}><ChevronLeft aria-hidden="true" className="size-4" />{tUi('Quay lại danh sách')}</button>}>
     <PracticeAiReviewPage skill={skill} id={id} comparisonOnly hideHeader />
   </GradingWorkspace>
 }
@@ -241,6 +243,7 @@ function PracticeReviewContent({
   onDecisionSuccess: () => void
   comparisonOnly?: boolean
 }) {
+  useUiLanguage()
   const { i18n } = useTranslation()
   const isVi = i18n.language === 'vi'
 
@@ -298,17 +301,17 @@ function PracticeReviewContent({
 
   const missingAudio = item.skill === 'SPEAKING' && !item.audio_url && !item.dialogue_turns_results?.some(turn => turn.audio_url || turn.recording_media_id || turn.audio_data)
   const saveBlockers = [
-    comparisonOnly ? 'Tab này chỉ đối chiếu. Điểm được chốt từ phiếu độc lập, không sửa qua phiếu phúc khảo cũ.' : null,
-    !ownsClaim ? item.review?.status === 'CLAIMED' ? 'Bài đang được giáo viên khác nhận chấm.' : item.review?.status === 'RESOLVED' ? 'Lượt chấm này đã hoàn tất.' : 'Bạn cần bấm “Nhận chấm” trước khi lưu quyết định.' : null,
-    !finalFeedback.trim() ? 'Chưa có nhận xét để lưu. Hãy chọn nhận định hoặc nhập nhận xét.' : null,
-    finalFeedback.length > 5000 ? 'Tổng nhận xét vượt 5000 ký tự.' : null,
-    skill === 'WRITING' && !item.content?.trim() ? 'Thiếu bài viết gốc để chấm lại.' : null,
-    manual && item.status !== 'FAILED' ? 'Bài đang xử lý; chưa thể lưu điểm thủ công.' : null,
-    decision === 'KEEP' && item.overall_score == null ? 'Chưa có điểm hợp lệ để giữ nguyên.' : null,
-    decision === 'ADJUST' && requiresTeacherGrading && !item.teacher_rubric ? 'Phiếu chấm chi tiết chưa tải được. Hãy tải lại dữ liệu bài; không thể chỉ gửi điểm tổng cho bài này.' : null,
-    decision === 'ADJUST' && item.teacher_rubric && !teacherGrade ? preview.pending ? 'Đang kiểm tra phiếu điểm trên máy chủ…' : preview.error || 'Phiếu chấm chưa hợp lệ; hãy kiểm tra các mục được báo bên dưới phiếu.' : null,
-    decision === 'ADJUST' && !item.teacher_rubric && (manual || !score.trim() || !Number.isFinite(Number(score)) || Number(score) < 0 || Number(score) > max || (item.grading_standard === 'TOEIC' && !Number.isInteger(Number(score)))) ? `Chưa có điểm hợp lệ trong thang 0–${max}.` : null,
-    audioUnavailable || missingAudio ? 'Chưa truy cập được audio gốc để xác nhận bài nói.' : null,
+    comparisonOnly ? tUi('Tab này chỉ đối chiếu. Điểm được chốt từ phiếu độc lập, không sửa qua phiếu phúc khảo cũ.') : null,
+    !ownsClaim ? item.review?.status === 'CLAIMED' ? tUi('Bài đang được giáo viên khác nhận chấm.') : item.review?.status === 'RESOLVED' ? tUi('Lượt chấm này đã hoàn tất.') : tUi('Bạn cần bấm “Nhận chấm” trước khi lưu quyết định.') : null,
+    !finalFeedback.trim() ? tUi('Chưa có nhận xét để lưu. Hãy chọn nhận định hoặc nhập nhận xét.') : null,
+    finalFeedback.length > 5000 ? tUi('Tổng nhận xét vượt 5000 ký tự.') : null,
+    skill === 'WRITING' && !item.content?.trim() ? tUi('Thiếu bài viết gốc để chấm lại.') : null,
+    manual && item.status !== 'FAILED' ? tUi('Bài đang xử lý; chưa thể lưu điểm thủ công.') : null,
+    decision === 'KEEP' && item.overall_score == null ? tUi('Chưa có điểm hợp lệ để giữ nguyên.') : null,
+    decision === 'ADJUST' && requiresTeacherGrading && !item.teacher_rubric ? tUi('Phiếu chấm chi tiết chưa tải được. Hãy tải lại dữ liệu bài; không thể chỉ gửi điểm tổng cho bài này.') : null,
+    decision === 'ADJUST' && item.teacher_rubric && !teacherGrade ? preview.pending ? tUi('Đang kiểm tra phiếu điểm trên máy chủ…') : preview.error || tUi('Phiếu chấm chưa hợp lệ; hãy kiểm tra các mục được báo bên dưới phiếu.') : null,
+    decision === 'ADJUST' && !item.teacher_rubric && (manual || !score.trim() || !Number.isFinite(Number(score)) || Number(score) < 0 || Number(score) > max || (item.grading_standard === 'TOEIC' && !Number.isInteger(Number(score)))) ? tUi('Chưa có điểm hợp lệ trong thang 0–{{v0}}.', { v0: max }) : null,
+    audioUnavailable || missingAudio ? tUi('Chưa truy cập được audio gốc để xác nhận bài nói.') : null,
   ].filter((message): message is string => Boolean(message))
 
   return (
@@ -638,14 +641,14 @@ function PracticeReviewContent({
             requestedAt={item.review?.reason && item.review.requested_at ? practiceDateLabel(item.review.requested_at) : undefined}
             status={
               item.review?.status === 'CLAIMED'
-                ? `Đang được ${item.review.claimed_name || item.review.claimed_by} xử lý. Đóng trang vẫn giữ quyền nhận chấm.`
+                ? tUi('Đang được {{v0}} xử lý. Đóng trang vẫn giữ quyền nhận chấm.', { v0: item.review.claimed_name || item.review.claimed_by })
                 : item.review?.status === 'RESOLVED'
-                  ? 'Lượt xử lý đã hoàn tất. Bạn đang xem kết quả và lịch sử.'
+                  ? tUi('Lượt xử lý đã hoàn tất. Bạn đang xem kết quả và lịch sử.')
                   : item.review?.status === 'REQUESTED'
-                    ? 'Đang chờ giáo viên nhận chấm.'
+                    ? tUi('Đang chờ giáo viên nhận chấm.')
                     : canClaim
-                      ? 'Bài chưa có yêu cầu phúc khảo. Bạn có thể nhận chấm để kiểm tra lại kết quả.'
-                      : 'Bài chưa có yêu cầu hỗ trợ hoặc phúc khảo; điểm AI vẫn được dùng để luyện tập.'
+                      ? tUi('Bài chưa có yêu cầu phúc khảo. Bạn có thể nhận chấm để kiểm tra lại kết quả.')
+                      : tUi('Bài chưa có yêu cầu hỗ trợ hoặc phúc khảo; điểm AI vẫn được dùng để luyện tập.')
             }
             reason={item.review?.reason}
             actions={
@@ -653,12 +656,12 @@ function PracticeReviewContent({
                 <>
                   {canClaim && (
                     <Button type="primary" size="small" loading={claim.isPending} onClick={() => claim.mutate(false)}>
-                      Nhận chấm
+                      {tUi('Nhận chấm')}
                     </Button>
                   )}
                   {canClaimPerm && item.review?.status === 'CLAIMED' && (ownsClaim || actor?.role === 'ADMIN') && (
                     <Button size="small" loading={claim.isPending} onClick={() => claim.mutate(true)}>
-                      Trả về hàng đợi
+                      {tUi('Trả về hàng đợi')}
                     </Button>
                   )}
                 </>
@@ -818,10 +821,10 @@ function PracticeReviewContent({
 
         <div className="space-y-5 text-xs">
               {decision === 'ADJUST' && item.teacher_rubric && <TeacherRubricEditor rubric={item.teacher_rubric} value={teacherDraft} onChange={setTeacherDraft} calculated={preview.grade} pending={preview.pending} error={preview.error} disabled={!ownsClaim || mutation.isPending} />}
-              {decision === 'ADJUST' && finalFeedback && <section aria-label="Nhận xét sẽ lưu" className="rounded-xl bg-slate-50 p-4 text-sm dark:bg-slate-800"><p className="font-semibold mb-1">Nhận xét sẽ lưu</p><p className="whitespace-pre-wrap leading-relaxed">{finalFeedback}</p><p className="mt-2 text-xs text-slate-500">Ô bên dưới dùng để thêm ghi chú riêng, có thể để trống khi nhận xét đã đủ.</p></section>}
+              {decision === 'ADJUST' && finalFeedback && <section aria-label={tUi('Nhận xét sẽ lưu')} className="rounded-xl bg-slate-50 p-4 text-sm dark:bg-slate-800"><p className="font-semibold mb-1">{tUi('Nhận xét sẽ lưu')}</p><p className="whitespace-pre-wrap leading-relaxed">{finalFeedback}</p><p className="mt-2 text-xs text-slate-500">{tUi('Ô bên dưới dùng để thêm ghi chú riêng, có thể để trống khi nhận xét đã đủ.')}</p></section>}
               {decision === 'ADJUST' && !item.teacher_rubric && <div role="alert" className="space-y-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-200">
-                <p>{requiresTeacherGrading ? 'Phiếu chấm chi tiết chưa tải được. Bài này cần điểm từng tiêu chí và kết luận mức thực hiện nhiệm vụ; kết luận có thể là đầy đủ, một phần hoặc chưa thực hiện.' : 'Bài cũ chưa có phiếu tiêu chí; chỉ hỗ trợ điều chỉnh điểm tổng kèm căn cứ.'}</p>
-                {requiresTeacherGrading && <Button size="small" onClick={onDecisionSuccess}>Tải lại dữ liệu bài</Button>}
+                <p>{requiresTeacherGrading ? tUi('Phiếu chấm chi tiết chưa tải được. Bài này cần điểm từng tiêu chí và kết luận mức thực hiện nhiệm vụ; kết luận có thể là đầy đủ, một phần hoặc chưa thực hiện.') : tUi('Bài cũ chưa có phiếu tiêu chí; chỉ hỗ trợ điều chỉnh điểm tổng kèm căn cứ.')}</p>
+                {requiresTeacherGrading && <Button size="small" onClick={onDecisionSuccess}>{tUi('Tải lại dữ liệu bài')}</Button>}
               </div>}
               {decision === 'ADJUST' && !item.teacher_rubric && !requiresTeacherGrading && (
                 <div className="max-w-sm">
@@ -864,7 +867,7 @@ function PracticeReviewContent({
               </div>
 
               {saveBlockers.length > 0 && <div role="status" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-200">
-                <p className="font-medium">Chưa thể lưu quyết định:</p>
+                <p className="font-medium">{tUi('Chưa thể lưu quyết định:')}</p>
                 <ul className="mt-1 list-disc space-y-1 pl-5">{saveBlockers.map(message => <li key={message} className="whitespace-pre-line">{message}</li>)}</ul>
               </div>}
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-1">

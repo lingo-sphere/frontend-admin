@@ -4,6 +4,7 @@
  */
 
 import { Plus, Trash2 } from 'lucide-react'
+import { tUi, useUiLanguage } from '@/i18n/ui.text'
 
 export interface Meaning {
   id: string
@@ -33,11 +34,12 @@ export function VocabularyMeaningsForm({
   onUpdateExample,
   onRemoveExample,
 }: VocabularyMeaningsFormProps) {
+  useUiLanguage()
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
-          Nghĩa & Ví Dụ Minh Họa ({meanings.length})
+          {tUi('Nghĩa & Ví Dụ Minh Họa (')}{meanings.length})
         </h3>
         <button
           type="button"
@@ -45,7 +47,7 @@ export function VocabularyMeaningsForm({
           className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 text-xs font-bold hover:bg-indigo-100 transition-colors cursor-pointer"
         >
           <Plus className="w-4 h-4" />
-          <span>Thêm Nghĩa Mới</span>
+          <span>{tUi('Thêm Nghĩa Mới')}</span>
         </button>
       </div>
 
@@ -63,7 +65,7 @@ export function VocabularyMeaningsForm({
                 type="button"
                 onClick={() => onRemoveMeaning(meaning.id)}
                 className="text-slate-400 hover:text-rose-500 transition-colors cursor-pointer"
-                title="Xóa nghĩa này"
+                title={tUi('Xóa nghĩa này')}
               >
                 <Trash2 className="w-4 h-4" />
               </button>
@@ -73,21 +75,21 @@ export function VocabularyMeaningsForm({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1">
               <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                Nghĩa ngắn tiếng Việt <span className="text-rose-500">*</span>
+                {tUi('Nghĩa ngắn tiếng Việt')} <span className="text-rose-500">*</span>
               </label>
               <input
                 type="text"
                 required
                 value={meaning.short_meaning_vi}
                 onChange={(e) => onUpdateMeaning(meaning.id, 'short_meaning_vi', e.target.value)}
-                placeholder="VD: hợp tác, cộng tác"
+                placeholder={tUi('VD: hợp tác, cộng tác')}
                 className="w-full h-10 px-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:border-indigo-500"
               />
             </div>
 
             <div className="space-y-1">
               <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                Định nghĩa tiếng Anh (English Definition)
+                {tUi('Định nghĩa tiếng Anh (English Definition)')}
               </label>
               <input
                 type="text"
@@ -102,7 +104,7 @@ export function VocabularyMeaningsForm({
           <div className="space-y-2 pt-2">
             <div className="flex items-center justify-between">
               <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                Ví dụ mẫu câu (Example Sentences)
+                {tUi('Ví dụ mẫu câu (Example Sentences)')}
               </label>
               <button
                 type="button"
@@ -110,7 +112,7 @@ export function VocabularyMeaningsForm({
                 className="text-xs text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1 cursor-pointer"
               >
                 <Plus className="w-3 h-3" />
-                <span>Thêm câu ví dụ</span>
+                <span>{tUi('Thêm câu ví dụ')}</span>
               </button>
             </div>
 
@@ -120,7 +122,7 @@ export function VocabularyMeaningsForm({
                   type="text"
                   value={ex}
                   onChange={(e) => onUpdateExample(meaning.id, exIdx, e.target.value)}
-                  placeholder={`Câu ví dụ #${exIdx + 1}...`}
+                  placeholder={tUi('Câu ví dụ #{{v0}}...', { v0: exIdx + 1 })}
                   className="w-full h-9 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:border-indigo-500"
                 />
                 {meaning.examples.length > 1 && (

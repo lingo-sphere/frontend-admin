@@ -6,6 +6,7 @@ import { X, Headphones, Sparkles } from 'lucide-react'
 import { CustomSelect } from '@/components/custom.select'
 import { NumberInput } from '@/components/number.input'
 import { ConfirmModal } from '@/components/confirm.modal'
+import { tUi, useUiLanguage } from '@/i18n/ui.text'
 
 interface CreateExamModalProps {
   isOpen: boolean
@@ -18,6 +19,7 @@ export function CreateExamModal({
   onClose,
   onSubmit,
 }: CreateExamModalProps) {
+  useUiLanguage()
   const { i18n } = useTranslation()
   const isVi = i18n.language === 'vi'
 
@@ -108,7 +110,7 @@ export function CreateExamModal({
                   <Headphones className="w-4 h-4" />
                 </div>
                 <div className="min-w-0">
-                  <p className="text-xs font-bold leading-tight">TOEIC 2 Kỹ Năng</p>
+                  <p className="text-xs font-bold leading-tight">{tUi('TOEIC 2 Kỹ Năng')}</p>
                   <p className="text-[10px] text-slate-400 truncate mt-0.5">Listening & Reading</p>
                 </div>
               </button>
@@ -129,7 +131,7 @@ export function CreateExamModal({
                   <Sparkles className="w-4 h-4" />
                 </div>
                 <div className="min-w-0">
-                  <p className="text-xs font-bold leading-tight">TOEIC 4 Kỹ Năng</p>
+                  <p className="text-xs font-bold leading-tight">{tUi('TOEIC 4 Kỹ Năng')}</p>
                   <p className="text-[10px] text-slate-400 truncate mt-0.5">Full L-R-S-W</p>
                 </div>
               </button>

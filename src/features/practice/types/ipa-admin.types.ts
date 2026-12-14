@@ -1,7 +1,8 @@
+import { tUi } from '@/i18n/ui.text'
 export const ipaTypes = ['MINIMAL_PAIR_LISTEN', 'PHONEME_LISTEN', 'WORD_TRANSCRIPTION'] as const
 export type IpaExerciseType = typeof ipaTypes[number]
 export const ipaTypeLabels: Record<IpaExerciseType, string> = {
-  MINIMAL_PAIR_LISTEN: 'Cặp âm tối thiểu', PHONEME_LISTEN: 'Nghe chọn âm', WORD_TRANSCRIPTION: 'Chọn phiên âm',
+  get MINIMAL_PAIR_LISTEN() { return tUi('Cặp âm tối thiểu') }, get PHONEME_LISTEN() { return tUi('Nghe chọn âm') }, get WORD_TRANSCRIPTION() { return tUi('Chọn phiên âm') },
 }
 export const ipaLevels = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2']
 export const ipaAudioFields = ['audio_url', 'audio_url_us', 'audio_url_uk', 'example_audio_url', 'example_audio_url_us', 'example_audio_url_uk'] as const

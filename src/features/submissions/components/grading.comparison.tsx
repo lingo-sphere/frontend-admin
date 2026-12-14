@@ -4,6 +4,7 @@ import {
   evaluateDiscrepancy,
   gradingComparison,
 } from '@/features/submissions/helpers/grading.comparison'
+import { tUi, useUiLanguage } from '@/i18n/ui.text'
 
 export function GradingComparison({
   aiScore,
@@ -24,6 +25,7 @@ export function GradingComparison({
   recheckedByTeacher?: boolean
   recheckNote?: string | null
 }) {
+  useUiLanguage()
   const comparison = gradingComparison(aiScore, teacherScore)
   const discrepancy = evaluateDiscrepancy({
     aiScore,
@@ -45,12 +47,12 @@ export function GradingComparison({
   const displayAi = isToeicRaw ? `${discrepancy.ai_raw_score}/${discrepancy.max_score}` : String(aiScore)
   const displayTeacher = isToeicRaw ? `${discrepancy.teacher_raw_score}/${discrepancy.max_score}` : String(teacherScore)
   const displayDelta = isToeicRaw
-    ? `${discrepancy.raw_delta! > 0 ? '+' : ''}${discrepancy.raw_delta} bậc`
+    ? tUi('{{v0}}{{v1}} bậc', { v0: discrepancy.raw_delta! > 0 ? '+' : '', v1: discrepancy.raw_delta })
     : `${delta! > 0 ? '+' : ''}${delta}`
 
   return (
     <section
-      aria-label="Đối chiếu điểm AI và giáo viên"
+      aria-label={tUi('Đối chiếu điểm AI và giáo viên')}
       aria-live="polite"
       className={`rounded-2xl border p-4 shadow-2xs space-y-3 ${
         isLarge
@@ -75,10 +77,10 @@ export function GradingComparison({
           </span>
           <div className="min-w-0">
             <p className="text-xs font-bold text-slate-900 dark:text-slate-100 truncate">
-              Đối chiếu AI · Giáo viên
+              {tUi('Đối chiếu AI · Giáo viên')}
             </p>
             <p className="text-[11px] text-slate-500 dark:text-slate-400">
-              {isToeicRaw ? `Thang TOEIC (0–${discrepancy.max_score})` : 'Thang 100 điểm'}
+              {isToeicRaw ? `Thang TOEIC (0–${discrepancy.max_score})` : tUi('Thang 100 điểm')}
             </p>
           </div>
         </div>
@@ -101,15 +103,15 @@ export function GradingComparison({
             <span>
               {isLarge
                 ? recheckedByTeacher
-                  ? 'Lệch lớn · Đã rà soát'
+                  ? tUi('Lệch lớn · Đã rà soát')
                   : isToeicRaw
-                    ? `Vượt ±${discrepancy.threshold_points} bậc`
-                    : `Vượt ±${discrepancy.threshold_points}`
+                    ? tUi('Vượt ±{{v0}} bậc', { v0: discrepancy.threshold_points })
+                    : tUi('Vượt ±{{v0}}', { v0: discrepancy.threshold_points })
                 : isModerate
-                  ? 'Chênh lệch vừa phải'
+                  ? tUi('Chênh lệch vừa phải')
                   : isToeicRaw
-                    ? 'Thống nhất'
-                    : `Đạt ngưỡng ±${comparison.threshold_points}`}
+                    ? tUi('Thống nhất')
+                    : tUi('Đạt ngưỡng ±{{v0}}', { v0: comparison.threshold_points })}
             </span>
           </span>
         )}
@@ -118,14 +120,14 @@ export function GradingComparison({
       {delta === null ? (
         <p className="text-xs text-slate-500 dark:text-slate-400 rounded-xl bg-slate-50 dark:bg-slate-800/50 px-3 py-2.5">
           {comparison.ai_score !== null
-            ? 'Chưa đủ phiếu chấm để đối chiếu với điểm AI gốc.'
-            : 'Chưa có điểm AI hợp lệ để đối chiếu.'}
+            ? tUi('Chưa đủ phiếu chấm để đối chiếu với điểm AI gốc.')
+            : tUi('Chưa có điểm AI hợp lệ để đối chiếu.')}
         </p>
       ) : (
         <div className="grid grid-cols-3 gap-2 text-center">
           <div className="rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/60 px-2 py-2">
             <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">
-              AI gốc
+              {tUi('AI gốc')}
             </p>
             <p className="text-sm font-black tabular-nums text-indigo-600 dark:text-indigo-400 mt-0.5">
               {displayAi}
@@ -133,7 +135,7 @@ export function GradingComparison({
           </div>
           <div className="rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/60 px-2 py-2">
             <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">
-              Giáo viên
+              {tUi('Giáo viên')}
             </p>
             <p className="text-sm font-black tabular-nums text-emerald-600 dark:text-emerald-400 mt-0.5">
               {displayTeacher}
@@ -149,7 +151,7 @@ export function GradingComparison({
             }`}
           >
             <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">
-              Chênh lệch
+              {tUi('Chênh lệch')}
             </p>
             <p
               className={`text-sm font-black tabular-nums mt-0.5 ${
@@ -169,7 +171,7 @@ export function GradingComparison({
       )}
 
       <p className="text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
-        Điểm AI gốc được giữ nguyên; hệ thống chỉ lưu đối chiếu theo từng lần giáo viên duyệt.
+        {tUi('Điểm AI gốc được giữ nguyên; hệ thống chỉ lưu đối chiếu theo từng lần giáo viên duyệt.')}
       </p>
 
       {isLarge && (
@@ -178,20 +180,20 @@ export function GradingComparison({
             <ShieldAlert className="w-3.5 h-3.5 shrink-0" />
             <span>
               {recheckedByTeacher
-                ? 'Giáo viên đã rà soát lại bài gốc và xác nhận kết quả chấm này.'
-                : 'Chênh lệch lớn chưa phải kết luận AI chấm sai. Cần đối chiếu rubric và bằng chứng trong bài gốc.'}
+                ? tUi('Giáo viên đã rà soát lại bài gốc và xác nhận kết quả chấm này.')
+                : tUi('Chênh lệch lớn chưa phải kết luận AI chấm sai. Cần đối chiếu rubric và bằng chứng trong bài gốc.')}
             </span>
           </p>
           {recheckNote && (
             <p className="font-normal text-slate-700 dark:text-slate-200">
-              <strong>Lý do rà soát:</strong> {recheckNote}
+              <strong>{tUi('Lý do rà soát:')}</strong> {recheckNote}
             </p>
           )}
         </div>
       )}
       {!isLarge && isModerate && (
         <p className="text-[11px] font-medium leading-relaxed text-amber-800 dark:text-amber-200 rounded-xl bg-amber-100/70 dark:bg-amber-950/50 px-3 py-2">
-          Chênh lệch mức vừa phải. Cần đối chiếu rubric và bằng chứng trong bài gốc khi xem lại.
+          {tUi('Chênh lệch mức vừa phải. Cần đối chiếu rubric và bằng chứng trong bài gốc khi xem lại.')}
         </p>
       )}
     </section>

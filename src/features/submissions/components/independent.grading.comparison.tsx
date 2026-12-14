@@ -25,6 +25,7 @@ import {
   type DiscrepantArea,
   type DiscrepancyEvaluation,
 } from '@/features/submissions/helpers/grading.comparison'
+import { tUi, useUiLanguage } from '@/i18n/ui.text'
 
 interface DiscrepancyRecheckInfo {
   triggered?: boolean
@@ -98,6 +99,7 @@ function scorePercent(score: number | null | undefined): number {
 }
 
 export function IndependentGradingComparison({ endpoint }: { endpoint: string }) {
+  useUiLanguage()
   const reviewer = useAuthStore((s) => s.user?.user_id || s.profile?.user_id)
   const query = useQuery({
     queryKey: ['independent-comparison', endpoint, reviewer],
@@ -140,7 +142,7 @@ export function IndependentGradingComparison({ endpoint }: { endpoint: string })
         role="alert"
         className="rounded-2xl border border-rose-200 dark:border-rose-900/60 bg-rose-50/70 dark:bg-rose-950/30 p-4 text-xs font-medium text-rose-700 dark:text-rose-300"
       >
-        Không nhận được dữ liệu đối chiếu từ máy chủ.
+        {tUi('Không nhận được dữ liệu đối chiếu từ máy chủ.')}
       </div>
     )
   }
@@ -151,7 +153,7 @@ export function IndependentGradingComparison({ endpoint }: { endpoint: string })
         {data.children?.map((s) => (
           <section key={s.id} className="space-y-2">
             <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100">
-              Đối chiếu {s.skill}
+              {tUi('Đối chiếu')} {s.skill}
             </h2>
             <IndependentGradingComparison
               endpoint={`/progress/teacher/independent/submissions/${s.id}`}
@@ -166,7 +168,7 @@ export function IndependentGradingComparison({ endpoint }: { endpoint: string })
   const approvedAi = data.consensus?.method === 'ADMIN_APPROVED_AI'
   const consensusScore = data.consensus?.score ?? data.consensus?.final_score ?? data.official_score ?? null
   const teacherScore = ratings[0]?.score ?? consensusScore
-  const teacherName = ratings[0]?.reviewer_name || ratings[0]?.label || 'Giáo viên'
+  const teacherName = ratings[0]?.reviewer_name || ratings[0]?.label || tUi('Giáo viên')
   const teacherFeedback =
     ratings.map((r) => r.feedback?.trim()).find(Boolean) || data.consensus?.feedback?.trim() || ''
   const aiOutcomeText = outcomeLabel(data.ai_outcome)
@@ -195,15 +197,15 @@ export function IndependentGradingComparison({ endpoint }: { endpoint: string })
   const agreement = agreementLevel(discrepancy, Boolean(recheckInfo?.confirmed))
 
   const officialLabel = approvedAi
-    ? 'Điểm chính thức (theo AI)'
+    ? tUi('Điểm chính thức (theo AI)')
     : data.section === 'OBJECTIVE'
-      ? 'Điểm trắc nghiệm'
-      : 'Điểm chốt chính thức'
+      ? tUi('Điểm trắc nghiệm')
+      : tUi('Điểm chốt chính thức')
 
   const markers = [
     { key: 'ai', label: 'AI', score: aiScore, dot: 'bg-indigo-500', ring: 'ring-indigo-200 dark:ring-indigo-900' },
     { key: 'teacher', label: 'GV', score: teacherScore, dot: 'bg-teal-500', ring: 'ring-teal-200 dark:ring-teal-900' },
-    { key: 'official', label: 'Chốt', score: consensusScore, dot: 'bg-emerald-600', ring: 'ring-emerald-200 dark:ring-emerald-900' },
+    { key: 'official', label: tUi('Chốt'), score: consensusScore, dot: 'bg-emerald-600', ring: 'ring-emerald-200 dark:ring-emerald-900' },
   ].filter((m) => m.score != null)
 
   return (
@@ -225,10 +227,10 @@ export function IndependentGradingComparison({ endpoint }: { endpoint: string })
             </div>
             <div>
               <h2 className="text-[15px] font-bold leading-tight text-slate-900 dark:text-white">
-                Đối chiếu kết quả chấm
+                {tUi('Đối chiếu kết quả chấm')}
               </h2>
               <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                AI chấm trước → giáo viên chấm độc lập → chốt điểm chính thức cho học viên
+                {tUi('AI chấm trước → giáo viên chấm độc lập → chốt điểm chính thức cho học viên')}
               </p>
             </div>
           </div>
@@ -245,7 +247,7 @@ export function IndependentGradingComparison({ endpoint }: { endpoint: string })
               className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 shadow-2xs transition-colors hover:bg-slate-50 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
             >
               <RotateCcw className={`size-3.5 ${query.isFetching ? 'animate-spin' : ''}`} />
-              <span>Làm mới</span>
+              <span>{tUi('Làm mới')}</span>
             </button>
           </div>
         </div>
@@ -259,21 +261,21 @@ export function IndependentGradingComparison({ endpoint }: { endpoint: string })
           <ScoreStage
             tone="indigo"
             step="01"
-            title="AI đánh giá"
+            title={tUi('AI đánh giá')}
             icon={<Sparkles className="size-4" />}
             score={aiScore}
-            emptyText="Chưa có điểm AI"
-            caption={aiOutcomeText || 'Đánh giá tự động từ AI'}
+            emptyText={tUi('Chưa có điểm AI')}
+            caption={aiOutcomeText || tUi('Đánh giá tự động từ AI')}
           />
           <StageArrow />
           <ScoreStage
             tone="teal"
             step="02"
-            title="Giáo viên chấm"
+            title={tUi('Giáo viên chấm')}
             icon={<UserCheck className="size-4" />}
             score={teacherScore}
-            emptyText="Chưa chấm"
-            caption={teacherScore != null ? teacherName : 'Đang chờ giáo viên chấm độc lập'}
+            emptyText={tUi('Chưa chấm')}
+            caption={teacherScore != null ? teacherName : tUi('Đang chờ giáo viên chấm độc lập')}
           />
           <StageArrow />
           <ScoreStage
@@ -282,10 +284,10 @@ export function IndependentGradingComparison({ endpoint }: { endpoint: string })
             title={officialLabel}
             icon={isFinalized ? <CheckCircle2 className="size-4" /> : <Award className="size-4" />}
             score={consensusScore}
-            emptyText="Chưa chốt"
+            emptyText={tUi('Chưa chốt')}
             caption={
               finalOutcomeText ||
-              (consensusScore != null ? 'Điểm ghi nhận cho học viên' : 'Chưa phát hành điểm chốt')
+              (consensusScore != null ? tUi('Điểm ghi nhận cho học viên') : tUi('Chưa phát hành điểm chốt'))
             }
             highlight
           />
@@ -296,7 +298,7 @@ export function IndependentGradingComparison({ endpoint }: { endpoint: string })
           <div className="grid gap-4 rounded-2xl border border-slate-200/80 bg-slate-50/60 p-4 dark:border-slate-800 dark:bg-slate-950/40 md:grid-cols-[1fr_auto] md:items-center">
             <div className="min-w-0 space-y-2">
               <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                <span>Vị trí điểm trên thang 100</span>
+                <span>{tUi('Vị trí điểm trên thang 100')}</span>
                 <span className="flex items-center gap-3 normal-case tracking-normal">
                   {markers.map((m) => (
                     <span key={m.key} className="inline-flex items-center gap-1 font-semibold">
@@ -341,11 +343,11 @@ export function IndependentGradingComparison({ endpoint }: { endpoint: string })
                   <agreement.icon className="size-5" />
                 </span>
                 <div className="min-w-0">
-                  <p className="text-[11px] font-bold uppercase tracking-wider opacity-80">Lệch AI ↔ GV</p>
+                  <p className="text-[11px] font-bold uppercase tracking-wider opacity-80">{tUi('Lệch AI ↔ GV')}</p>
                   <p className="text-lg font-black tabular-nums leading-tight">
                     {discrepancy.unit === 'TOEIC_RAW' && discrepancy.raw_delta != null
-                      ? `${discrepancy.raw_delta > 0 ? '+' : ''}${discrepancy.raw_delta} bậc (/${discrepancy.max_score})`
-                      : `${gap > 0 ? '+' : ''}${gap} điểm`}
+                      ? tUi('{{v0}}{{v1}} bậc (/{{v2}})', { v0: discrepancy.raw_delta > 0 ? '+' : '', v1: discrepancy.raw_delta, v2: discrepancy.max_score })
+                      : tUi('{{v0}}{{v1}} điểm', { v0: gap > 0 ? '+' : '', v1: gap })}
                   </p>
                   <p className="text-[11px] font-semibold">{agreement.label}</p>
                 </div>
@@ -360,26 +362,26 @@ export function IndependentGradingComparison({ endpoint }: { endpoint: string })
               <ShieldAlert className="size-4 shrink-0 text-amber-600 dark:text-amber-400" />
               <span>
                 {recheckInfo.confirmed
-                  ? 'Giáo viên đã rà soát lại bài gốc và xác nhận giữ quyết định dù lệch lớn với AI'
-                  : 'Giáo viên đã rà soát và điều chỉnh lại điểm sau cảnh báo chênh lệch lớn'}
+                  ? tUi('Giáo viên đã rà soát lại bài gốc và xác nhận giữ quyết định dù lệch lớn với AI')
+                  : tUi('Giáo viên đã rà soát và điều chỉnh lại điểm sau cảnh báo chênh lệch lớn')}
               </span>
             </p>
             {recheckInfo.revised_after_recheck &&
               recheckInfo.initial_teacher_score != null &&
               recheckInfo.final_teacher_score != null && (
                 <p className="font-mono text-[11px] text-amber-800 dark:text-amber-300">
-                  Điều chỉnh khi rà soát: {recheckInfo.initial_teacher_score}/100 → {recheckInfo.final_teacher_score}/100
+                  {tUi('Điều chỉnh khi rà soát:')} {recheckInfo.initial_teacher_score}/100 → {recheckInfo.final_teacher_score}/100
                 </p>
               )}
             {recheckInfo.recheck_note && (
               <p className="whitespace-pre-wrap text-slate-700 dark:text-slate-200">
-                <strong className="font-semibold">Lý do xác nhận:</strong> {recheckInfo.recheck_note}
+                <strong className="font-semibold">{tUi('Lý do xác nhận:')}</strong> {recheckInfo.recheck_note}
               </p>
             )}
             {Array.isArray(recheckInfo.flagged_areas) && recheckInfo.flagged_areas.length > 0 && (
               <div className="flex flex-wrap items-center gap-1.5 pt-1">
                 <span className="font-semibold text-amber-800 dark:text-amber-300">
-                  Mục đã được đánh dấu rà soát:
+                  {tUi('Mục đã được đánh dấu rà soát:')}
                 </span>
                 {recheckInfo.flagged_areas.map((area) => (
                   <span
@@ -398,7 +400,7 @@ export function IndependentGradingComparison({ endpoint }: { endpoint: string })
           <div className="space-y-3 rounded-2xl border border-slate-200/80 bg-slate-50/60 p-4 dark:border-slate-800 dark:bg-slate-950/40">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
-                Đối chiếu chi tiết theo từng tiêu chí (AI ↔ Giáo viên)
+                {tUi('Đối chiếu chi tiết theo từng tiêu chí (AI ↔ Giáo viên)')}
               </p>
               <span className="text-[11px] text-slate-500 dark:text-slate-400">
                 Tiêu chí lệch &gt; 15 điểm được đánh dấu đỏ
@@ -432,7 +434,7 @@ export function IndependentGradingComparison({ endpoint }: { endpoint: string })
                       {item.delta_points != null && (
                         <span className={`shrink-0 rounded-full px-2 py-0.5 font-mono text-[10.5px] font-bold tabular-nums ${deltaPill}`}>
                           {item.delta_points > 0 ? '+' : ''}
-                          {item.delta_points}đ
+                          {item.delta_points}{tUi('đ')}
                         </span>
                       )}
                     </div>
@@ -459,7 +461,7 @@ export function IndependentGradingComparison({ endpoint }: { endpoint: string })
             />
             <figcaption className="mb-2 flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
               <MessageSquareText className="size-3.5" />
-              Nhận xét của {teacherName}
+              {tUi('Nhận xét của')} {teacherName}
             </figcaption>
             <blockquote className="relative whitespace-pre-wrap border-l-[3px] border-emerald-400 pl-4 text-[13px] leading-6 text-slate-700 dark:text-slate-200">
               {teacherFeedback}
@@ -476,8 +478,8 @@ function agreementLevel(discrepancy: DiscrepancyEvaluation, recheckedConfirmed: 
   if (discrepancy.is_large) {
     return {
       label: recheckedConfirmed
-        ? 'Chênh lệch lớn · Đã rà soát xác nhận'
-        : 'Chênh lệch lớn (cần đối chiếu rubric)',
+        ? tUi('Chênh lệch lớn · Đã rà soát xác nhận')
+        : tUi('Chênh lệch lớn (cần đối chiếu rubric)'),
       icon: TriangleAlert,
       className:
         'border-rose-200 bg-rose-50 text-rose-800 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-200',
@@ -490,7 +492,7 @@ function agreementLevel(discrepancy: DiscrepancyEvaluation, recheckedConfirmed: 
       : discrepancy.absolute_delta_points != null && discrepancy.absolute_delta_points <= 5
   if (isClose) {
     return {
-      label: 'AI và giáo viên thống nhất',
+      label: tUi('AI và giáo viên thống nhất'),
       icon: CheckCircle2,
       className:
         'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-200',
@@ -498,7 +500,7 @@ function agreementLevel(discrepancy: DiscrepancyEvaluation, recheckedConfirmed: 
     }
   }
   return {
-    label: 'Chênh lệch vừa phải',
+    label: tUi('Chênh lệch vừa phải'),
     icon: Scale,
     className:
       'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-200',
@@ -549,6 +551,7 @@ function ScoreStage({
   caption: string
   highlight?: boolean
 }) {
+  useUiLanguage()
   const t = STAGE_TONES[tone]
   const pct = scorePercent(score)
   const radius = 30
@@ -593,7 +596,7 @@ function ScoreStage({
 
       <div className="min-w-0 flex-1 space-y-1">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-[10px] font-black tracking-[0.18em] text-slate-400">BƯỚC {step}</span>
+          <span className="text-[10px] font-black tracking-[0.18em] text-slate-400">{tUi('BƯỚC')} {step}</span>
           <span className={`flex size-7 shrink-0 items-center justify-center rounded-lg ${t.chip}`}>{icon}</span>
         </div>
         <p className={`text-[13px] font-bold leading-tight ${t.text}`}>{title}</p>

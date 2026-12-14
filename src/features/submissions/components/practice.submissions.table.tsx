@@ -34,6 +34,7 @@ import { practiceTeacherAssessment } from '@/features/submissions/helpers/practi
 import { evaluateDiscrepancy } from '@/features/submissions/helpers/grading.comparison'
 import { userService } from '@/features/users/services/user.service'
 import { useReviewerNames } from '@/features/submissions/hooks/use.reviewer.names'
+import { tUi, useUiLanguage, uiLocale } from '@/i18n/ui.text'
 
 const { RangePicker } = DatePicker
 
@@ -41,6 +42,7 @@ export function PracticeSubmissionsTable({ skill, onOpenReview }: {
   skill: PracticeSkill
   onOpenReview?: (id: string) => void
 }) {
+  useUiLanguage()
   const navigate = useNavigate()
   const [statuses, setStatuses] = useState<string[]>([])
   const [standards, setStandards] = useState<string[]>([])
@@ -121,10 +123,10 @@ export function PracticeSubmissionsTable({ skill, onOpenReview }: {
   const retry = useMutation({
     mutationFn: (id: string) => practiceReviewService.retry(skill, id),
     onSuccess: () => {
-      toast.success('Đã chấm lại bài luyện tập')
+      toast.success(tUi('Đã chấm lại bài luyện tập'))
       void client.invalidateQueries({ queryKey: ['practice-submissions'] })
     },
-    onError: (error: Error) => toast.error(error.message || 'Chưa chấm được, bài vẫn được giữ để thử lại'),
+    onError: (error: Error) => toast.error(error.message || tUi('Chưa chấm được, bài vẫn được giữ để thử lại')),
   })
 
   const columns: DataTableColumn<PracticeSubmission>[] = [
@@ -137,7 +139,7 @@ export function PracticeSubmissionsTable({ skill, onOpenReview }: {
       render: (item) => {
         const profile = profilesMap?.get(item.user_id)
         const displayName =
-          item.user_full_name || profile?.full_name || item.user_email || profile?.email || item.user_id || 'Học viên'
+          item.user_full_name || profile?.full_name || item.user_email || profile?.email || item.user_id || tUi('Học viên')
         const email = item.user_email || profile?.email || ''
         const avatarSrc = item.user_avatar || profile?.avatar_url || undefined
         return (
@@ -157,7 +159,7 @@ export function PracticeSubmissionsTable({ skill, onOpenReview }: {
       sortable: true,
       width: SUBMISSION_COLUMN_WIDTHS.title,
       minWidth: 150,
-      render: (item) => <TableTextCell text={item.title || 'Bài luyện tập'} />,
+      render: (item) => <TableTextCell text={item.title || tUi('Bài luyện tập')} />,
     },
     {
       key: 'type',
@@ -214,10 +216,10 @@ export function PracticeSubmissionsTable({ skill, onOpenReview }: {
         const isLarge = Boolean(comparison?.is_large_discrepancy ?? evalDisc?.is_large)
         const discLabel =
           evalDisc?.unit === 'TOEIC_RAW' && evalDisc.raw_delta != null
-            ? `Lệch ${evalDisc.raw_delta > 0 ? '+' : ''}${evalDisc.raw_delta} bậc`
+            ? tUi('Lệch {{v0}}{{v1}} bậc', { v0: evalDisc.raw_delta > 0 ? '+' : '', v1: evalDisc.raw_delta })
             : evalDisc?.delta_points != null
-              ? `Lệch ${evalDisc.delta_points > 0 ? '+' : ''}${Math.round(evalDisc.delta_points)}đ`
-              : 'Lệch lớn'
+              ? tUi('Lệch {{v0}}{{v1}}đ', { v0: evalDisc.delta_points > 0 ? '+' : '', v1: Math.round(evalDisc.delta_points) })
+              : tUi('Lệch lớn')
         return (
           <SubmissionTeacherAssessmentCell
             blindRequired={item.blind_required}
@@ -237,7 +239,7 @@ export function PracticeSubmissionsTable({ skill, onOpenReview }: {
                           label: discLabel,
                           rechecked: Boolean(comparison?.rechecked_by_teacher),
                           tooltip: comparison?.recheck_note
-                            ? `Đã rà soát xác nhận: ${comparison.recheck_note}`
+                            ? tUi('Đã rà soát xác nhận: {{v0}}', { v0: comparison.recheck_note })
                             : undefined,
                         }
                       : null,
@@ -263,7 +265,7 @@ export function PracticeSubmissionsTable({ skill, onOpenReview }: {
           const isFailed = item.status === 'FAILED'
           return (
             <SubmissionStatusBadge
-              label={isFailed ? 'Chấm lỗi' : 'Đang chấm'}
+              label={isFailed ? tUi('Chấm lỗi') : tUi('Đang chấm')}
               tone={isFailed ? 'rose' : 'blue'}
               icon={isFailed ? 'alert' : 'clock'}
               tooltip={item.error}
@@ -273,20 +275,20 @@ export function PracticeSubmissionsTable({ skill, onOpenReview }: {
         if (item.review?.status === 'CLAIMED') {
           return (
             <SubmissionStatusBadge
-              label="Đang chấm"
+              label={tUi('Đang chấm')}
               tone="indigo"
               icon="clock"
-              tooltip={`Đang chấm: ${item.review.claimed_name || item.review.claimed_by || ''}`}
+              tooltip={tUi('Đang chấm: {{v0}}', { v0: item.review.claimed_name || item.review.claimed_by || '' })}
             />
           )
         }
         if (item.review?.status === 'REQUESTED') {
-          return <SubmissionStatusBadge label="Yêu cầu phúc khảo" tone="amber" icon="clock" />
+          return <SubmissionStatusBadge label={tUi('Yêu cầu phúc khảo')} tone="amber" icon="clock" />
         }
         if (item.review?.status === 'RESOLVED') {
-          return <SubmissionStatusBadge label="Đã kiểm tra" tone="emerald" icon="check" />
+          return <SubmissionStatusBadge label={tUi('Đã kiểm tra')} tone="emerald" icon="check" />
         }
-        return <SubmissionStatusBadge label="AI đã chấm" tone="slate" icon="sparkles" />
+        return <SubmissionStatusBadge label={tUi('AI đã chấm')} tone="slate" icon="sparkles" />
       },
     },
     {
@@ -331,7 +333,7 @@ export function PracticeSubmissionsTable({ skill, onOpenReview }: {
             <div className="flex flex-col items-center gap-1.5">
               {canOpenDetail && (
                 <SubmissionActionButton
-                  label={isReadOnly ? 'Xem bài' : 'Chấm bài'}
+                  label={isReadOnly ? tUi('Xem bài') : tUi('Chấm bài')}
                   onClick={openDetail}
                 />
               )}
@@ -343,7 +345,7 @@ export function PracticeSubmissionsTable({ skill, onOpenReview }: {
                   onClick={() => retry.mutate(item.id)}
                   className="rounded-xl text-[11px] font-semibold whitespace-nowrap"
                 >
-                  Thử lại
+                  {tUi('Thử lại')}
                 </Button>
               )}
             </div>
@@ -352,7 +354,7 @@ export function PracticeSubmissionsTable({ skill, onOpenReview }: {
         if (!canOpenDetail) return <span className="text-xs text-slate-400">—</span>
         return (
           <SubmissionActionButton
-            label={isReadOnly ? 'Xem bài' : 'Xem & chấm'}
+            label={isReadOnly ? tUi('Xem bài') : tUi('Xem & chấm')}
             onClick={openDetail}
           />
         )
@@ -371,8 +373,8 @@ export function PracticeSubmissionsTable({ skill, onOpenReview }: {
   return (
     <div className="space-y-6 animate-in fade-in duration-200">
       <SubmissionPageHeader
-        title={`Chấm điểm & Phúc khảo — Luyện tập ${skill === 'SPEAKING' ? 'Speaking' : 'Writing'}`}
-        subtitle="Xem bài làm, đối chiếu điểm AI và xử lý yêu cầu phúc khảo. Yêu cầu chưa giải quyết được ưu tiên theo thời gian gửi."
+        title={tUi('Chấm điểm & Phúc khảo — Luyện tập {{v0}}', { v0: skill === 'SPEAKING' ? 'Speaking' : 'Writing' })}
+        subtitle={tUi('Xem bài làm, đối chiếu điểm AI và xử lý yêu cầu phúc khảo. Yêu cầu chưa giải quyết được ưu tiên theo thời gian gửi.')}
         isRefreshing={query.isFetching}
         onRefresh={() => {
           void query.refetch()
@@ -381,9 +383,9 @@ export function PracticeSubmissionsTable({ skill, onOpenReview }: {
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         <StatCard
-          title="Bài Phù Hợp Bộ Lọc"
-          value={query.data?.total != null ? query.data.total.toLocaleString('vi-VN') : '—'}
-          subtitle="Tổng số bài làm theo tiêu chí đang lọc"
+          title={tUi('Bài Phù Hợp Bộ Lọc')}
+          value={query.data?.total != null ? query.data.total.toLocaleString(uiLocale()) : '—'}
+          subtitle={tUi('Tổng số bài làm theo tiêu chí đang lọc')}
           icon={FileCheck2}
           color="indigo"
           trend={query.data?.total != null && query.data.total > 0 ? `${query.data.total}` : undefined}
@@ -391,9 +393,9 @@ export function PracticeSubmissionsTable({ skill, onOpenReview }: {
           loading={query.isFetching && !query.data}
         />
         <StatCard
-          title="Yêu Cầu Phúc Khảo"
-          value={query.data?.pending != null ? query.data.pending.toLocaleString('vi-VN') : '—'}
-          subtitle="Học viên gửi yêu cầu giáo viên chấm lại"
+          title={tUi('Yêu Cầu Phúc Khảo')}
+          value={query.data?.pending != null ? query.data.pending.toLocaleString(uiLocale()) : '—'}
+          subtitle={tUi('Học viên gửi yêu cầu giáo viên chấm lại')}
           icon={Clock}
           color="amber"
           trend={query.data?.pending != null && query.data.pending > 0 ? `${query.data.pending}` : undefined}
@@ -401,9 +403,9 @@ export function PracticeSubmissionsTable({ skill, onOpenReview }: {
           loading={query.isFetching && !query.data}
         />
         <StatCard
-          title="Đã Kiểm Tra"
-          value={query.data?.reviewed != null ? query.data.reviewed.toLocaleString('vi-VN') : '—'}
-          subtitle="Bài làm đã hoàn tất đánh giá và cập nhật điểm"
+          title={tUi('Đã Kiểm Tra')}
+          value={query.data?.reviewed != null ? query.data.reviewed.toLocaleString(uiLocale()) : '—'}
+          subtitle={tUi('Bài làm đã hoàn tất đánh giá và cập nhật điểm')}
           icon={CheckCircle2}
           color="emerald"
           trend={
@@ -423,13 +425,13 @@ export function PracticeSubmissionsTable({ skill, onOpenReview }: {
         isLoading={query.isLoading}
         error={query.error}
         retry={() => query.refetch()}
-        emptyText="Không có bài luyện tập phù hợp bộ lọc."
+        emptyText={tUi('Không có bài luyện tập phù hợp bộ lọc.')}
         search={search}
         onSearchChange={(value) => {
           setSearch(value)
           setPage(1)
         }}
-        searchPlaceholder="Tìm email, mã học viên hoặc tên bài..."
+        searchPlaceholder={tUi('Tìm email, mã học viên hoặc tên bài...')}
         filterSlot={
           <div className="flex flex-wrap items-center gap-2.5">
             <div className="w-52">
@@ -441,12 +443,12 @@ export function PracticeSubmissionsTable({ skill, onOpenReview }: {
                   setStatuses(values)
                   setPage(1)
                 }}
-                placeholder="Trạng thái bài nộp"
+                placeholder={tUi('Trạng thái bài nộp')}
                 options={[
-                  { value: 'REQUESTED', label: 'Yêu cầu phúc khảo' },
-                  { value: 'RESOLVED', label: 'Đã kiểm tra' },
-                  { value: 'NONE', label: 'Chưa kiểm tra' },
-                  ...(isAdmin ? [{ value: 'FAILED', label: 'Bài chưa chấm xong / lỗi' }] : []),
+                  { value: 'REQUESTED', label: tUi('Yêu cầu phúc khảo') },
+                  { value: 'RESOLVED', label: tUi('Đã kiểm tra') },
+                  { value: 'NONE', label: tUi('Chưa kiểm tra') },
+                  ...(isAdmin ? [{ value: 'FAILED', label: tUi('Bài chưa chấm xong / lỗi') }] : []),
                 ]}
               />
             </div>
@@ -459,9 +461,9 @@ export function PracticeSubmissionsTable({ skill, onOpenReview }: {
                   setStandards(values)
                   setPage(1)
                 }}
-                placeholder="Thang điểm"
+                placeholder={tUi('Thang điểm')}
                 options={[
-                  { value: 'PRACTICAL', label: 'Thực hành /100' },
+                  { value: 'PRACTICAL', label: tUi('Thực hành /100') },
                   { value: 'TOEIC', label: 'TOEIC' },
                 ]}
               />
@@ -474,7 +476,7 @@ export function PracticeSubmissionsTable({ skill, onOpenReview }: {
                   setPage(1)
                 }}
                 format="DD/MM/YYYY"
-                placeholder={['Từ ngày', 'Đến ngày']}
+                placeholder={[tUi('Từ ngày'), tUi('Đến ngày')]}
                 allowClear
                 className="w-full rounded-xl border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs h-10 shadow-2xs"
               />

@@ -1,6 +1,7 @@
 // Banner cấu hình định danh vai trò, thống kê độ phủ quyền theo HTTP Method và cảnh báo phạm vi ảnh hưởng.
 
 import { ShieldCheck, AlertTriangle, Users, X, RotateCcw, Lock } from 'lucide-react'
+import { tUi, useUiLanguage } from '@/i18n/ui.text'
 
 export interface RoleMethodBreakdown {
   GET: number
@@ -52,6 +53,7 @@ export function RoleInfoPanel({
   onToggleActive,
   onResetChanges,
 }: RoleInfoPanelProps) {
+  useUiLanguage()
   const progressPercent =
     totalAssignableCount > 0 ? Math.round((selectedCount / totalAssignableCount) * 100) : 0
 
@@ -72,12 +74,12 @@ export function RoleInfoPanel({
               <div className="md:col-span-7 space-y-1.5">
                 <label className="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 flex items-center justify-between gap-2">
                   <span className="flex items-center gap-1">
-                    <span className="text-rose-500">*</span> Mã định danh Vai trò
+                    <span className="text-rose-500">*</span> {tUi('Mã định danh Vai trò')}
                   </span>
                   {isSystemRole && (
                     <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold normal-case tracking-normal bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-500/25">
                       <Lock className="w-2.5 h-2.5" />
-                      Hệ thống
+                      {tUi('Hệ thống')}
                     </span>
                   )}
                 </label>
@@ -110,7 +112,7 @@ export function RoleInfoPanel({
 
               <div className="md:col-span-5 space-y-1.5">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 block">
-                  Trạng thái hiệu lực
+                  {tUi('Trạng thái hiệu lực')}
                 </span>
                 <div className="h-11 px-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/60 dark:bg-slate-950/60 flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2 min-w-0">
@@ -126,14 +128,14 @@ export function RoleInfoPanel({
                           : 'text-slate-500 dark:text-slate-400'
                       }`}
                     >
-                      {isActive ? 'Đang hoạt động' : 'Tạm vô hiệu hóa'}
+                      {isActive ? tUi('Đang hoạt động') : tUi('Tạm vô hiệu hóa')}
                     </span>
                   </div>
                   <button
                     type="button"
                     onClick={onToggleActive}
                     disabled={isAdminRole}
-                    aria-label="Chuyển trạng thái hoạt động vai trò"
+                    aria-label={tUi('Chuyển trạng thái hoạt động vai trò')}
                     className={`relative inline-flex h-6 w-11 shrink-0 rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
                       isAdminRole ? 'cursor-not-allowed opacity-70' : 'cursor-pointer'
                     } ${isActive ? 'bg-indigo-600' : 'bg-slate-300 dark:bg-slate-700'}`}
@@ -150,13 +152,13 @@ export function RoleInfoPanel({
 
             <div className="space-y-1.5">
               <label className="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 flex items-center gap-1">
-                <span className="text-rose-500">*</span> Miêu tả phạm vi công việc của vai trò
+                <span className="text-rose-500">*</span> {tUi('Miêu tả phạm vi công việc của vai trò')}
               </label>
               <textarea
                 rows={2}
                 value={description}
                 onChange={(e) => onDescriptionChange(e.target.value)}
-                placeholder="VD: Biên tập khóa học, ngân hàng đề thi TOEIC, chấm điểm và hỗ trợ học viên"
+                placeholder={tUi('VD: Biên tập khóa học, ngân hàng đề thi TOEIC, chấm điểm và hỗ trợ học viên')}
                 required
                 className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-950 focus:bg-white dark:focus:bg-slate-950 text-xs sm:text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all resize-none placeholder:text-slate-400"
               />
@@ -167,12 +169,12 @@ export function RoleInfoPanel({
                 <div className="flex items-center gap-2 min-w-0">
                   <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
                   <p className="text-[11px] leading-snug">
-                    Mọi thay đổi của vai trò <strong>{name || 'này'}</strong> sẽ áp dụng tức thì cho cả Backend & giao diện sau khi lưu.
+                    {tUi('Mọi thay đổi của vai trò')} <strong>{name || tUi('này')}</strong> {tUi('sẽ áp dụng tức thì cho cả Backend & giao diện sau khi lưu.')}
                   </p>
                 </div>
                 <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-200/75 dark:bg-amber-500/20 text-[10px] font-extrabold shrink-0">
                   <Users className="w-3 h-3" />
-                  {affectedUserCount} tài khoản ảnh hưởng
+                  {affectedUserCount} {tUi('tài khoản ảnh hưởng')}
                 </span>
               </div>
             )}
@@ -217,18 +219,18 @@ export function RoleInfoPanel({
 
               <div className="flex-1 min-w-0 space-y-1">
                 <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                  Độ phủ quyền hạn
+                  {tUi('Độ phủ quyền hạn')}
                 </p>
                 <div className="flex items-baseline gap-1.5">
                   <span className="text-2xl font-black text-slate-900 dark:text-white tracking-tight">
                     {selectedCount}
                   </span>
                   <span className="text-xs font-bold text-slate-400 dark:text-slate-500">
-                    / {totalAssignableCount} quyền
+                    / {totalAssignableCount} {tUi('quyền')}
                   </span>
                 </div>
                 <p className="text-[11px] font-semibold text-indigo-600 dark:text-indigo-400">
-                  Đang mở {grantedModuleCount} / {totalModuleCount} phân hệ
+                  {tUi('Đang mở')} {grantedModuleCount} / {totalModuleCount} {tUi('phân hệ')}
                 </p>
               </div>
             </div>
@@ -255,7 +257,7 @@ export function RoleInfoPanel({
             {hasUnsavedChanges && (
               <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-200/70 dark:border-slate-800">
                 <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-amber-100/90 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300 border border-amber-300/70 dark:border-amber-500/30">
-                  <span>Thay đổi</span>
+                  <span>{tUi('Thay đổi')}</span>
                   {(addedCount > 0 || removedCount > 0) && (
                     <span>
                       ({addedCount > 0 ? `+${addedCount}` : ''}
@@ -271,7 +273,7 @@ export function RoleInfoPanel({
                     className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold text-slate-600 hover:text-indigo-600 hover:bg-white dark:text-slate-300 dark:hover:text-indigo-400 dark:hover:bg-slate-800 transition-colors cursor-pointer"
                   >
                     <RotateCcw className="w-3 h-3" />
-                    <span>Hoàn tác</span>
+                    <span>{tUi('Hoàn tác')}</span>
                   </button>
                 )}
               </div>

@@ -8,6 +8,7 @@ import { toast } from '@/store/toast.store'
 import type { CourseModule } from '@/features/courses/components/course.basic.info.tab'
 import { ChapterSpeakingWritingCard } from '@/features/courses/components/chapter.speaking.writing.card'
 import { ChapterAssessmentSummary } from '@/features/courses/components/chapter.assessment.summary'
+import { tUi, useUiLanguage } from '@/i18n/ui.text'
 
 interface ChapterAssessmentCardProps {
   module: CourseModule
@@ -28,6 +29,7 @@ export function ChapterAssessmentCard({
   onOpenStudio,
   questionEditor,
 }: ChapterAssessmentCardProps) {
+  useUiLanguage()
   const speakingFileInputRef = useRef<HTMLInputElement>(null)
   const writingFileInputRef = useRef<HTMLInputElement>(null)
 
@@ -52,12 +54,12 @@ export function ChapterAssessmentCard({
     if (!file) return
 
     if (!/\.(pdf|doc|docx|txt|mp3|wav|png|jpg|jpeg)$/i.test(file.name)) {
-      toast.error('Định dạng file không được hỗ trợ')
+      toast.error(tUi('Định dạng file không được hỗ trợ'))
       return
     }
 
     if (file.size > 50 * 1024 * 1024) {
-      toast.error('Dung lượng file không được vượt quá 50MB')
+      toast.error(tUi('Dung lượng file không được vượt quá 50MB'))
       return
     }
 
@@ -73,10 +75,10 @@ export function ChapterAssessmentCard({
             : `Uploaded speaking file: ${file.name}`
         )
       } else {
-        toast.error('Không nhận được đường dẫn file tải lên.')
+        toast.error(tUi('Không nhận được đường dẫn file tải lên.'))
       }
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Lỗi khi tải file lên máy chủ.'
+      const msg = err instanceof Error ? err.message : tUi('Lỗi khi tải file lên máy chủ.')
       toast.error(msg)
     } finally {
       setIsUploadingSpeakingFile(false)
@@ -89,12 +91,12 @@ export function ChapterAssessmentCard({
     if (!file) return
 
     if (!/\.(pdf|doc|docx|txt|png|jpg|jpeg)$/i.test(file.name)) {
-      toast.error('Định dạng file không được hỗ trợ')
+      toast.error(tUi('Định dạng file không được hỗ trợ'))
       return
     }
 
     if (file.size > 50 * 1024 * 1024) {
-      toast.error('Dung lượng file không được vượt quá 50MB')
+      toast.error(tUi('Dung lượng file không được vượt quá 50MB'))
       return
     }
 
@@ -110,10 +112,10 @@ export function ChapterAssessmentCard({
             : `Uploaded writing file: ${file.name}`
         )
       } else {
-        toast.error('Không nhận được đường dẫn file tải lên.')
+        toast.error(tUi('Không nhận được đường dẫn file tải lên.'))
       }
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Lỗi khi tải file lên máy chủ.'
+      const msg = err instanceof Error ? err.message : tUi('Lỗi khi tải file lên máy chủ.')
       toast.error(msg)
     } finally {
       setIsUploadingWritingFile(false)

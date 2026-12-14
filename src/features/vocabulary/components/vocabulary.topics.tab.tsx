@@ -5,6 +5,7 @@ import { Folder, Edit2, Plus, Trash2, Layers, Search, Sparkles } from 'lucide-re
 import type { Topic } from '@/features/vocabulary/data/vocabulary.data'
 import { DataTable, type DataTableColumn } from '@/components/data.table'
 import { TableRowActions } from '@/components/table.row.actions'
+import { tUi, useUiLanguage } from '@/i18n/ui.text'
 
 interface VocabularyTopicsTabProps {
   topics: Topic[]
@@ -21,6 +22,7 @@ export function VocabularyTopicsTab({
   onDeleteTopic,
   onViewDecksOfTopic,
 }: VocabularyTopicsTabProps) {
+  const uiLanguage = useUiLanguage().i18n.language
   const [viewMode, setViewMode] = useState<'table' | 'grid'>('grid')
   const [currentPage, setCurrentPage] = useState(1)
   const [pageSize, setPageSize] = useState(10)
@@ -48,8 +50,8 @@ export function VocabularyTopicsTab({
       if (!onDeleteTopic) return
       const id = topic.id || topic._id
       if (!id) return
-      const topicName = topic.name_vi || topic.name_en || 'chủ đề này'
-      if (confirm(`Bạn có chắc chắn muốn xóa chủ đề "${topicName}"? Các liên kết từ vựng sẽ không bị mất.`)) {
+      const topicName = topic.name_vi || topic.name_en || tUi('chủ đề này')
+      if (confirm(tUi('Bạn có chắc chắn muốn xóa chủ đề "{{v0}}"? Các liên kết từ vựng sẽ không bị mất.', { v0: topicName }))) {
         onDeleteTopic(id)
       }
     },
@@ -62,7 +64,7 @@ export function VocabularyTopicsTab({
         key: 'topic_info',
         sortable: true,
         dataIndex: 'name_vi',
-        title: 'Chủ đề',
+        title: tUi('Chủ đề'),
         render: (topic) => (
           <div className="flex items-center gap-3">
             <div className="w-9 h-9 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 flex items-center justify-center border border-indigo-200/50 dark:border-indigo-800/50 font-bold shrink-0">
@@ -78,7 +80,7 @@ export function VocabularyTopicsTab({
                   {topic.name_vi || topic.name_en}
                 </span>
                 {topic.is_featured && (
-                  <Sparkles className="w-3.5 h-3.5 text-amber-500" aria-label="Chủ đề nổi bật" />
+                  <Sparkles className="w-3.5 h-3.5 text-amber-500" aria-label={tUi('Chủ đề nổi bật')} />
                 )}
               </div>
               <p className="text-[11px] text-slate-400 font-mono">{topic.name_en}</p>
@@ -103,12 +105,12 @@ export function VocabularyTopicsTab({
         key: 'lexical_count',
       sortable: true,
       dataIndex: 'lexical_count',
-        title: 'Từ vựng',
+        title: tUi('Từ vựng'),
         width: '120px',
         align: 'center',
         render: (topic) => (
           <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-semibold text-xs">
-            {topic.lexical_count || 0} từ
+            {topic.lexical_count || 0} {tUi('từ')}
           </span>
         ),
       },
@@ -116,7 +118,7 @@ export function VocabularyTopicsTab({
         key: 'deck_count',
       sortable: true,
       dataIndex: 'deck_count',
-        title: 'Bộ thẻ liên kết',
+        title: tUi('Bộ thẻ liên kết'),
         width: '150px',
         align: 'center',
         render: (topic) => {
@@ -128,50 +130,50 @@ export function VocabularyTopicsTab({
               className="px-2.5 py-1 rounded-md bg-violet-50 dark:bg-violet-950/40 text-violet-600 dark:text-violet-400 hover:bg-violet-100 font-semibold text-xs flex items-center gap-1 transition-colors cursor-pointer"
             >
               <Layers className="w-3.5 h-3.5" />
-              <span>{topic.deck_count || 0} bộ thẻ</span>
+              <span>{topic.deck_count || 0} {tUi('bộ thẻ')}</span>
             </button>
           ) : (
             <span className="px-2.5 py-1 rounded-md bg-violet-50 dark:bg-violet-950/40 text-violet-600 dark:text-violet-400 font-semibold text-xs inline-flex items-center gap-1">
               <Layers className="w-3.5 h-3.5" />
-              <span>{topic.deck_count || 0} bộ thẻ</span>
+              <span>{topic.deck_count || 0} {tUi('bộ thẻ')}</span>
             </span>
           )
         },
       },
       {
         key: 'actions',
-        title: 'Thao tác',
+        title: tUi('Thao tác'),
         width: '100px',
         align: 'center',
         sticky: 'right',
         render: (topic) => {
           const id = topic.id || topic._id || ''
-          const topicName = topic.name_vi || topic.name_en || 'chủ đề này'
+          const topicName = topic.name_vi || topic.name_en || tUi('chủ đề này')
           return (
             <TableRowActions
               onEdit={onEditTopic ? () => onEditTopic(topic) : undefined}
               onDelete={onDeleteTopic ? () => onDeleteTopic(id) : undefined}
-              deleteTitle={`Xóa chủ đề "${topicName}"?`}
-              deleteDescription="Các liên kết từ vựng sẽ không bị mất."
+              deleteTitle={tUi('Xóa chủ đề "{{v0}}"?', { v0: topicName })}
+              deleteDescription={tUi('Các liên kết từ vựng sẽ không bị mất.')}
             />
           )
         },
       },
     ],
-    [onEditTopic, onViewDecksOfTopic, onDeleteTopic]
+    [onEditTopic, onViewDecksOfTopic, onDeleteTopic, uiLanguage]
   )
 
   return (
     <DataTable<Topic>
       title={
         <div className="flex items-center gap-2">
-          <span>Danh Sách Chủ Đề Từ Vựng (Topics)</span>
+          <span>{tUi('Danh Sách Chủ Đề Từ Vựng (Topics)')}</span>
           <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-indigo-500/10 text-indigo-600 dark:text-indigo-400">
-            {filteredTopics.length} chủ đề
+            {filteredTopics.length} {tUi('chủ đề')}
           </span>
         </div>
       }
-      subtitle="Phân loại từ vựng theo ngữ cảnh TOEIC. Nhấp vào chủ đề để xem và quản lý các bộ thẻ tương ứng."
+      subtitle={tUi('Phân loại từ vựng theo ngữ cảnh TOEIC. Nhấp vào chủ đề để xem và quản lý các bộ thẻ tương ứng.')}
       columns={columns}
       data={paginatedTopics}
       rowKey={(t) => t.id || t._id || ''}
@@ -188,7 +190,7 @@ export function VocabularyTopicsTab({
             className="flex items-center gap-1.5 h-9 px-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-bold text-white shadow-xs transition-all cursor-pointer shrink-0"
           >
             <Plus className="w-4 h-4" />
-            <span>Thêm Chủ Đề</span>
+            <span>{tUi('Thêm Chủ Đề')}</span>
           </button>
         ) : undefined
       }
@@ -202,7 +204,7 @@ export function VocabularyTopicsTab({
               setSearchTopic(e.target.value)
               setCurrentPage(1)
             }}
-            placeholder="Tìm chủ đề..."
+            placeholder={tUi('Tìm chủ đề...')}
             className="h-9 pl-8 pr-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:border-indigo-500 w-52 sm:w-64"
           />
         </div>
@@ -229,7 +231,7 @@ export function VocabularyTopicsTab({
                 </div>
                 <div className="flex items-center gap-1.5">
                   {topic.is_featured && (
-                    <span className="p-1 rounded-md bg-amber-500/10 text-amber-600 dark:text-amber-400" aria-label="Chủ đề nổi bật">
+                    <span className="p-1 rounded-md bg-amber-500/10 text-amber-600 dark:text-amber-400" aria-label={tUi('Chủ đề nổi bật')}>
                       <Sparkles className="w-3.5 h-3.5" />
                     </span>
                   )}
@@ -244,14 +246,14 @@ export function VocabularyTopicsTab({
               </h4>
               <p className="text-xs text-slate-400 font-mono mt-0.5">{topic.name_en}</p>
               <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-2 mt-2">
-                {topic.description_vi || topic.description || 'Chủ đề từ vựng trọng tâm trong đề thi TOEIC.'}
+                {topic.description_vi || topic.description || tUi('Chủ đề từ vựng trọng tâm trong đề thi TOEIC.')}
               </p>
             </div>
 
             <div className="pt-4 mt-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs">
               <div className="flex items-center gap-2">
                 <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-semibold text-[11px]">
-                  {wordCount} từ
+                  {wordCount} {tUi('từ')}
                 </span>
                 {onViewDecksOfTopic ? (
                   <button
@@ -263,12 +265,12 @@ export function VocabularyTopicsTab({
                     className="px-2 py-0.5 rounded-md bg-violet-50 dark:bg-violet-950/40 text-violet-600 dark:text-violet-400 hover:bg-violet-100 font-semibold text-[11px] flex items-center gap-1 transition-colors"
                   >
                     <Layers className="w-3 h-3" />
-                    <span>{deckCount} bộ thẻ</span>
+                    <span>{deckCount} {tUi('bộ thẻ')}</span>
                   </button>
                 ) : (
                   <span className="px-2 py-0.5 rounded-md bg-violet-50 dark:bg-violet-950/40 text-violet-600 dark:text-violet-400 font-semibold text-[11px] flex items-center gap-1">
                     <Layers className="w-3 h-3" />
-                    <span>{deckCount} bộ thẻ</span>
+                    <span>{deckCount} {tUi('bộ thẻ')}</span>
                   </span>
                 )}
               </div>
@@ -282,7 +284,7 @@ export function VocabularyTopicsTab({
                       onEditTopic(topic)
                     }}
                     className="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
-                    title="Chỉnh sửa chủ đề"
+                    title={tUi('Chỉnh sửa chủ đề')}
                   >
                     <Edit2 className="w-3.5 h-3.5" />
                   </button>
@@ -292,7 +294,7 @@ export function VocabularyTopicsTab({
                     type="button"
                     onClick={(e) => handleDelete(e, topic)}
                     className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
-                    title="Xóa chủ đề"
+                    title={tUi('Xóa chủ đề')}
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>

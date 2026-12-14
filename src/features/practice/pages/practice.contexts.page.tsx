@@ -33,6 +33,7 @@ import type {
   CreatePracticeContextPayload,
   PracticeContext,
 } from '@/features/practice/services/practice.service'
+import { tUi, useUiLanguage } from '@/i18n/ui.text'
 
 const getDomainOptions = (isVi: boolean) => [
   { value: 'SPEAKING', label: isVi ? 'Luyện nói (Speaking)' : 'Speaking', color: 'blue' },
@@ -99,6 +100,7 @@ interface ContextFormValues {
 }
 
 export function PracticeContextsPage() {
+  useUiLanguage()
   const { t, i18n } = useTranslation()
   const isVi = i18n.language === 'vi'
   const { can } = usePermission()
@@ -911,11 +913,11 @@ export function PracticeContextsPage() {
                 { required: true, message: isVi ? 'Vui lòng nhập tên tiếng Anh' : 'Please enter English name' },
               ]}
             >
-              <Input placeholder="Ví dụ: Job Interview, Ordering Food..." />
+              <Input placeholder={tUi('Ví dụ: Job Interview, Ordering Food...')} />
             </Form.Item>
 
             <Form.Item name="name_vi" label={t('practice.contexts.nameVi')}>
-              <Input placeholder="Ví dụ: Phỏng vấn xin việc, Gọi món..." />
+              <Input placeholder={tUi('Ví dụ: Phỏng vấn xin việc, Gọi món...')} />
             </Form.Item>
           </div>
 

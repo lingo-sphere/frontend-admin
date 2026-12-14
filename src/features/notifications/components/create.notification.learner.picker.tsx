@@ -3,6 +3,7 @@
 import { Search, CheckSquare, Square, Loader2 } from 'lucide-react'
 import type { UserProfile } from '@/features/users/schemas/user.schema'
 import { resolveMediaUrl } from '@/lib/media.utils'
+import { tUi, useUiLanguage } from '@/i18n/ui.text'
 
 interface CreateNotificationLearnerPickerProps {
   filteredLearners: UserProfile[]
@@ -25,6 +26,7 @@ export function CreateNotificationLearnerPicker({
   onToggleSelectAll,
   onToggleSelectLearner,
 }: CreateNotificationLearnerPickerProps) {
+  useUiLanguage()
   return (
     <div className="pt-3 space-y-3 rounded-2xl p-4 bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800">
       <div className="flex items-center justify-between gap-2">
@@ -40,14 +42,14 @@ export function CreateNotificationLearnerPicker({
               <Square className="w-4 h-4 text-slate-400" />
             )}
             <span>
-              {isAllFilteredSelected ? 'Bỏ chọn tất cả' : `Chọn tất cả (${filteredLearners.length})`}
+              {isAllFilteredSelected ? tUi('Bỏ chọn tất cả') : tUi('Chọn tất cả ({{v0}})', { v0: filteredLearners.length })}
             </span>
           </button>
         </div>
 
         {selectedLearnerIds.length > 0 && (
           <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20">
-            Đã chọn: {selectedLearnerIds.length} học viên
+            {tUi('Đã chọn:')} {selectedLearnerIds.length} {tUi('học viên')}
           </span>
         )}
       </div>
@@ -56,7 +58,7 @@ export function CreateNotificationLearnerPicker({
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
         <input
           type="text"
-          placeholder="Tìm theo tên học viên, email hoặc User ID..."
+          placeholder={tUi('Tìm theo tên học viên, email hoặc User ID...')}
           value={learnerSearchTerm}
           onChange={(e) => onSearchChange(e.target.value)}
           className="w-full h-9.5 pl-9 pr-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-medium text-slate-900 dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-indigo-500"
@@ -67,11 +69,11 @@ export function CreateNotificationLearnerPicker({
         {isLoadingLearners ? (
           <div className="p-4 text-center text-xs text-slate-400 flex items-center justify-center gap-2">
             <Loader2 className="w-4 h-4 animate-spin text-indigo-500" />
-            <span>Đang tải danh sách học viên...</span>
+            <span>{tUi('Đang tải danh sách học viên...')}</span>
           </div>
         ) : filteredLearners.length === 0 ? (
           <div className="p-4 text-center text-xs text-slate-400">
-            Không tìm thấy học viên nào phù hợp
+            {tUi('Không tìm thấy học viên nào phù hợp')}
           </div>
         ) : (
           filteredLearners.map((learner) => {

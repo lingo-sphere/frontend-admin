@@ -31,6 +31,7 @@ import {
   KeyRound,
   FileCheck2,
 } from 'lucide-react'
+import { tUi } from '@/i18n/ui.text'
 
 export interface NavSubItem {
   id: string
@@ -55,106 +56,106 @@ export interface NavGroup {
 export const navGroups: NavGroup[] = [
   {
     id: 'home',
-    label: 'TRANG CHỦ',
-    items: [{ id: 'dashboard', icon: LayoutDashboard, label: 'Tổng quan' }],
+    get label() { return tUi('TRANG CHỦ') },
+    items: [{ id: 'dashboard', icon: LayoutDashboard, get label() { return tUi('Tổng quan') } }],
   },
   {
     id: 'users_management',
-    label: 'QUẢN LÝ NGƯỜI DÙNG',
+    get label() { return tUi('QUẢN LÝ NGƯỜI DÙNG') },
     items: [
       {
         id: 'users',
         icon: Users,
-        label: 'Người dùng',
+        get label() { return tUi('Người dùng') },
         children: [
-          { id: 'users-list', label: 'Học viên', icon: UserMultiple02Icon },
-          { id: 'admins', label: 'Quản trị viên', icon: Shield01Icon },
+          { id: 'users-list', get label() { return tUi('Học viên') }, icon: UserMultiple02Icon },
+          { id: 'admins', get label() { return tUi('Quản trị viên') }, icon: Shield01Icon },
         ],
       },
     ],
   },
   {
     id: 'access_control',
-    label: 'QUẢN LÝ PHÂN QUYỀN',
+    get label() { return tUi('QUẢN LÝ PHÂN QUYỀN') },
     items: [
-      { id: 'roles', icon: Shield, label: 'Vai trò' },
-      { id: 'permissions', icon: KeyRound, label: 'Quyền hạn' },
+      { id: 'roles', icon: Shield, get label() { return tUi('Vai trò') } },
+      { id: 'permissions', icon: KeyRound, get label() { return tUi('Quyền hạn') } },
     ],
   },
   {
     id: 'learning',
-    label: 'GIẢNG DẠY & HỌC TẬP',
+    get label() { return tUi('GIẢNG DẠY & HỌC TẬP') },
     items: [
       {
         id: 'courses',
         icon: Library,
-        label: 'Khóa học',
+        get label() { return tUi('Khóa học') },
         children: [
-          { id: 'courses-list', label: 'Quản lý khóa học', icon: Book02Icon },
-          { id: 'course-learners', label: 'Quản lý học viên', icon: UserGroupIcon },
-          { id: 'course-exams', label: 'Quản lý bài thi', icon: FileEditIcon },
-          { id: 'placement-tests', label: 'Đề thi đầu vào', icon: Rocket01Icon },
+          { id: 'courses-list', get label() { return tUi('Quản lý khóa học') }, icon: Book02Icon },
+          { id: 'course-learners', get label() { return tUi('Quản lý học viên') }, icon: UserGroupIcon },
+          { id: 'course-exams', get label() { return tUi('Quản lý bài thi') }, icon: FileEditIcon },
+          { id: 'placement-tests', get label() { return tUi('Đề thi đầu vào') }, icon: Rocket01Icon },
         ],
       },
       {
-        id: 'submissions', icon: FileCheck2, label: 'Chấm điểm & Phúc khảo',
+        id: 'submissions', icon: FileCheck2, get label() { return tUi('Chấm điểm & Phúc khảo') },
         children: [
-          { id: 'practice-speaking-submissions', label: 'Bài luyện Speaking' },
-          { id: 'practice-writing-submissions', label: 'Bài luyện Writing' },
-          { id: 'course-submissions', label: 'Bài kiểm tra khóa học' },
+          { id: 'practice-speaking-submissions', get label() { return tUi('Bài luyện Speaking') } },
+          { id: 'practice-writing-submissions', get label() { return tUi('Bài luyện Writing') } },
+          { id: 'course-submissions', get label() { return tUi('Bài kiểm tra khóa học') } },
         ],
       },
-      { id: 'vocabulary', icon: BookOpen, label: 'Từ vựng' },
+      { id: 'vocabulary', icon: BookOpen, get label() { return tUi('Từ vựng') } },
       {
         id: 'practice',
         icon: Activity,
-        label: 'Luyện tập kỹ năng',
+        get label() { return tUi('Luyện tập kỹ năng') },
         children: [
-          { id: 'practice-contexts', label: 'Quản lý ngữ cảnh', icon: Layers01Icon },
-          { id: 'practice-listening', label: 'Luyện nghe', icon: HeadphonesIcon },
-          { id: 'practice-reading', label: 'Luyện đọc', icon: BookOpen01Icon },
-          { id: 'practice-speaking', label: 'Luyện nói', icon: Mic01Icon },
-          { id: 'practice-writing', label: 'Luyện viết', icon: PencilEdit02Icon },
-          { id: 'practice-grammar', label: 'Ngữ pháp', icon: TextFontIcon },
-          { id: 'practice-ipa', label: 'Ngữ âm & IPA', icon: AudioWave01Icon },
+          { id: 'practice-contexts', get label() { return tUi('Quản lý ngữ cảnh') }, icon: Layers01Icon },
+          { id: 'practice-listening', get label() { return tUi('Luyện nghe') }, icon: HeadphonesIcon },
+          { id: 'practice-reading', get label() { return tUi('Luyện đọc') }, icon: BookOpen01Icon },
+          { id: 'practice-speaking', get label() { return tUi('Luyện nói') }, icon: Mic01Icon },
+          { id: 'practice-writing', get label() { return tUi('Luyện viết') }, icon: PencilEdit02Icon },
+          { id: 'practice-grammar', get label() { return tUi('Ngữ pháp') }, icon: TextFontIcon },
+          { id: 'practice-ipa', get label() { return tUi('Ngữ âm & IPA') }, icon: AudioWave01Icon },
         ],
       },
     ],
   },
   {
     id: 'community',
-    label: 'CỘNG ĐỒNG',
+    get label() { return tUi('CỘNG ĐỒNG') },
     items: [
-      { id: 'community', icon: MessageCircle, label: 'Cộng đồng' },
+      { id: 'community', icon: MessageCircle, get label() { return tUi('Cộng đồng') } },
     ],
   },
   {
     id: 'insights',
-    label: 'THỐNG KÊ & BÁO CÁO',
+    get label() { return tUi('THỐNG KÊ & BÁO CÁO') },
     items: [
       {
         id: 'analytics',
         icon: BarChart3,
-        label: 'Thống kê dữ liệu',
+        get label() { return tUi('Thống kê dữ liệu') },
         children: [
-          { id: 'analytics-posthog', label: 'Phân tích Web' },
-          { id: 'monitoring-betterstack', label: 'Giám sát hệ thống' },
+          { id: 'analytics-posthog', get label() { return tUi('Phân tích Web') } },
+          { id: 'monitoring-betterstack', get label() { return tUi('Giám sát hệ thống') } },
         ],
       },
     ],
   },
   {
     id: 'system',
-    label: 'HỆ THỐNG',
+    get label() { return tUi('HỆ THỐNG') },
     items: [
-      { id: 'notifications', icon: Bell, label: 'Thông báo' },
+      { id: 'notifications', icon: Bell, get label() { return tUi('Thông báo') } },
       {
         id: 'settings',
         icon: Settings2,
-        label: 'Cài đặt',
+        get label() { return tUi('Cài đặt') },
         children: [
-          { id: 'settings-plans', label: 'Gói dịch vụ', icon: Rocket01Icon },
-          { id: 'settings-ai', label: 'AI & Mô hình', icon: AiBrain01Icon },
+          { id: 'settings-plans', get label() { return tUi('Gói dịch vụ') }, icon: Rocket01Icon },
+          { id: 'settings-ai', get label() { return tUi('AI & Mô hình') }, icon: AiBrain01Icon },
         ],
       },
     ],

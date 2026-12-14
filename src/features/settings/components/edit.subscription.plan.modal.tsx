@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react'
 import { X, Crown, AlertCircle, Save, Tag } from 'lucide-react'
 import { NumberInput } from '@/components/number.input'
 import type { SubscriptionPlan } from '@/types/api.types'
+import { tUi, useUiLanguage, uiLocale } from '@/i18n/ui.text'
 
 interface EditSubscriptionPlanModalProps {
   isOpen: boolean
@@ -20,6 +21,7 @@ export function EditSubscriptionPlanModal({
   onClose,
   onSave,
 }: EditSubscriptionPlanModalProps) {
+  useUiLanguage()
   const [nameVi, setNameVi] = useState('')
   const [nameEn, setNameEn] = useState('')
   const [price, setPrice] = useState<number>(0)
@@ -129,7 +131,7 @@ export function EditSubscriptionPlanModal({
                 onChange={(e) => setNameVi(e.target.value)}
                 required
                 className="w-full h-10 px-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
-                placeholder="VD: Gói VIP 1 Năm"
+                placeholder={tUi('VD: Gói VIP 1 Năm')}
               />
             </div>
 
@@ -163,11 +165,11 @@ export function EditSubscriptionPlanModal({
                   className="w-full h-10 px-3.5 pr-8 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-indigo-300 dark:border-indigo-500/40 text-xs font-bold text-amber-600 dark:text-amber-400 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
                 />
                 <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] font-bold text-slate-400">
-                  đ
+                  {tUi('đ')}
                 </span>
               </div>
               <p className="text-[10px] text-slate-500 dark:text-slate-400 font-mono">
-                {new Intl.NumberFormat('vi-VN').format(price)} VNĐ
+                {new Intl.NumberFormat(uiLocale()).format(price)} {tUi('VNĐ')}
               </p>
             </div>
 
@@ -185,11 +187,11 @@ export function EditSubscriptionPlanModal({
                   className="w-full h-10 px-3.5 pr-8 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-xs text-slate-800 dark:text-slate-300 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
                 />
                 <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] text-slate-400 dark:text-slate-500">
-                  đ
+                  {tUi('đ')}
                 </span>
               </div>
               <p className="text-[10px] text-slate-400 dark:text-slate-500 font-mono">
-                {originalPrice > 0 ? `${new Intl.NumberFormat('vi-VN').format(originalPrice)} VNĐ` : 'Không giảm giá'}
+                {originalPrice > 0 ? tUi('{{v0}} VNĐ', { v0: new Intl.NumberFormat(uiLocale()).format(originalPrice) }) : tUi('Không giảm giá')}
               </p>
             </div>
 
@@ -213,7 +215,7 @@ export function EditSubscriptionPlanModal({
                 )}
               </div>
               <p className="text-[10px] text-slate-500 dark:text-slate-400 font-mono">
-                {calculatedDiscount ? `Tiết kiệm ${calculatedDiscount.replace('-', '')}` : 'Giá bán = Giá gốc'}
+                {calculatedDiscount ? tUi('Tiết kiệm {{v0}}', { v0: calculatedDiscount.replace('-', '') }) : tUi('Giá bán = Giá gốc')}
               </p>
             </div>
           </div>
@@ -231,7 +233,7 @@ export function EditSubscriptionPlanModal({
                 className="w-full h-10 px-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-slate-100 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
               />
               <span className="text-[10px] text-slate-500">
-                {durationDays >= 36500 ? 'Vĩnh viễn (Trọn đời)' : `${durationDays} ngày`}
+                {durationDays >= 36500 ? tUi('Vĩnh viễn (Trọn đời)') : tUi('{{v0}} ngày', { v0: durationDays })}
               </span>
             </div>
 

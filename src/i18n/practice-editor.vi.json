@@ -459,5 +459,13 @@
   "Diễn đạt tự nhiên (%)": "Diễn đạt tự nhiên (%)",
   "Văn phong phù hợp (%)": "Văn phong phù hợp (%)",
   "Cần rà soát rubric trước khi chấm bài mới": "Cần rà soát rubric trước khi chấm bài mới",
-  "Trọng số ngữ pháp hoặc từ vựng đang bằng 0; tiêu chí đó sẽ không cộng vào điểm tổng.": "Trọng số ngữ pháp hoặc từ vựng đang bằng 0; tiêu chí đó sẽ không cộng vào điểm tổng."
+  "Trọng số ngữ pháp hoặc từ vựng đang bằng 0; tiêu chí đó sẽ không cộng vào điểm tổng.": "Trọng số ngữ pháp hoặc từ vựng đang bằng 0; tiêu chí đó sẽ không cộng vào điểm tổng.",
+  "Chưa có audio": "Chưa có audio",
+  "Dừng": "Dừng",
+  "Phát": "Phát",
+  "Tua": "Tua",
+  "Lỗi phát file audio": "Lỗi phát file audio",
+  "Lỗi": "Lỗi",
+  "Để toàn bộ bằng 0 để dùng mặc định. Trọng số được áp dụng lên các tiêu chí AI đánh giá được; tiêu chí không áp dụng sẽ được loại và chuẩn hóa lại. Điểm tiến bộ dùng thang 100, điểm bài quy đổi theo điểm tối đa.": "Để toàn bộ bằng 0 để dùng mặc định. Trọng số được áp dụng lên các tiêu chí AI đánh giá được; tiêu chí không áp dụng sẽ được loại và chuẩn hóa lại. Điểm tiến bộ dùng thang 100, điểm bài quy đổi theo điểm tối đa.",
+  "Cần mô tả dữ kiện ảnh đã kiểm tra để chấm nội dung chính xác": "Cần mô tả dữ kiện ảnh đã kiểm tra để chấm nội dung chính xác"
 }

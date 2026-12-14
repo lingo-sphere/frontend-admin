@@ -31,8 +31,10 @@ import {
   type Notification,
 } from '@/features/notifications/data/notifications.data'
 import { usePermission } from '@/features/rbac/hooks/use.permission'
+import { tUi, useUiLanguage } from '@/i18n/ui.text'
 
 export function NotificationsPage() {
+  useUiLanguage()
   const { i18n } = useTranslation()
   const isVietnamese = i18n.language === 'vi'
   const { can, isAdmin } = usePermission()
@@ -68,7 +70,7 @@ export function NotificationsPage() {
     markAsRead.mutate(
       { id, isRead: !current },
       {
-        onError: () => toast.error('Không thể cập nhật trạng thái đã đọc'),
+        onError: () => toast.error(tUi('Không thể cập nhật trạng thái đã đọc')),
       }
     )
   }
@@ -140,32 +142,32 @@ export function NotificationsPage() {
 
   const handleDelete = (id: string) => {
     deleteNotification.mutate(id, {
-      onSuccess: () => toast.success('Đã xóa thông báo'),
-      onError: () => toast.error('Không thể xóa thông báo'),
+      onSuccess: () => toast.success(tUi('Đã xóa thông báo')),
+      onError: () => toast.error(tUi('Không thể xóa thông báo')),
     })
   }
 
   const handleMarkAllAsRead = () => {
     markAllAsRead.mutate(undefined, {
-      onSuccess: () => toast.success('Đã đánh dấu đọc tất cả thông báo!'),
-      onError: () => toast.error('Có lỗi xảy ra'),
+      onSuccess: () => toast.success(tUi('Đã đánh dấu đọc tất cả thông báo!')),
+      onError: () => toast.error(tUi('Có lỗi xảy ra')),
     })
   }
 
   const handleDeleteAll = () => {
     clearAllNotifications.mutate(undefined, {
-      onSuccess: () => toast.success('Đã dọn dẹp toàn bộ thông báo!'),
-      onError: () => toast.error('Không thể xóa thông báo trên máy chủ'),
+      onSuccess: () => toast.success(tUi('Đã dọn dẹp toàn bộ thông báo!')),
+      onError: () => toast.error(tUi('Không thể xóa thông báo trên máy chủ')),
     })
   }
 
   const handleTriggerDailyReminders = () => {
     triggerDailyReminders.mutate(undefined, {
       onSuccess: (res) => {
-        const msg = res?.message || 'Đã quét và phát thông báo nhắc nhở học tập thành công!'
+        const msg = res?.message || tUi('Đã quét và phát thông báo nhắc nhở học tập thành công!')
         toast.success(msg)
       },
-      onError: () => toast.error('Không thể kích hoạt tiến trình gửi thông báo'),
+      onError: () => toast.error(tUi('Không thể kích hoạt tiến trình gửi thông báo')),
     })
   }
 
@@ -217,15 +219,15 @@ export function NotificationsPage() {
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100 flex items-center gap-2.5">
             <Bell className="w-7 h-7 text-indigo-600 dark:text-indigo-400" />
-            <span>Trung Tâm Thông Báo Hệ Thống</span>
+            <span>{tUi('Trung Tâm Thông Báo Hệ Thống')}</span>
             {stats.unread > 0 && (
               <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-500 text-white">
-                {stats.unread} mới
+                {stats.unread} {tUi('mới')}
               </span>
             )}
           </h1>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-            Quản lý nhật ký thông báo tự động, cảnh báo hệ thống và phát tin nhắn in-app gửi tới học viên
+            {tUi('Quản lý nhật ký thông báo tự động, cảnh báo hệ thống và phát tin nhắn in-app gửi tới học viên')}
           </p>
         </div>
 
@@ -237,7 +239,7 @@ export function NotificationsPage() {
               className="flex items-center gap-2 h-10 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-bold text-white shadow-md shadow-indigo-600/20 transition-all cursor-pointer"
             >
               <Send className="w-4 h-4" />
-              <span>Phát Thông Báo Mới</span>
+              <span>{tUi('Phát Thông Báo Mới')}</span>
             </button>
           )}
 
@@ -247,10 +249,10 @@ export function NotificationsPage() {
               onClick={handleTriggerDailyReminders}
               disabled={triggerDailyReminders.isPending}
               className="flex items-center gap-1.5 h-10 px-3.5 rounded-xl border border-indigo-200 dark:border-indigo-800/80 bg-indigo-50/60 dark:bg-indigo-950/40 hover:bg-indigo-100/60 text-indigo-700 dark:text-indigo-300 text-xs font-bold transition-colors cursor-pointer"
-              title="Quét và gửi thông báo nhắc học viên"
+              title={tUi('Quét và gửi thông báo nhắc học viên')}
             >
               <CalendarCheck className={`w-4 h-4 ${triggerDailyReminders.isPending ? 'animate-bounce' : ''}`} />
-              <span>Nhắc Học Tập</span>
+              <span>{tUi('Nhắc Học Tập')}</span>
             </button>
           )}
 
@@ -258,7 +260,7 @@ export function NotificationsPage() {
             onClick={() => handleRefresh()}
             disabled={isRefreshing}
             className="p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition-colors cursor-pointer disabled:opacity-60"
-            title="Làm mới thông báo"
+            title={tUi('Làm mới thông báo')}
           >
             <RotateCcw className={`w-4 h-4 ${isRefreshing ? 'animate-spin' : ''}`} />
           </button>
@@ -269,14 +271,14 @@ export function NotificationsPage() {
             className="flex items-center gap-1.5 h-10 px-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer shadow-2xs"
           >
             <CheckCheck className="w-4 h-4 text-emerald-500" />
-            <span>Đọc tất cả</span>
+            <span>{tUi('Đọc tất cả')}</span>
           </button>
 
           <Popconfirm
-            title="Xóa tất cả thông báo?"
-            description="Toàn bộ thông báo trong hòm thư sẽ bị dọn dẹp vĩnh viễn trên hệ thống."
-            okText="Xóa tất cả"
-            cancelText="Hủy"
+            title={tUi('Xóa tất cả thông báo?')}
+            description={tUi('Toàn bộ thông báo trong hòm thư sẽ bị dọn dẹp vĩnh viễn trên hệ thống.')}
+            okText={tUi('Xóa tất cả')}
+            cancelText={tUi('Hủy')}
             okType="danger"
             placement="bottomRight"
             onConfirm={handleDeleteAll}
@@ -286,7 +288,7 @@ export function NotificationsPage() {
               type="button"
             >
               <Trash2 className="w-4 h-4" />
-              <span>Xóa tất cả</span>
+              <span>{tUi('Xóa tất cả')}</span>
             </button>
           </Popconfirm>
         </div>

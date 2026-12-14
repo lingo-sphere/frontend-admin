@@ -1,10 +1,11 @@
 import type { TeacherDraft, TeacherRubric } from './teacher.grading'
+import { tUi } from '@/i18n/ui.text'
 
 export const quickOutcomes = [
-  { value: 'ON_TASK', label: 'Đúng trọng tâm', comment: 'Bài làm đáp ứng yêu cầu chính của đề.' },
-  { value: 'PARTIAL', label: 'Thiếu ý / chưa đủ yêu cầu', comment: 'Bài làm đáp ứng một phần nhưng còn thiếu yêu cầu của đề.' },
-  { value: 'OFF_TOPIC', label: 'Lạc đề hoàn toàn', comment: 'Bài làm không thực hiện nhiệm vụ được yêu cầu trong đề.' },
-  { value: 'UNGRADABLE', label: 'Không có nội dung để chấm', comment: 'Chưa có nội dung có thể đánh giá năng lực theo yêu cầu đề.' },
+  { value: 'ON_TASK', get label() { return tUi('Đúng trọng tâm') }, get comment() { return tUi('Bài làm đáp ứng yêu cầu chính của đề.') } },
+  { value: 'PARTIAL', get label() { return tUi('Thiếu ý / chưa đủ yêu cầu') }, get comment() { return tUi('Bài làm đáp ứng một phần nhưng còn thiếu yêu cầu của đề.') } },
+  { value: 'OFF_TOPIC', get label() { return tUi('Lạc đề hoàn toàn') }, get comment() { return tUi('Bài làm không thực hiện nhiệm vụ được yêu cầu trong đề.') } },
+  { value: 'UNGRADABLE', get label() { return tUi('Không có nội dung để chấm') }, get comment() { return tUi('Chưa có nội dung có thể đánh giá năng lực theo yêu cầu đề.') } },
 ] as const
 
 export function selectQuickOutcome(rubric: TeacherRubric, draft: TeacherDraft, outcome: TeacherDraft['outcome']): TeacherDraft {

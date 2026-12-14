@@ -50,6 +50,7 @@ import { queryClient } from '@/config/query.config'
 import { storage, STORAGE_KEYS } from '@/lib/storage'
 import { isStaffRole } from '@/features/rbac/utils/rbac.access'
 import type { AuthUser, PermissionItem, UserProfile } from '@/types/api.types'
+import { tUi } from '@/i18n/ui.text'
 
 interface AuthState {
   user: AuthUser | null
@@ -202,7 +203,7 @@ export const authStore = createStore<AuthState>()((set, get) => ({
       const role = (user?.role || '').toUpperCase()
       if (!isStaffRole(role)) {
         throw new Error(
-          'Tài khoản học viên (STUDENT) không có quyền truy cập trang quản trị Admin.',
+          tUi('Tài khoản học viên (STUDENT) không có quyền truy cập trang quản trị Admin.'),
         )
       }
 
@@ -249,7 +250,7 @@ export const authStore = createStore<AuthState>()((set, get) => ({
     } catch (err: unknown) {
       if (revision !== getAuthSessionRevision()) return false
       const msg =
-        err instanceof Error ? err.message : 'Đăng nhập không thành công'
+        err instanceof Error ? err.message : tUi('Đăng nhập không thành công')
       set({ isLoading: false, error: msg })
       throw err
     }

@@ -4,6 +4,7 @@ import type { FlashcardDeck, Topic } from '@/features/vocabulary/data/vocabulary
 import { useCreatePublicDeckMutation, useUpdateDeckMutation } from '@/features/vocabulary/hooks/use.vocabulary.admin.query'
 import { CustomSelect } from '@/components/custom.select'
 import { toast } from '@/store/toast.store'
+import { tUi, useUiLanguage } from '@/i18n/ui.text'
 
 interface DeckFormModalProps {
   isOpen: boolean
@@ -22,6 +23,7 @@ export function DeckFormModal({
   topics,
   onSuccess,
 }: DeckFormModalProps) {
+  const uiLanguage = useUiLanguage().i18n.language
   const isEditing = Boolean(deck?.id || deck?._id)
   const createMutation = useCreatePublicDeckMutation()
   const updateMutation = useUpdateDeckMutation()
@@ -36,12 +38,12 @@ export function DeckFormModal({
   const [isFeatured, setIsFeatured] = useState<boolean>(false)
 
   const topicOptions = useMemo(() => [
-    { value: '', label: '-- Chọn chủ đề --' },
+    { value: '', label: tUi('-- Chọn chủ đề --') },
     ...topics.map((t) => ({
       value: t.id || t._id || '',
-      label: `${t.name_vi || t.name_en} (${t.lexical_count || 0} từ)`,
+      label: tUi('{{v0}} ({{v1}} từ)', { v0: t.name_vi || t.name_en, v1: t.lexical_count || 0 }),
     })),
-  ], [topics])
+  ], [topics, uiLanguage])
 
   useEffect(() => {
     if (deck && isOpen) {
@@ -68,7 +70,7 @@ export function DeckFormModal({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!nameVi.trim() && !nameEn.trim()) {
-      toast.error('Vui lòng nhập tên bộ thẻ')
+      toast.error(tUi('Vui lòng nhập tên bộ thẻ'))
       return
     }
 
@@ -92,16 +94,16 @@ export function DeckFormModal({
       if (isEditing && (deck?.id || deck?._id)) {
         const id = deck.id || deck._id || ''
         await updateMutation.mutateAsync({ id, payload })
-        toast.success('Cập nhật bộ thẻ thành công!')
+        toast.success(tUi('Cập nhật bộ thẻ thành công!'))
       } else {
         await createMutation.mutateAsync(payload)
-        toast.success('Tạo bộ thẻ mới thành công!')
+        toast.success(tUi('Tạo bộ thẻ mới thành công!'))
       }
       onSuccess?.()
       onClose()
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Có lỗi xảy ra'
-      toast.error(`Thao tác thất bại: ${msg}`)
+      const msg = err instanceof Error ? err.message : tUi('Có lỗi xảy ra')
+      toast.error(tUi('Thao tác thất bại: {{v0}}', { v0: msg }))
     }
   }
 
@@ -122,10 +124,10 @@ export function DeckFormModal({
             </div>
             <div>
               <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
-                {isEditing ? 'Chỉnh Sửa Bộ Thẻ Flashcard' : 'Tạo Bộ Thẻ Flashcard Mới'}
+                {isEditing ? tUi('Chỉnh Sửa Bộ Thẻ Flashcard') : tUi('Tạo Bộ Thẻ Flashcard Mới')}
               </h3>
               <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                {isEditing ? `ID: ${deck?.id || deck?._id}` : 'Tạo bộ thẻ luyện tập từ vựng ngắt quãng SRS'}
+                {isEditing ? `ID: ${deck?.id || deck?._id}` : tUi('Tạo bộ thẻ luyện tập từ vựng ngắt quãng SRS')}
               </p>
             </div>
           </div>
@@ -141,21 +143,21 @@ export function DeckFormModal({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1">
               <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                Tên bộ thẻ (Việt) <span className="text-rose-500">*</span>
+                {tUi('Tên bộ thẻ (Việt)')} <span className="text-rose-500">*</span>
               </label>
               <input
                 type="text"
                 required
                 value={nameVi}
                 onChange={(e) => setNameVi(e.target.value)}
-                placeholder="VD: 50 Từ Vựng Kinh Doanh Trọng Tâm"
+                placeholder={tUi('VD: 50 Từ Vựng Kinh Doanh Trọng Tâm')}
                 className="w-full h-9 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:border-indigo-500"
               />
             </div>
 
             <div className="space-y-1">
               <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                Tên tiếng Anh
+                {tUi('Tên tiếng Anh')}
               </label>
               <input
                 type="text"
@@ -170,14 +172,14 @@ export function DeckFormModal({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1">
               <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                Chủ đề liên kết (Topic) <span className="text-rose-500">*</span>
+                {tUi('Chủ đề liên kết (Topic)')} <span className="text-rose-500">*</span>
               </label>
               <CustomSelect
                 size="sm"
                 value={topicId}
                 onChange={setTopicId}
                 options={topicOptions}
-                placeholder="-- Chọn chủ đề --"
+                placeholder={tUi('-- Chọn chủ đề --')}
                 className="w-full"
               />
             </div>
@@ -191,13 +193,13 @@ export function DeckFormModal({
                 value={cefrLevel}
                 onChange={setCefrLevel}
                 options={[
-                  { value: 'A1', label: 'A1 - Sơ cấp' },
-                  { value: 'A2', label: 'A2 - Tiền trung cấp' },
-                  { value: 'B1', label: 'B1 - Trung cấp' },
-                  { value: 'B1-B2', label: 'B1-B2 - Trung & Trên trung cấp' },
-                  { value: 'B2', label: 'B2 - Trên trung cấp' },
-                  { value: 'C1', label: 'C1 - Cao cấp' },
-                  { value: 'C2', label: 'C2 - Thành thạo' },
+                  { value: 'A1', label: tUi('A1 - Sơ cấp') },
+                  { value: 'A2', label: tUi('A2 - Tiền trung cấp') },
+                  { value: 'B1', label: tUi('B1 - Trung cấp') },
+                  { value: 'B1-B2', label: tUi('B1-B2 - Trung & Trên trung cấp') },
+                  { value: 'B2', label: tUi('B2 - Trên trung cấp') },
+                  { value: 'C1', label: tUi('C1 - Cao cấp') },
+                  { value: 'C2', label: tUi('C2 - Thành thạo') },
                 ]}
                 className="w-full"
               />
@@ -206,7 +208,7 @@ export function DeckFormModal({
 
           <div className="space-y-1">
             <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-              Chế độ hiển thị
+              {tUi('Chế độ hiển thị')}
             </label>
             <div className="grid grid-cols-2 gap-2">
               <button
@@ -219,7 +221,7 @@ export function DeckFormModal({
                 }`}
               >
                 <Globe className="w-3.5 h-3.5" />
-                <span>Công khai (Public)</span>
+                <span>{tUi('Công khai (Public)')}</span>
               </button>
               <button
                 type="button"
@@ -231,20 +233,20 @@ export function DeckFormModal({
                 }`}
               >
                 <Lock className="w-3.5 h-3.5" />
-                <span>Nội bộ / Riêng tư</span>
+                <span>{tUi('Nội bộ / Riêng tư')}</span>
               </button>
             </div>
           </div>
 
           <div className="space-y-1">
             <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-              Mô tả tiếng Việt
+              {tUi('Mô tả tiếng Việt')}
             </label>
             <textarea
               rows={2}
               value={descriptionVi}
               onChange={(e) => setDescriptionVi(e.target.value)}
-              placeholder="Mô tả mục tiêu của bộ thẻ và gợi ý cách học..."
+              placeholder={tUi('Mô tả mục tiêu của bộ thẻ và gợi ý cách học...')}
               className="w-full p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:border-indigo-500"
             />
           </div>
@@ -253,8 +255,8 @@ export function DeckFormModal({
             <div className="flex items-center gap-2">
               <Sparkles className="w-4 h-4 text-amber-500" />
               <div>
-                <div className="text-xs font-semibold text-slate-800 dark:text-slate-200">Bộ thẻ nổi bật</div>
-                <div className="text-[10px] text-slate-400">Được gợi ý trên đầu trang Flashcard của học viên</div>
+                <div className="text-xs font-semibold text-slate-800 dark:text-slate-200">{tUi('Bộ thẻ nổi bật')}</div>
+                <div className="text-[10px] text-slate-400">{tUi('Được gợi ý trên đầu trang Flashcard của học viên')}</div>
               </div>
             </div>
             <label className="relative inline-flex items-center cursor-pointer">
@@ -275,14 +277,14 @@ export function DeckFormModal({
               disabled={isSubmitting}
               className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
             >
-              Hủy
+              {tUi('Hủy')}
             </button>
             <button
               type="submit"
               disabled={isSubmitting}
               className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-60 text-white text-xs font-bold shadow-xs transition-all cursor-pointer"
             >
-              {isSubmitting ? 'Đang lưu...' : isEditing ? 'Cập nhật bộ thẻ' : 'Tạo bộ thẻ'}
+              {isSubmitting ? tUi('Đang lưu...') : isEditing ? tUi('Cập nhật bộ thẻ') : tUi('Tạo bộ thẻ')}
             </button>
           </div>
         </form>

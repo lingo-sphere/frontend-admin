@@ -1,5 +1,6 @@
 // Hàm tiện ích chuẩn hóa dữ liệu bài tập đọc Reading.
 import type { ReadingPayload, ReadingQuestion, ReadingRecord, ReadingType } from '@/features/practice/types/reading-admin.types'
+import { tUi } from '@/i18n/ui.text'
 export function readingPayload(type: ReadingType, row: Partial<ReadingRecord> = {}): ReadingPayload {
   const metadata = row.passage_metadata
   return {
@@ -19,7 +20,7 @@ export function readingPayload(type: ReadingType, row: Partial<ReadingRecord> = 
       info_paragraphs: (metadata?.info_paragraphs || []).map(item => ({ key: item.key || '', title: item.title || '', text: item.text || '' })),
       data_cards: (metadata?.data_cards || []).map(card => {
         const entries = card.detail_entries
-        if (entries && (new Set(entries.map(item => item.name)).size !== entries.length || entries.some(item => !item.name.trim() || /[.$]/.test(item.name) || ['__proto__', 'constructor', 'prototype'].includes(item.name)))) throw new Error('Tên chi tiết thẻ phải duy nhất, không trống và không chứa dấu chấm/$')
+        if (entries && (new Set(entries.map(item => item.name)).size !== entries.length || entries.some(item => !item.name.trim() || /[.$]/.test(item.name) || ['__proto__', 'constructor', 'prototype'].includes(item.name)))) throw new Error(tUi('Tên chi tiết thẻ phải duy nhất, không trống và không chứa dấu chấm/$'))
         return { id: card.id || crypto.randomUUID(), title: card.title || '', subtitle: card.subtitle || '', tags: card.tags || [], details: entries ? Object.fromEntries(entries.map(item => [item.name, item.value || ''])) : card.details || {} }
       }),
     },

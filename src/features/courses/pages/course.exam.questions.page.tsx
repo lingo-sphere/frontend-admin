@@ -10,6 +10,7 @@ import { toast } from '@/store/toast.store'
 import { CourseExamQuestionsEditor } from '@/features/courses/components/course.exam.questions.editor'
 import { storage, STORAGE_KEYS } from '@/lib/storage'
 import type { Course } from '@/features/courses/schemas/course.schema'
+import { tUi, useUiLanguage } from '@/i18n/ui.text'
 
 interface CourseExamQuestionsPageProps {
   examId: string
@@ -41,6 +42,7 @@ function createNewExamTemplate(type: '2SKILLS' | '4SKILLS' = '2SKILLS'): ToeicEx
 }
 
 export function CourseExamQuestionsPage({ examId }: CourseExamQuestionsPageProps) {
+  useUiLanguage()
   const { i18n } = useTranslation()
   const isVi = i18n.language === 'vi'
   const navigate = useNavigate()
@@ -109,7 +111,7 @@ export function CourseExamQuestionsPage({ examId }: CourseExamQuestionsPageProps
           const courseExam: ToeicExamItem = {
             id: rawCourse.final_test_exam_id || examId,
             _id: rawCourse.final_test_exam_id || examId,
-            title: `Bài Thi Tốt Nghiệp: ${rawCourse.title}`,
+            title: tUi('Bài Thi Tốt Nghiệp: {{v0}}', { v0: rawCourse.title }),
             course_id: rawCourse._id,
             course_title: rawCourse.title,
             type: 'FULL_TEST',

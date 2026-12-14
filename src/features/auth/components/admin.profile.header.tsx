@@ -7,6 +7,7 @@ import { mediaService } from '@/features/media/services/media.service'
 import { resolveMediaUrl } from '@/lib/media.utils'
 import { toast } from '@/store/toast.store'
 import type { AdminProfileData } from '@/features/auth/helpers/admin.profile.helper'
+import { tUi, useUiLanguage } from '@/i18n/ui.text'
 
 interface AdminProfileHeaderProps {
   profileData: AdminProfileData
@@ -20,6 +21,7 @@ export function AdminProfileHeader({
   isUploadingAvatar = false,
   onAvatarChange,
 }: AdminProfileHeaderProps) {
+  useUiLanguage()
   const fileInputRef = useRef<HTMLInputElement>(null)
   const [isLocalUploading, setIsLocalUploading] = useState(false)
   const [showPreview, setShowPreview] = useState(false)
@@ -40,7 +42,7 @@ export function AdminProfileHeader({
     if (!file) return
 
     if (file.size > 5 * 1024 * 1024) {
-      toast.error('Ảnh đại diện không được vượt quá 5MB')
+      toast.error(tUi('Ảnh đại diện không được vượt quá 5MB'))
       return
     }
 
@@ -50,10 +52,10 @@ export function AdminProfileHeader({
       if (res.file_url) {
         onAvatarChange(res.file_url)
       } else {
-        toast.error('Máy chủ không trả về đường dẫn file')
+        toast.error(tUi('Máy chủ không trả về đường dẫn file'))
       }
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Tải lên ảnh đại diện thất bại'
+      const msg = err instanceof Error ? err.message : tUi('Tải lên ảnh đại diện thất bại')
       toast.error(msg)
     } finally {
       setIsLocalUploading(false)
@@ -93,7 +95,7 @@ export function AdminProfileHeader({
                 }
               }}
               className="w-24 h-24 rounded-3xl bg-gradient-to-tr from-indigo-600 to-violet-500 p-0.5 shadow-xl shadow-indigo-500/20 cursor-pointer overflow-hidden"
-              title={hasAvatar ? 'Bấm để xem ảnh phóng to' : 'Bấm để tải ảnh lên'}
+              title={hasAvatar ? tUi('Bấm để xem ảnh phóng to') : tUi('Bấm để tải ảnh lên')}
             >
               <div className="w-full h-full rounded-[22px] bg-white dark:bg-slate-900 overflow-hidden flex items-center justify-center relative">
                 {hasAvatar ? (
@@ -121,7 +123,7 @@ export function AdminProfileHeader({
                     style={{ backgroundColor: 'rgba(0, 0, 0, 0.65)' }}
                   >
                     <Loader2 className="w-6 h-6 animate-spin text-white" />
-                    <span className="text-[10px] font-semibold text-white">Đang tải...</span>
+                    <span className="text-[10px] font-semibold text-white">{tUi('Đang tải...')}</span>
                   </div>
                 ) : (
                   <div
@@ -130,7 +132,7 @@ export function AdminProfileHeader({
                   >
                     <Camera className="w-5 h-5 text-white drop-shadow-md" style={{ color: '#ffffff' }} />
                     <span className="text-[10px] font-semibold text-white drop-shadow-sm tracking-wide">
-                      Xem / Đổi
+                      {tUi('Xem / Đổi')}
                     </span>
                   </div>
                 )}
@@ -142,7 +144,7 @@ export function AdminProfileHeader({
               onClick={() => fileInputRef.current?.click()}
               disabled={isUploading}
               className="absolute -bottom-1 -right-1 w-7 h-7 rounded-full bg-indigo-600 hover:bg-indigo-500 text-white shadow-md border-2 border-white dark:border-slate-900 flex items-center justify-center cursor-pointer transition-transform hover:scale-110 disabled:opacity-50"
-              title="Đổi ảnh đại diện"
+              title={tUi('Đổi ảnh đại diện')}
             >
               <Camera className="w-3.5 h-3.5" />
             </button>
@@ -154,7 +156,7 @@ export function AdminProfileHeader({
                 type="button"
                 onClick={() => setShowPreview(true)}
                 className="flex items-center gap-1 h-7 px-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700/60 text-slate-700 dark:text-slate-300 text-[11px] font-semibold transition-colors cursor-pointer shadow-2xs"
-                title="Xem ảnh phóng to"
+                title={tUi('Xem ảnh phóng to')}
               >
                 <Eye className="w-3 h-3 text-slate-400" />
                 <span>Xem</span>
@@ -165,10 +167,10 @@ export function AdminProfileHeader({
                 onClick={() => fileInputRef.current?.click()}
                 disabled={isUploading}
                 className="flex items-center gap-1 h-7 px-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700/60 text-slate-700 dark:text-slate-300 text-[11px] font-semibold transition-colors cursor-pointer shadow-2xs"
-                title="Thay thế ảnh khác"
+                title={tUi('Thay thế ảnh khác')}
               >
                 <RefreshCw className={`w-3 h-3 text-slate-400 ${isUploading ? 'animate-spin' : ''}`} />
-                <span>Đổi</span>
+                <span>{tUi('Đổi')}</span>
               </button>
 
               <button
@@ -176,7 +178,7 @@ export function AdminProfileHeader({
                 onClick={handleRemoveAvatar}
                 disabled={isUploading}
                 className="flex items-center justify-center w-7 h-7 rounded-xl border border-rose-200 dark:border-rose-900/40 text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-900/20 transition-colors cursor-pointer shadow-2xs"
-                title="Xóa ảnh đại diện"
+                title={tUi('Xóa ảnh đại diện')}
               >
                 <Trash2 className="w-3.5 h-3.5" />
               </button>
@@ -189,7 +191,7 @@ export function AdminProfileHeader({
               className="flex items-center gap-1.5 h-7 px-3 mt-3 rounded-xl border border-indigo-200 dark:border-indigo-800 bg-indigo-50 dark:bg-indigo-950/50 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 text-[11px] font-bold transition-colors cursor-pointer shadow-2xs"
             >
               <Camera className="w-3.5 h-3.5" />
-              <span>Tải ảnh lên</span>
+              <span>{tUi('Tải ảnh lên')}</span>
             </button>
           )}
 
@@ -213,12 +215,12 @@ export function AdminProfileHeader({
             {profileData.role === 'ADMIN' ? (
               <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20">
                 <Shield className="w-3.5 h-3.5" />
-                <span>Quản trị viên tối cao (Admin)</span>
+                <span>{tUi('Quản trị viên tối cao (Admin)')}</span>
               </span>
             ) : profileData.role === 'INSTRUCTOR' ? (
               <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold bg-teal-500/10 text-teal-600 dark:text-teal-400 border border-teal-500/20">
                 <GraduationCap className="w-3.5 h-3.5" />
-                <span>Giảng viên hệ thống (Teacher)</span>
+                <span>{tUi('Giảng viên hệ thống (Teacher)')}</span>
               </span>
             ) : (
               <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20">
@@ -243,16 +245,16 @@ export function AdminProfileHeader({
           <div className="flex flex-wrap items-center justify-center sm:justify-start gap-4 pt-2 text-xs text-slate-600 dark:text-slate-400">
             <div className="flex items-center gap-1.5">
               <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-              <span>{profileData.is_active ? 'Tài khoản hoạt động' : 'Tạm khóa'}</span>
+              <span>{profileData.is_active ? tUi('Tài khoản hoạt động') : tUi('Tạm khóa')}</span>
             </div>
             <div>
-              <span>Ngày tham gia: </span>
+              <span>{tUi('Ngày tham gia:')} </span>
               <strong className="text-slate-800 dark:text-slate-200">
                 {profileData.created_at || '19/09/2026'}
               </strong>
             </div>
             <div>
-              <span>Truy cập gần nhất: </span>
+              <span>{tUi('Truy cập gần nhất:')} </span>
               <strong className="text-slate-800 dark:text-slate-200">
                 {profileData.last_active}
               </strong>

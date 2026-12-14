@@ -13,8 +13,10 @@ import { getAdminUserColumns } from '@/features/users/components/admin.user.tabl
 import { useAdminUsersQuery, useUpdateAdminUserStatusMutation } from '@/features/users/hooks/use.admin.users.query'
 import { useAllRolesQuery } from '@/features/rbac/hooks/use.rbac.query'
 import { isStaffRole } from '@/features/rbac/utils/rbac.access'
+import { tUi, useUiLanguage } from '@/i18n/ui.text'
 
 export function AdminUsersPage() {
+  useUiLanguage()
   const { i18n } = useTranslation()
   const isVi = i18n.language === 'vi'
   const navigate = useNavigate()
@@ -105,11 +107,11 @@ export function AdminUsersPage() {
       await updateStatusMutate({ userId: user.id, status: newStatus })
       toast.success(
         action === 'ban'
-          ? `Đã khóa tài khoản quản trị ${user.email}`
-          : `Đã mở khóa tài khoản ${user.email}`
+          ? tUi('Đã khóa tài khoản quản trị {{v0}}', { v0: user.email })
+          : tUi('Đã mở khóa tài khoản {{v0}}', { v0: user.email })
       )
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Cập nhật trạng thái thất bại'
+      const msg = err instanceof Error ? err.message : tUi('Cập nhật trạng thái thất bại')
       toast.error(msg)
     }
   }

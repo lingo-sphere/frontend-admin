@@ -10,6 +10,7 @@ import {
 import { selectQuickOutcome } from '@/features/submissions/helpers/teacher.quick.feedback'
 import type { TeacherDraft, TeacherRubric } from '@/features/submissions/helpers/teacher.grading'
 import type { DiscrepantArea } from '@/features/submissions/helpers/grading.comparison'
+import { tUi, useUiLanguage } from '@/i18n/ui.text'
 
 export function TeacherRubricTaskFields({
   rubric,
@@ -28,13 +29,14 @@ export function TeacherRubricTaskFields({
   flaggedOutcome?: DiscrepantArea | null
   outcomeAnchorId?: string
 }) {
+  useUiLanguage()
   const id = useId()
   if (!rubric.task_policy) return null
   return (
     <GradingFormSection
       icon={Target}
-      title="Mức độ hoàn thành nhiệm vụ"
-      description="Xác định mức đáp ứng đề và ghi dẫn chứng trước khi cho điểm từng tiêu chí."
+      title={tUi('Mức độ hoàn thành nhiệm vụ')}
+      description={tUi('Xác định mức đáp ứng đề và ghi dẫn chứng trước khi cho điểm từng tiêu chí.')}
     >
       <div className="grid min-w-0 items-start gap-5 lg:grid-cols-2">
         <div className="min-w-0 space-y-5">
@@ -56,7 +58,7 @@ export function TeacherRubricTaskFields({
                 htmlFor={`${id}-outcome`}
                 className="text-sm font-medium text-slate-700 dark:text-slate-200"
               >
-                Mức đáp ứng đề
+                {tUi('Mức đáp ứng đề')}
               </label>
               {flaggedOutcome && (
                 <span
@@ -67,7 +69,7 @@ export function TeacherRubricTaskFields({
                   }`}
                 >
                   <AlertTriangle aria-hidden="true" className="size-3" />
-                  Cần rà soát
+                  {tUi('Cần rà soát')}
                 </span>
               )}
             </div>
@@ -81,13 +83,13 @@ export function TeacherRubricTaskFields({
               disabled={disabled}
               value={value.outcome}
               showSearch={false}
-              placeholder="Chọn kết luận"
+              placeholder={tUi('Chọn kết luận')}
               onChange={(next) => onChange(selectQuickOutcome(rubric, value, next))}
               options={[
-                { value: 'ON_TASK', label: 'Đáp ứng đầy đủ nhiệm vụ' },
-                { value: 'PARTIAL', label: 'Đáp ứng một phần' },
-                { value: 'OFF_TOPIC', label: 'Hoàn toàn lệch đề — điểm bài 0' },
-                { value: 'UNGRADABLE', label: 'Không có nội dung có thể chấm' },
+                { value: 'ON_TASK', label: tUi('Đáp ứng đầy đủ nhiệm vụ') },
+                { value: 'PARTIAL', label: tUi('Đáp ứng một phần') },
+                { value: 'OFF_TOPIC', label: tUi('Hoàn toàn lệch đề — điểm bài 0') },
+                { value: 'UNGRADABLE', label: tUi('Không có nội dung có thể chấm') },
               ]}
             />
           </div>
@@ -99,23 +101,23 @@ export function TeacherRubricTaskFields({
                   htmlFor={`${id}-reason`}
                   className="text-sm font-medium text-slate-700 dark:text-slate-200"
                 >
-                  Lý do không thể chấm
+                  {tUi('Lý do không thể chấm')}
                 </label>
                 <GradingSelect<string>
                   id={`${id}-reason`}
                   disabled={disabled}
                   value={value.ungradableReason || ''}
                   showSearch={false}
-                  placeholder="Chọn lý do"
+                  placeholder={tUi('Chọn lý do')}
                   onChange={(next) => onChange({ ...value, ungradableReason: next })}
                   options={[
                     {
                       value: 'EMPTY_OR_MEANINGLESS',
-                      label: 'Bài trống / không có nội dung có nghĩa',
+                      label: tUi('Bài trống / không có nội dung có nghĩa'),
                     },
                     {
                       value: 'TECHNICAL_AUDIO',
-                      label: 'Audio lỗi / quá nhỏ không nghe được — cần khôi phục',
+                      label: tUi('Audio lỗi / quá nhỏ không nghe được — cần khôi phục'),
                     },
                   ]}
                 />
@@ -127,7 +129,7 @@ export function TeacherRubricTaskFields({
                 htmlFor={`${id}-coverage`}
                 className="text-sm font-medium text-slate-700 dark:text-slate-200"
               >
-                Độ bao phủ văn bản mẫu (0–100%)
+                {tUi('Độ bao phủ văn bản mẫu (0–100%)')}
               </label>
               <GradingNumberInput
                 id={`${id}-coverage`}
@@ -138,25 +140,24 @@ export function TeacherRubricTaskFields({
                 value={value.referenceCoverage || ''}
                 onChange={(e) => onChange({ ...value, referenceCoverage: e.target.value })}
                 aria-describedby={`${id}-coverage-hint`}
-                placeholder="Nhập tỷ lệ"
+                placeholder={tUi('Nhập tỷ lệ')}
               />
               <p
                 id={`${id}-coverage-hint`}
                 className="text-xs leading-5 text-slate-500 dark:text-slate-400"
               >
-                Đối chiếu lời nghe được với văn bản gốc. Đây là mức hoàn thành nội dung, không phải
-                điểm phát âm.
+                {tUi('Đối chiếu lời nghe được với văn bản gốc. Đây là mức hoàn thành nội dung, không phải điểm phát âm.')}
               </p>
             </div>
           )}
           <GradingTextArea
-            label="Căn cứ kết luận"
+            label={tUi('Căn cứ kết luận')}
             maxLength={3000}
             rows={4}
             value={value.reason}
             onChange={(e) => onChange({ ...value, reason: e.target.value })}
-            placeholder="Giải thích mức đáp ứng đề dựa trên bài làm gốc…"
-            hint="Nêu nội dung đã thực hiện và những yêu cầu còn thiếu."
+            placeholder={tUi('Giải thích mức đáp ứng đề dựa trên bài làm gốc…')}
+            hint={tUi('Nêu nội dung đã thực hiện và những yêu cầu còn thiếu.')}
           />
         </div>
         <div className="min-w-0 space-y-4">
@@ -171,7 +172,7 @@ export function TeacherRubricTaskFields({
                   <Quote aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-indigo-500" />
                   <p className="break-words text-sm leading-6 text-slate-700 dark:text-slate-200">
                     <span className="font-semibold">
-                      {r.id === 'R0' ? 'Nhiệm vụ chính' : r.id}:{' '}
+                      {r.id === 'R0' ? tUi('Nhiệm vụ chính') : r.id}:{' '}
                     </span>
                     {r.text}
                   </p>
@@ -181,14 +182,14 @@ export function TeacherRubricTaskFields({
                     htmlFor={`${id}-${r.id}`}
                     className="text-sm font-medium text-slate-700 dark:text-slate-200"
                   >
-                    Mức thực hiện
+                    {tUi('Mức thực hiện')}
                   </label>
                   <GradingSelect<string>
                     id={`${id}-${r.id}`}
                     disabled={disabled}
                     value={item.status}
                     showSearch={false}
-                    placeholder="Chọn mức"
+                    placeholder={tUi('Chọn mức')}
                     onChange={(next) =>
                       onChange({
                         ...value,
@@ -196,18 +197,18 @@ export function TeacherRubricTaskFields({
                       })
                     }
                     options={[
-                      { value: 'MET', label: 'Đã đáp ứng' },
-                      { value: 'PARTIAL', label: 'Chưa đầy đủ' },
-                      { value: 'MISSING', label: 'Chưa thực hiện' },
+                      { value: 'MET', label: tUi('Đã đáp ứng') },
+                      { value: 'PARTIAL', label: tUi('Chưa đầy đủ') },
+                      { value: 'MISSING', label: tUi('Chưa thực hiện') },
                     ]}
                   />
                 </div>
                 <GradingTextArea
                   label={`${
                     speaking
-                      ? 'Ghi lời thực sự nghe được từ audio gốc'
-                      : 'Trích nguyên văn từ bài làm'
-                  } ${item.status === 'MISSING' ? '(có thể để trống)' : '(bắt buộc)'}`}
+                      ? tUi('Ghi lời thực sự nghe được từ audio gốc')
+                      : tUi('Trích nguyên văn từ bài làm')
+                  } ${item.status === 'MISSING' ? tUi('(có thể để trống)') : tUi('(bắt buộc)')}`}
                   maxLength={1200}
                   rows={3}
                   value={item.evidence}
@@ -222,8 +223,8 @@ export function TeacherRubricTaskFields({
                   }
                   placeholder={
                     speaking
-                      ? 'Ghi chính xác lời học viên nói trong bản thu…'
-                      : 'Trích dẫn chính xác từ bài viết của học viên…'
+                      ? tUi('Ghi chính xác lời học viên nói trong bản thu…')
+                      : tUi('Trích dẫn chính xác từ bài viết của học viên…')
                   }
                 />
               </div>
@@ -235,8 +236,8 @@ export function TeacherRubricTaskFields({
         <Info aria-hidden="true" className="mt-1 size-4 shrink-0" />
         <p>
           {speaking
-            ? 'Nghe audio gốc để xác nhận từng mục tiêu; trích dẫn của giáo viên là minh chứng nghe thủ công. Bài không thực hiện nhiệm vụ nhận 0; bài tự do đạt một phần tối đa 79 theo band nội bộ. Hội thoại được giới hạn theo mức hoàn thành từng lượt (đầy đủ, một phần hoặc chưa thực hiện); bài đọc/nhại được giới hạn theo mức hoàn thành văn bản ở tiêu chí đáp ứng đề.'
-            : 'Bài hoàn toàn lệch đề nhận 0 điểm bài làm; điểm ngôn ngữ vẫn được giữ để hướng dẫn học. Đáp ứng đầy đủ: tiêu chí đáp ứng đề từ 80; đáp ứng một phần: lớn hơn 0 và dưới 80.'}
+            ? tUi('Nghe audio gốc để xác nhận từng mục tiêu; trích dẫn của giáo viên là minh chứng nghe thủ công. Bài không thực hiện nhiệm vụ nhận 0; bài tự do đạt một phần tối đa 79 theo band nội bộ. Hội thoại được giới hạn theo mức hoàn thành từng lượt (đầy đủ, một phần hoặc chưa thực hiện); bài đọc/nhại được giới hạn theo mức hoàn thành văn bản ở tiêu chí đáp ứng đề.')
+            : tUi('Bài hoàn toàn lệch đề nhận 0 điểm bài làm; điểm ngôn ngữ vẫn được giữ để hướng dẫn học. Đáp ứng đầy đủ: tiêu chí đáp ứng đề từ 80; đáp ứng một phần: lớn hơn 0 và dưới 80.')}
         </p>
       </div>
     </GradingFormSection>

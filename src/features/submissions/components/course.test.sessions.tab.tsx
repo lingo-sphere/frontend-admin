@@ -33,6 +33,7 @@ import { progressService, type CourseTestSession } from '@/features/progress/ser
 import { evaluateDiscrepancy } from '@/features/submissions/helpers/grading.comparison'
 import { userService } from '@/features/users/services/user.service'
 import { meaningfulReviewerName, useReviewerNames } from '@/features/submissions/hooks/use.reviewer.names'
+import { uiLocale } from '@/i18n/ui.text'
 
 const { RangePicker } = DatePicker
 
@@ -455,7 +456,7 @@ export function CourseTestSessionsTab({
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         <StatCard
           title="Tổng Phiên Kiểm Tra"
-          value={filtered.length.toLocaleString('vi-VN')}
+          value={filtered.length.toLocaleString(uiLocale())}
           subtitle="Lượt làm bài kiểm tra theo tiêu chí lọc"
           icon={Layers}
           color="indigo"
@@ -465,7 +466,7 @@ export function CourseTestSessionsTab({
         />
         <StatCard
           title="Bài Đã Nộp"
-          value={submittedCount.toLocaleString('vi-VN')}
+          value={submittedCount.toLocaleString(uiLocale())}
           subtitle="Học viên hoàn thành bài kiểm tra"
           icon={CheckCircle2}
           color="emerald"
@@ -475,7 +476,7 @@ export function CourseTestSessionsTab({
         />
         <StatCard
           title="Phiên Hết Hạn"
-          value={expiredCount.toLocaleString('vi-VN')}
+          value={expiredCount.toLocaleString(uiLocale())}
           subtitle="Phiên làm bài bị quá thời gian quy định"
           icon={AlertTriangle}
           color="rose"

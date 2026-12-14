@@ -1,11 +1,12 @@
+import { tUi } from '@/i18n/ui.text'
 export const listeningTypes = ['part1', 'part2', 'part3', 'part4', 'dictation'] as const
 export type ListeningType = typeof listeningTypes[number]
-export const listeningLabels: Record<ListeningType, string> = { part1: 'Part 1 · Mô tả tranh', part2: 'Part 2 · Hỏi đáp', part3: 'Part 3 · Hội thoại', part4: 'Part 4 · Bài nói', dictation: 'Dictation' }
+export const listeningLabels: Record<ListeningType, string> = { get part1() { return tUi('Part 1 · Mô tả tranh') }, get part2() { return tUi('Part 2 · Hỏi đáp') }, get part3() { return tUi('Part 3 · Hội thoại') }, get part4() { return tUi('Part 4 · Bài nói') }, dictation: 'Dictation' }
 export const listeningSubtypes: Record<ListeningType, { field: string; label: string; values: string[] }> = {
-  part1: { field: 'picture_type', label: 'Loại ảnh', values: ['SINGLE_PERSON', 'MULTIPLE_PEOPLE', 'OBJECT', 'SCENE'] },
-  part2: { field: 'question_type', label: 'Loại câu hỏi', values: ['WH', 'YES_NO', 'CHOICE', 'TAG', 'REQUEST', 'SUGGEST'] },
-  part3: { field: 'conversation_type', label: 'Loại hội thoại', values: ['BUSINESS', 'SOCIAL', 'SERVICE', 'TECHNICAL', 'GENERAL'] },
-  part4: { field: 'talk_type', label: 'Loại bài nói', values: ['ANNOUNCEMENT', 'NEWS_REPORT', 'TALK_SPEECH', 'ADVERTISEMENT', 'INSTRUCTION'] },
+  part1: { field: 'picture_type', get label() { return tUi('Loại ảnh') }, values: ['SINGLE_PERSON', 'MULTIPLE_PEOPLE', 'OBJECT', 'SCENE'] },
+  part2: { field: 'question_type', get label() { return tUi('Loại câu hỏi') }, values: ['WH', 'YES_NO', 'CHOICE', 'TAG', 'REQUEST', 'SUGGEST'] },
+  part3: { field: 'conversation_type', get label() { return tUi('Loại hội thoại') }, values: ['BUSINESS', 'SOCIAL', 'SERVICE', 'TECHNICAL', 'GENERAL'] },
+  part4: { field: 'talk_type', get label() { return tUi('Loại bài nói') }, values: ['ANNOUNCEMENT', 'NEWS_REPORT', 'TALK_SPEECH', 'ADVERTISEMENT', 'INSTRUCTION'] },
   dictation: { field: '', label: '', values: [] },
 }
 export interface ListeningOption { key: string; text: string; text_vi?: string; audio_url?: string; is_correct?: boolean }
