@@ -7,6 +7,7 @@ import { CustomSelect } from '@/components/custom.select'
 import { NumberInput } from '@/components/number.input'
 import { ConfirmModal } from '@/components/confirm.modal'
 import { tUi, useUiLanguage } from '@/i18n/ui.text'
+import { ViewportOverlay } from '@/components/viewport.overlay'
 
 interface CreateExamModalProps {
   isOpen: boolean
@@ -57,7 +58,7 @@ export function CreateExamModal({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/25 dark:bg-black/35 backdrop-blur-[2px] animate-in fade-in duration-150">
+    <ViewportOverlay className="fixed inset-0 z-[150] flex items-center justify-center p-4 bg-black/25 dark:bg-black/35 backdrop-blur-[2px] animate-in fade-in duration-150">
       <div
         className="w-full max-w-lg rounded-3xl border border-slate-200/90 bg-white p-6 shadow-2xl ring-1 ring-black/5 dark:ring-white/10 dark:border-slate-800 dark:bg-slate-900 space-y-4 animate-in zoom-in-95 duration-150"
         onClick={(e) => e.stopPropagation()}
@@ -209,6 +210,6 @@ export function CreateExamModal({
         confirmText={isVi ? 'Đồng ý đóng & hủy' : 'Discard & Exit'}
         cancelText={isVi ? 'Ở lại tiếp tục' : 'Stay'}
       />
-    </div>
+    </ViewportOverlay>
   )
 }

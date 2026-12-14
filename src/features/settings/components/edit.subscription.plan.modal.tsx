@@ -5,6 +5,7 @@ import { X, Crown, AlertCircle, Save, Tag } from 'lucide-react'
 import { NumberInput } from '@/components/number.input'
 import type { SubscriptionPlan } from '@/types/api.types'
 import { tUi, useUiLanguage, uiLocale } from '@/i18n/ui.text'
+import { ViewportOverlay } from '@/components/viewport.overlay'
 
 interface EditSubscriptionPlanModalProps {
   isOpen: boolean
@@ -87,7 +88,7 @@ export function EditSubscriptionPlanModal({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/25 dark:bg-black/35 backdrop-blur-[2px] animate-in fade-in duration-150">
+    <ViewportOverlay className="fixed inset-0 z-[150] flex items-center justify-center p-4 bg-black/25 dark:bg-black/35 backdrop-blur-[2px] animate-in fade-in duration-150">
       <div className="relative w-full max-w-lg flex flex-col rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden">
         <div className="flex items-center justify-between px-6 py-5 border-b border-slate-200 dark:border-slate-800/80 bg-slate-50/80 dark:bg-slate-900/50">
           <div className="flex items-center gap-3">
@@ -288,6 +289,6 @@ export function EditSubscriptionPlanModal({
           </div>
         </form>
       </div>
-    </div>
+    </ViewportOverlay>
   )
 }

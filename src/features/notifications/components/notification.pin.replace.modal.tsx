@@ -6,6 +6,7 @@ import {
   type Notification,
 } from '@/features/notifications/data/notifications.data'
 import { formatTimeAgo } from '@/features/notifications/helpers/notification.helper'
+import { ViewportOverlay } from '@/components/viewport.overlay'
 
 interface NotificationPinReplaceModalProps {
   isOpen: boolean
@@ -72,8 +73,8 @@ export function NotificationPinReplaceModal({
   }
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/45 backdrop-blur-[2px] animate-in fade-in duration-150"
+    <ViewportOverlay
+      className="fixed inset-0 z-[150] flex items-center justify-center p-4 bg-black/45 backdrop-blur-[2px] animate-in fade-in duration-150"
       onClick={() => {
         if (!isSubmitting) onClose()
       }}
@@ -209,6 +210,6 @@ export function NotificationPinReplaceModal({
           </button>
         </div>
       </div>
-    </div>
+    </ViewportOverlay>
   )
 }

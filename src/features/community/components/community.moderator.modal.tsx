@@ -18,6 +18,7 @@ import type {
 } from '@/features/community/types/community.admin.types'
 import { CommunityUserPicker } from '@/features/community/components/community.user.picker'
 import type { UserProfile } from '@/features/users/schemas/user.schema'
+import { ViewportOverlay } from '@/components/viewport.overlay'
 
 export interface CommunityModeratorModalProps {
   isOpen: boolean
@@ -159,7 +160,7 @@ export function CommunityModeratorModal({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/20 dark:bg-black/40 backdrop-blur-[1px] animate-in fade-in duration-150">
+    <ViewportOverlay className="fixed inset-0 z-[150] flex items-center justify-center p-4 bg-black/20 dark:bg-black/40 backdrop-blur-[1px] animate-in fade-in duration-150">
       <div
         className="w-full max-w-2xl bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden relative z-10 animate-in zoom-in-95 duration-150"
         onClick={(e) => e.stopPropagation()}
@@ -281,6 +282,6 @@ export function CommunityModeratorModal({
           </div>
         </form>
       </div>
-    </div>
+    </ViewportOverlay>
   )
 }

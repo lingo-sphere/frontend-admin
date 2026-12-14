@@ -8,6 +8,7 @@ import { CreateNotificationAudienceCards } from '@/features/notifications/compon
 import { CreateNotificationChannelSelector } from '@/features/notifications/components/create.notification.channel.selector'
 import { CreateNotificationLearnerPicker } from '@/features/notifications/components/create.notification.learner.picker'
 import { tUi, useUiLanguage } from '@/i18n/ui.text'
+import { ViewportOverlay } from '@/components/viewport.overlay'
 
 interface CreateNotificationModalProps {
   isOpen: boolean
@@ -82,7 +83,7 @@ export function CreateNotificationModal({
   if (!isOpen) return null
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/30 dark:bg-black/50 backdrop-blur-[2px] animate-in fade-in duration-150">
+    <ViewportOverlay className="fixed inset-0 z-[150] flex items-center justify-center p-4 bg-black/30 dark:bg-black/50 backdrop-blur-[2px] animate-in fade-in duration-150">
       <div
         className="w-full max-w-2xl rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden flex flex-col max-h-[92vh] animate-in zoom-in-95 duration-150"
         onClick={(e) => e.stopPropagation()}
@@ -252,6 +253,6 @@ export function CreateNotificationModal({
           </div>
         </form>
       </div>
-    </div>
+    </ViewportOverlay>
   )
 }

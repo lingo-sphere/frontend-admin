@@ -11,6 +11,7 @@ import {
 import type { UserProfile } from '@/features/users/schemas/user.schema'
 import type { SanctionActionType } from '@/features/community/types/community.admin.types'
 import { resolveMediaUrl } from '@/lib/media.utils'
+import { ViewportOverlay } from '@/components/viewport.overlay'
 
 export interface SanctionTargetUser {
   user_id: string
@@ -136,7 +137,7 @@ export function CommunitySanctionModal({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-[2px] animate-in fade-in duration-150">
+    <ViewportOverlay className="fixed inset-0 z-[150] flex items-center justify-center p-4 bg-black/40 backdrop-blur-[2px] animate-in fade-in duration-150">
       <div
         className="w-full max-w-xl bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden relative z-10 animate-in zoom-in-95 duration-150 flex flex-col max-h-[92vh]"
         onClick={(e) => e.stopPropagation()}
@@ -322,6 +323,6 @@ export function CommunitySanctionModal({
           </div>
         </form>
       </div>
-    </div>
+    </ViewportOverlay>
   )
 }

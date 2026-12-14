@@ -9,6 +9,7 @@ import { RBAC_MODULES, RBAC_MODULE_LABELS } from '@/features/rbac/constants/rbac
 import { isEssentialAdminPermission } from '@/features/rbac/utils/rbac.access'
 import type { UpdatePermissionPayload } from '@/features/rbac/services/role.service'
 import { tUi, useUiLanguage } from '@/i18n/ui.text'
+import { ViewportOverlay } from '@/components/viewport.overlay'
 
 interface PermissionModalProps {
   isOpen: boolean
@@ -89,8 +90,8 @@ export function PermissionModal({
   }
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 animate-modal-backdrop"
+    <ViewportOverlay
+      className="fixed inset-0 z-[150] flex items-center justify-center p-4 animate-modal-backdrop"
       onClick={onClose}
     >
       <div
@@ -248,6 +249,6 @@ export function PermissionModal({
           </div>
         </form>
       </div>
-    </div>
+    </ViewportOverlay>
   )
 }

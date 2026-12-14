@@ -14,6 +14,7 @@ import {
   useVideoPlayer,
   videoDimensionsCache,
 } from '@/hooks/use.video.player'
+import { ViewportOverlay } from '@/components/viewport.overlay'
 
 export { videoDimensionsCache } from '@/hooks/use.video.player'
 
@@ -97,8 +98,8 @@ export function VideoPreviewModal({
   if (!isOpen) return null
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-sm p-0 sm:p-4 md:p-6 animate-in fade-in duration-150"
+    <ViewportOverlay
+      className="fixed inset-0 z-[150] flex items-center justify-center bg-black/85 backdrop-blur-sm p-0 sm:p-4 md:p-6 animate-in fade-in duration-150"
     >
       {!isMetadataLoaded && (
         <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-20">
@@ -270,6 +271,6 @@ export function VideoPreviewModal({
           />
         )}
       </div>
-    </div>
+    </ViewportOverlay>
   )
 }

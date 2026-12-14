@@ -3,6 +3,7 @@
 import React, { useEffect } from 'react'
 import { X } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { ViewportOverlay } from '@/components/viewport.overlay'
 
 interface SheetProps {
   open?: boolean
@@ -25,7 +26,7 @@ export function Sheet({ open, onOpenChange, children }: SheetProps) {
   if (!open) return null
 
   return (
-    <div className="fixed inset-0 z-50">
+    <ViewportOverlay className="fixed inset-0 z-[150]">
       <div
         className="fixed inset-0 bg-black/50 backdrop-blur-xs animate-in fade-in duration-200 cursor-pointer"
         onClick={() => onOpenChange?.(false)}
@@ -48,6 +49,6 @@ export function Sheet({ open, onOpenChange, children }: SheetProps) {
         </button>
         {children}
       </div>
-    </div>
+    </ViewportOverlay>
   )
 }

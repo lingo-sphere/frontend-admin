@@ -10,6 +10,7 @@ import { GlobalSearchResultItem } from '@/layouts/global.search.result.item'
 import { usePreventScrollChain } from '@/hooks/use.prevent.scroll.chain'
 import { usePermission } from '@/features/rbac/hooks/use.permission'
 import { canAccessNavItem } from '@/features/rbac/utils/rbac.access'
+import { ViewportOverlay } from '@/components/viewport.overlay'
 
 interface GlobalSearchModalProps {
   isOpen: boolean
@@ -90,7 +91,7 @@ export function GlobalSearchModal({ isOpen, onClose }: GlobalSearchModalProps) {
   if (!isOpen) return null
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center pt-16 sm:pt-24 px-4 bg-black/25 dark:bg-black/35 backdrop-blur-[2px] animate-in fade-in duration-150">
+    <ViewportOverlay className="fixed inset-0 z-[150] flex items-start justify-center pt-16 sm:pt-24 px-4 bg-black/25 dark:bg-black/35 backdrop-blur-[2px] animate-in fade-in duration-150">
       <div
         ref={modalRef}
         className="w-full max-w-2xl rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden overscroll-contain animate-in zoom-in-95 duration-150"
@@ -182,6 +183,6 @@ export function GlobalSearchModal({ isOpen, onClose }: GlobalSearchModalProps) {
           </span>
         </div>
       </div>
-    </div>
+    </ViewportOverlay>
   )
 }

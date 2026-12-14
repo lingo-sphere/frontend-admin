@@ -6,6 +6,7 @@ import type { User } from '@/features/users/types/learner.types'
 import { notificationService } from '@/features/notifications/services/notification.service'
 import { toast } from '@/store/toast.store'
 import { tUi, useUiLanguage } from '@/i18n/ui.text'
+import { ViewportOverlay } from '@/components/viewport.overlay'
 
 export interface LearnerReminderModalProps {
   isOpen: boolean
@@ -163,9 +164,9 @@ export function LearnerReminderModal({ isOpen, onClose, user, onSuccess }: Learn
   }
 
   return (
-    <div
+    <ViewportOverlay
       onClick={onClose}
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 dark:bg-black/60 backdrop-blur-[2px] animate-in fade-in duration-150"
+      className="fixed inset-0 z-[150] flex items-center justify-center p-4 bg-black/40 dark:bg-black/60 backdrop-blur-[2px] animate-in fade-in duration-150"
     >
       <div
         onClick={(e) => e.stopPropagation()}
@@ -433,6 +434,6 @@ export function LearnerReminderModal({ isOpen, onClose, user, onSuccess }: Learn
           </div>
         </form>
       </div>
-    </div>
+    </ViewportOverlay>
   )
 }
