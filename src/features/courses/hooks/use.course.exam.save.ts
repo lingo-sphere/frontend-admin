@@ -2,7 +2,6 @@
 import { useState, useMemo, type MutableRefObject } from 'react'
 import { courseService } from '@/features/courses/services/course.service'
 import { examAdminService, type ToeicExamItem, type CreateExamDto } from '@/features/exams/services/exam.service'
-import { mediaAdminService } from '@/features/media/services/media.service'
 import { toast } from '@/store/toast.store'
 import { storage, STORAGE_KEYS } from '@/lib/storage'
 import { queryClient } from '@/config/query.config'
@@ -170,16 +169,6 @@ export function useCourseExamSave({
 
         await examAdminService.createExam(createPayload)
 
-        const allMediaUrls: string[] = []
-        if (globalAudioUrl) allMediaUrls.push(globalAudioUrl)
-        questions.forEach((q) => {
-          if (q.media_url) allMediaUrls.push(q.media_url)
-          if (q.image_url) allMediaUrls.push(q.image_url)
-        })
-        Array.from(sessionUploadedUrlsRef.current).forEach((u) => allMediaUrls.push(u))
-        if (allMediaUrls.length > 0) {
-          await mediaAdminService.confirmMedia(allMediaUrls)
-        }
 
         toast.success(
           isVi
@@ -229,16 +218,6 @@ export function useCourseExamSave({
           })
         }
 
-        const allMediaUrls: string[] = []
-        if (globalAudioUrl) allMediaUrls.push(globalAudioUrl)
-        questions.forEach((q) => {
-          if (q.media_url) allMediaUrls.push(q.media_url)
-          if (q.image_url) allMediaUrls.push(q.image_url)
-        })
-        Array.from(sessionUploadedUrlsRef.current).forEach((u) => allMediaUrls.push(u))
-        if (allMediaUrls.length > 0) {
-          await mediaAdminService.confirmMedia(allMediaUrls)
-        }
 
         toast.success(
           isVi
