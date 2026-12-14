@@ -1,3 +1,4 @@
+import { mediaService } from '@/features/media/services/media.service'
 // Trang quan tri ho so ca nhan, cap nhat thong tin va bao mat tai khoan quan tri.
 
 import { useNavigate } from 'react-router-dom'
@@ -87,6 +88,7 @@ export function AdminProfilePage() {
     if (!profileData) return
     setIsUploadingAvatar(true)
     try {
+      if (url) await mediaService.confirmMedia([url], profileData.user_id)
       await userService.updateMyProfile({ avatar_url: url })
       setProfileData((prev) => (prev ? { ...prev, avatar_url: url || undefined } : null))
       await fetchCurrentUser()
