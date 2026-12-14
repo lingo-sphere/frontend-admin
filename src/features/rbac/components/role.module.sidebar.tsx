@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react'
 import { LayoutGrid, Search, X, CheckCircle2 } from 'lucide-react'
 import { RBAC_DOMAIN_GROUPS, getRbacModuleMeta } from '@/features/rbac/constants/rbac.module.meta'
 import { RBAC_MODULE_LABELS } from '@/features/rbac/constants/rbac.constants'
+import { tUi, useUiLanguage } from '@/i18n/ui.text'
 
 export interface RoleModuleSummary {
   moduleName: string
@@ -26,6 +27,7 @@ export function RoleModuleSidebar({
   moduleSummaries,
   onModuleFilterChange,
 }: RoleModuleSidebarProps) {
+  useUiLanguage()
   const [moduleSearch, setModuleSearch] = useState('')
 
   const totalRatio =
@@ -86,10 +88,10 @@ export function RoleModuleSidebar({
             </div>
             <div>
               <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-800 dark:text-slate-100">
-                Phân hệ nghiệp vụ
+                {tUi('Phân hệ nghiệp vụ')}
               </h3>
               <p className="text-[10px] font-medium text-slate-500 dark:text-slate-400">
-                {moduleSummaries.length} nhóm chức năng API
+                {moduleSummaries.length} {tUi('nhóm chức năng API')}
               </p>
             </div>
           </div>
@@ -100,7 +102,7 @@ export function RoleModuleSidebar({
               onClick={() => onModuleFilterChange('ALL')}
               className="text-[11px] font-bold text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer"
             >
-              Xem tất cả
+              {tUi('Xem tất cả')}
             </button>
           )}
         </div>
@@ -111,7 +113,7 @@ export function RoleModuleSidebar({
             type="text"
             value={moduleSearch}
             onChange={(e) => setModuleSearch(e.target.value)}
-            placeholder="Lọc nhanh phân hệ..."
+            placeholder={tUi('Lọc nhanh phân hệ...')}
             className="w-full h-9 pl-8.5 pr-8 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15 transition-all"
           />
           {moduleSearch && (
@@ -148,7 +150,7 @@ export function RoleModuleSidebar({
                 <LayoutGrid className="w-4 h-4" />
               </div>
               <div className="min-w-0">
-                <p className="text-xs font-extrabold truncate">Tất cả phân hệ</p>
+                <p className="text-xs font-extrabold truncate">{tUi('Tất cả phân hệ')}</p>
                 <p
                   className={`text-[10px] font-medium ${
                     activeModuleFilter === 'ALL'
@@ -156,7 +158,7 @@ export function RoleModuleSidebar({
                       : 'text-slate-500 dark:text-slate-400'
                   }`}
                 >
-                  Đang cấp {totalRatio}% tổng quyền
+                  {tUi('Đang cấp')} {totalRatio}{tUi('% tổng quyền')}
                 </p>
               </div>
             </div>
@@ -191,7 +193,7 @@ export function RoleModuleSidebar({
       <div className="p-2.5 space-y-4 overflow-y-auto max-h-[calc(100vh-300px)] min-h-[260px]">
         {groupedDomains.length === 0 ? (
           <div className="py-10 px-3 text-center text-xs text-slate-400 dark:text-slate-500">
-            Không tìm thấy phân hệ phù hợp
+            {tUi('Không tìm thấy phân hệ phù hợp')}
           </div>
         ) : (
           groupedDomains.map((domain) => (

@@ -26,6 +26,7 @@ import { ipaError } from '@/features/practice/helpers/ipa-admin.helper'
 import { ipaLevels, type IpaPage } from '@/features/practice/types/ipa-admin.types'
 import { grammarTypes, grammarLabels, grammarCategories, grammarCategoryLabels, type GrammarKind, type GrammarTopic, type GrammarQuestion, type GrammarTreeNode } from '@/features/practice/types/grammar-admin.types'
 import { usePermission } from '@/features/rbac/hooks/use.permission'
+import { tUi, useUiLanguage } from '@/i18n/ui.text'
 
 interface TopicTreeData {
   key: string
@@ -42,6 +43,7 @@ const grammarEnLabels: Record<string, string> = {
 }
 
 function GrammarBank({ kind, tree = [] }: { kind: GrammarKind; tree?: GrammarTreeNode[] }) {
+  useUiLanguage()
   const { i18n } = useTranslation()
   const isVi = i18n.language === 'vi'
   const { can } = usePermission()
@@ -205,7 +207,7 @@ function GrammarBank({ kind, tree = [] }: { kind: GrammarKind; tree?: GrammarTre
   ]
 
   const sharedColumns: IpaColumn<GrammarRecord>[] = [
-    { key: 'status', label: isVi ? 'Trạng thái' : 'Status', width: 110, align: 'center', filterKind: 'enum', filterOptions: statuses, render: (_, row) => trash ? <Tag>{isVi ? 'Đã xóa' : 'Deleted'}</Tag> : <TableStatusSwitch checked={kind === 'topics' ? (row as GrammarTopic).status === 'ACTIVE' : (row as GrammarQuestion).status === 'PUBLISHED'} disabled={Boolean(working) || !canUpdate} loading={working === row._id} checkedChildren="Bật" unCheckedChildren="Ẩn" ariaLabel={`Trạng thái ${row._id}`} onChange={value => { if (canUpdate) void toggle(row, value) }} /> },
+    { key: 'status', label: isVi ? 'Trạng thái' : 'Status', width: 110, align: 'center', filterKind: 'enum', filterOptions: statuses, render: (_, row) => trash ? <Tag>{isVi ? 'Đã xóa' : 'Deleted'}</Tag> : <TableStatusSwitch checked={kind === 'topics' ? (row as GrammarTopic).status === 'ACTIVE' : (row as GrammarQuestion).status === 'PUBLISHED'} disabled={Boolean(working) || !canUpdate} loading={working === row._id} checkedChildren={tUi('Bật')} unCheckedChildren={tUi('Ẩn')} ariaLabel={tUi('Trạng thái {{v0}}', { v0: row._id })} onChange={value => { if (canUpdate) void toggle(row, value) }} /> },
     { key: 'created_at', label: isVi ? 'Ngày tạo' : 'Created At', width: 115, filterKind: 'date', initiallyHidden: true, render: value => value ? <div className="font-mono text-xs leading-tight text-slate-600 dark:text-slate-400"><div className="whitespace-nowrap font-medium">{dayjs(value).format('DD/MM/YYYY')}</div><div className="text-[10px] text-slate-400 dark:text-slate-500 whitespace-nowrap">{dayjs(value).format('HH:mm')}</div></div> : '—' },
     { key: 'updated_at', label: isVi ? 'Cập nhật' : 'Updated At', width: 115, filterKind: 'date', render: value => value ? <div className="font-mono text-xs leading-tight text-slate-600 dark:text-slate-400"><div className="whitespace-nowrap font-medium">{dayjs(value).format('DD/MM/YYYY')}</div><div className="text-[10px] text-slate-400 dark:text-slate-500 whitespace-nowrap">{dayjs(value).format('HH:mm')}</div></div> : '—' },
     { key: 'actions', label: isVi ? 'Thao tác' : 'Actions', width: 95, render: (_, row) => <IpaRowActions onView={() => setEditor({ id: row._id, readOnly: true })} onEdit={!trash && canUpdate ? () => setEditor({ id: row._id, readOnly: false }) : undefined} onDeleteOrRestore={(trash ? canRestore : canDelete) ? () => removeOrRestore(row) : undefined} trash={trash} loading={working === row._id} disabled={Boolean(working)} isVi={isVi} deleteTitle={trash ? (isVi ? 'Khôi phục bản ghi?' : 'Restore record?') : (isVi ? 'Chuyển vào thùng rác?' : 'Move to trash?')} deleteDescription={isVi ? 'Giữ lại lịch sử liên kết dữ liệu.' : 'Preserves linked attempt data.'} /> },

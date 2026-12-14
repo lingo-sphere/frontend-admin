@@ -10,12 +10,14 @@ import { SidebarNavGroup } from '@/layouts/sidebar.nav.group'
 import { useNotificationsAdminQuery } from '@/features/notifications/hooks/use.notifications.admin.query'
 import { usePermission } from '@/features/rbac/hooks/use.permission'
 import { canAccessNavItem } from '@/features/rbac/utils/rbac.access'
+import { tUi, useUiLanguage } from '@/i18n/ui.text'
 
 interface SidebarProps {
   mobile?: boolean
 }
 
 export function Sidebar({ mobile = false }: SidebarProps) {
+  useUiLanguage()
   const { t } = useTranslation()
   const location = useLocation()
   const activeNavItem = getEffectiveNavId(pathToNavItem(location.pathname))
@@ -210,7 +212,7 @@ export function Sidebar({ mobile = false }: SidebarProps) {
             }`}
             onClick={toggleSidebarCollapsed}
             type="button"
-            title={sidebarCollapsed ? (t('nav.expandMenu') || 'Mở rộng menu') : (t('nav.collapseMenu') || 'Thu gọn menu')}
+            title={sidebarCollapsed ? (t('nav.expandMenu') || tUi('Mở rộng menu')) : (t('nav.collapseMenu') || tUi('Thu gọn menu'))}
           >
             <PanelLeftClose
               className={`w-4 h-4 shrink-0 transition-transform duration-300 ease-in-out ${
@@ -222,7 +224,7 @@ export function Sidebar({ mobile = false }: SidebarProps) {
                 sidebarCollapsed ? 'max-w-0 opacity-0 pointer-events-none' : 'max-w-[130px] opacity-100'
               }`}
             >
-              {sidebarCollapsed ? (t('nav.expandMenu') || 'Mở rộng menu') : (t('nav.collapseMenu') || 'Thu gọn menu')}
+              {sidebarCollapsed ? (t('nav.expandMenu') || tUi('Mở rộng menu')) : (t('nav.collapseMenu') || tUi('Thu gọn menu'))}
             </span>
           </button>
         )}

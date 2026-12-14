@@ -21,12 +21,14 @@ import { TableRowActions, renderTableDate } from '@/components/table.row.actions
 import { CustomSelect } from '@/components/custom.select'
 import { toast } from '@/store/toast.store'
 import { resolveMediaUrl } from '@/lib/media.utils'
+import { tUi, useUiLanguage } from '@/i18n/ui.text'
 
 interface ToeicAttemptsTableProps {
   onViewLearnerProfile?: (userId: string) => void
 }
 
 export function ToeicAttemptsTable({ onViewLearnerProfile }: ToeicAttemptsTableProps) {
+  const uiLanguage = useUiLanguage().i18n.language
   const { i18n } = useTranslation()
   const isVi = i18n.language === 'vi'
   const [searchTerm, setSearchTerm] = useState<string>('')
@@ -46,10 +48,10 @@ export function ToeicAttemptsTable({ onViewLearnerProfile }: ToeicAttemptsTableP
 
   const scoreOptions = useMemo(() => [
     { value: '755-990', label: '755 - 990 (B2+ / C1)' },
-    { value: '505-750', label: '505 - 750 (B1 Trung cấp)' },
-    { value: '255-500', label: '255 - 500 (A2 Sơ cấp)' },
-    { value: '0-250', label: '0 - 250 (A1 Bắt đầu)' },
-  ], [])
+    { value: '505-750', label: tUi('505 - 750 (B1 Trung cấp)') },
+    { value: '255-500', label: tUi('255 - 500 (A2 Sơ cấp)') },
+    { value: '0-250', label: tUi('0 - 250 (A1 Bắt đầu)') },
+  ], [uiLanguage])
 
   const queryParams = useMemo(() => {
     return {
@@ -78,7 +80,7 @@ export function ToeicAttemptsTable({ onViewLearnerProfile }: ToeicAttemptsTableP
   const stats = data?.stats
 
   const formatDuration = (seconds?: number) => {
-    if (!seconds || seconds <= 0) return '0 phút'
+    if (!seconds || seconds <= 0) return tUi('0 phút')
     const mins = Math.floor(seconds / 60)
     const secs = seconds % 60
     if (mins === 0) return `${secs}s`
@@ -86,18 +88,18 @@ export function ToeicAttemptsTable({ onViewLearnerProfile }: ToeicAttemptsTableP
   }
 
   const getScoreBadge = (score: number) => {
-    if (score >= 855) return { label: 'C1 Nâng Cao', color: 'bg-purple-500/10 text-purple-600 dark:text-purple-400 border-purple-500/20' }
-    if (score >= 785) return { label: 'B2+ Giao Tiếp', color: 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border-indigo-500/20' }
-    if (score >= 550) return { label: 'B1 Trung Cấp', color: 'bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20' }
-    if (score >= 255) return { label: 'A2 Sơ Cấp', color: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20' }
-    return { label: 'A1 Bắt Đầu', color: 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20' }
+    if (score >= 855) return { label: tUi('C1 Nâng Cao'), color: 'bg-purple-500/10 text-purple-600 dark:text-purple-400 border-purple-500/20' }
+    if (score >= 785) return { label: tUi('B2+ Giao Tiếp'), color: 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border-indigo-500/20' }
+    if (score >= 550) return { label: tUi('B1 Trung Cấp'), color: 'bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20' }
+    if (score >= 255) return { label: tUi('A2 Sơ Cấp'), color: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20' }
+    return { label: tUi('A1 Bắt Đầu'), color: 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20' }
   }
 
   const columns = useMemo<DataTableColumn<PlacementAttemptItem>[]>(
     () => [
       {
         key: 'learner',
-        title: 'Học viên',
+        title: tUi('Học viên'),
         sortable: true,
         render: (item) => (
           <div className="flex items-center gap-3">
@@ -142,7 +144,7 @@ export function ToeicAttemptsTable({ onViewLearnerProfile }: ToeicAttemptsTableP
       },
       {
         key: 'exam_title',
-        title: 'Đề thi TOEIC',
+        title: tUi('Đề thi TOEIC'),
         minWidth: 220,
         render: (item) => (
           <div className="space-y-1 min-w-0 w-full">
@@ -157,11 +159,11 @@ export function ToeicAttemptsTable({ onViewLearnerProfile }: ToeicAttemptsTableP
               )}
               {item.skills_enabled === '4SKILLS' || item.skills_enabled === 'ALL' ? (
                 <span className="text-[10px] font-bold px-1.5 py-0.2 rounded-md bg-purple-500/10 text-purple-600 dark:text-purple-400 border border-purple-500/20">
-                  4 Kỹ Năng
+                  {tUi('4 Kỹ Năng')}
                 </span>
               ) : (
                 <span className="text-[10px] font-bold px-1.5 py-0.2 rounded-md bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20">
-                  2 Kỹ Năng
+                  {tUi('2 Kỹ Năng')}
                 </span>
               )}
               <span className="text-[10px] font-semibold px-1.5 py-0.2 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border border-slate-200/60 dark:border-slate-700/60">
@@ -173,7 +175,7 @@ export function ToeicAttemptsTable({ onViewLearnerProfile }: ToeicAttemptsTableP
       },
       {
         key: 'total_scaled_score',
-        title: 'Điểm TOEIC',
+        title: tUi('Điểm TOEIC'),
         width: 130,
         align: 'center',
         sortable: true,
@@ -196,7 +198,7 @@ export function ToeicAttemptsTable({ onViewLearnerProfile }: ToeicAttemptsTableP
       },
       {
         key: 'skills',
-        title: 'Kỹ năng làm bài',
+        title: tUi('Kỹ năng làm bài'),
         width: 140,
         align: 'center',
         render: (item) => {
@@ -222,7 +224,7 @@ export function ToeicAttemptsTable({ onViewLearnerProfile }: ToeicAttemptsTableP
       },
       {
         key: 'accuracy',
-        title: 'Độ chính xác',
+        title: tUi('Độ chính xác'),
         width: 130,
         align: 'center',
         render: (item) => {
@@ -236,7 +238,7 @@ export function ToeicAttemptsTable({ onViewLearnerProfile }: ToeicAttemptsTableP
                 <span>{item.correct_questions}/{item.total_questions}</span>
               </div>
               <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-                {pct}% chính xác
+                {pct}{tUi('% chính xác')}
               </p>
             </div>
           )
@@ -244,7 +246,7 @@ export function ToeicAttemptsTable({ onViewLearnerProfile }: ToeicAttemptsTableP
       },
       {
         key: 'duration',
-        title: 'Thời gian làm',
+        title: tUi('Thời gian làm'),
         width: 120,
         align: 'center',
         render: (item) => (
@@ -255,7 +257,7 @@ export function ToeicAttemptsTable({ onViewLearnerProfile }: ToeicAttemptsTableP
       },
       {
         key: 'submitted_at',
-        title: 'Ngày nộp bài',
+        title: tUi('Ngày nộp bài'),
         width: 150,
         align: 'center',
         sortable: true,
@@ -263,7 +265,7 @@ export function ToeicAttemptsTable({ onViewLearnerProfile }: ToeicAttemptsTableP
       },
       {
         key: 'actions',
-        title: 'Thao tác',
+        title: tUi('Thao tác'),
         width: 90,
         align: 'center',
         render: (item) => (
@@ -287,7 +289,7 @@ export function ToeicAttemptsTable({ onViewLearnerProfile }: ToeicAttemptsTableP
           </div>
           <div>
             <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-              Tổng lượt luyện đề TOEIC
+              {tUi('Tổng lượt luyện đề TOEIC')}
             </span>
             <p className="text-xl font-bold text-slate-900 dark:text-slate-100">
               {stats?.total_attempts ?? data?.meta?.total ?? 0}
@@ -301,7 +303,7 @@ export function ToeicAttemptsTable({ onViewLearnerProfile }: ToeicAttemptsTableP
           </div>
           <div>
             <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-              Điểm trung bình toàn bài
+              {tUi('Điểm trung bình toàn bài')}
             </span>
             <p className="text-xl font-bold text-purple-600 dark:text-purple-400">
               {stats?.avg_total_score ?? 0} <span className="text-xs font-normal text-slate-400">/ 990</span>
@@ -315,7 +317,7 @@ export function ToeicAttemptsTable({ onViewLearnerProfile }: ToeicAttemptsTableP
           </div>
           <div>
             <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-              Điểm TB Listening / Reading
+              {tUi('Điểm TB Listening / Reading')}
             </span>
             <p className="text-lg font-bold text-slate-900 dark:text-slate-100">
               {stats?.avg_listening_score ?? 0} / {stats?.avg_reading_score ?? 0}
@@ -329,7 +331,7 @@ export function ToeicAttemptsTable({ onViewLearnerProfile }: ToeicAttemptsTableP
           </div>
           <div>
             <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-              Học viên đã luyện đề
+              {tUi('Học viên đã luyện đề')}
             </span>
             <p className="text-xl font-bold text-emerald-600 dark:text-emerald-400">
               {stats?.unique_learners_count ?? 0}
@@ -374,12 +376,12 @@ export function ToeicAttemptsTable({ onViewLearnerProfile }: ToeicAttemptsTableP
             type="button"
             onClick={() => {
               refetch()
-              toast.success('Đã làm mới danh sách bài thi TOEIC!')
+              toast.success(tUi('Đã làm mới danh sách bài thi TOEIC!'))
             }}
             className="flex items-center gap-2 h-10 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer shadow-2xs"
           >
             <RotateCcw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin text-blue-500' : ''}`} />
-            <span>Làm mới</span>
+            <span>{tUi('Làm mới')}</span>
           </button>
         }
         filterSlot={

@@ -1,34 +1,35 @@
 // Component hiển thị tóm tắt mức độ hoàn thành nhiệm vụ và chính sách điều chỉnh điểm AI/giáo viên.
 import { AlertCircle, ArrowRight, CheckCircle2, ClipboardCheck, XCircle } from 'lucide-react'
 import type { TaskAssessment, ScorePolicy } from '@/features/submissions/helpers/teacher.grading'
+import { tUi, useUiLanguage } from '@/i18n/ui.text'
 
 const OUTCOME_META: Record<
   string,
   { label: string; badgeClass: string; icon: 'success' | 'warning' | 'danger' }
 > = {
   ON_TASK: {
-    label: 'Đáp ứng đầy đủ',
+    get label() { return tUi('Đáp ứng đầy đủ') },
     badgeClass:
       'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20',
     icon: 'success',
   },
   PARTIAL: {
-    label: 'Đáp ứng một phần',
+    get label() { return tUi('Đáp ứng một phần') },
     badgeClass: 'bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/25',
     icon: 'warning',
   },
   OFF_TOPIC: {
-    label: 'Hoàn toàn lệch đề',
+    get label() { return tUi('Hoàn toàn lệch đề') },
     badgeClass: 'bg-rose-500/10 text-rose-700 dark:text-rose-300 border border-rose-500/25',
     icon: 'danger',
   },
   UNGRADABLE: {
-    label: 'Không thể chấm',
+    get label() { return tUi('Không thể chấm') },
     badgeClass: 'bg-rose-500/10 text-rose-700 dark:text-rose-300 border border-rose-500/25',
     icon: 'danger',
   },
   UNCERTAIN: {
-    label: 'Cần kiểm tra',
+    get label() { return tUi('Cần kiểm tra') },
     badgeClass: 'bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/25',
     icon: 'warning',
   },
@@ -36,19 +37,19 @@ const OUTCOME_META: Record<
 
 const REQUIREMENT_STATUS_META: Record<string, { label: string; className: string }> = {
   MET: {
-    label: 'Đã đáp ứng',
+    get label() { return tUi('Đã đáp ứng') },
     className: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
   },
   PARTIAL: {
-    label: 'Chưa đầy đủ',
+    get label() { return tUi('Chưa đầy đủ') },
     className: 'bg-amber-500/10 text-amber-700 dark:text-amber-300',
   },
   MISSING: {
-    label: 'Chưa thực hiện',
+    get label() { return tUi('Chưa thực hiện') },
     className: 'bg-rose-500/10 text-rose-700 dark:text-rose-300',
   },
   UNKNOWN: {
-    label: 'Chưa xác định',
+    get label() { return tUi('Chưa xác định') },
     className: 'bg-slate-200/70 dark:bg-slate-800 text-slate-600 dark:text-slate-400',
   },
 }
@@ -60,6 +61,7 @@ export function WritingTaskAssessmentSummary({
   evaluation?: Record<string, unknown> | null
   title: string
 }) {
+  useUiLanguage()
   const assessment = evaluation?.task_assessment as TaskAssessment | undefined
   const policy = evaluation?.score_policy as ScorePolicy | undefined
   if (!assessment || typeof assessment !== 'object') return null
@@ -106,7 +108,7 @@ export function WritingTaskAssessmentSummary({
           <div className="flex items-center justify-between gap-2 text-xs">
             <div>
               <span className="text-[10.5px] text-slate-500 dark:text-slate-400 block">
-                Điểm trước điều kiện
+                {tUi('Điểm trước điều kiện')}
               </span>
               <span className="font-mono font-bold text-slate-700 dark:text-slate-200">
                 {policy.pre_policy_score}
@@ -115,7 +117,7 @@ export function WritingTaskAssessmentSummary({
             <ArrowRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
             <div className="text-right">
               <span className="text-[10.5px] text-slate-500 dark:text-slate-400 block">
-                Điểm sau áp dụng
+                {tUi('Điểm sau áp dụng')}
               </span>
               <span className="font-mono font-black text-indigo-600 dark:text-indigo-400">
                 {policy.final_score}
@@ -124,7 +126,7 @@ export function WritingTaskAssessmentSummary({
           </div>
           {policy.applied_cap === 0 && (
             <p className="text-[11px] text-rose-600 dark:text-rose-400 pt-1 border-t border-slate-200/70 dark:border-slate-700/60">
-              Không thực hiện nhiệm vụ nên điểm ngôn ngữ không bù vào điểm bài làm.
+              {tUi('Không thực hiện nhiệm vụ nên điểm ngôn ngữ không bù vào điểm bài làm.')}
             </p>
           )}
         </div>
@@ -146,7 +148,7 @@ export function WritingTaskAssessmentSummary({
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-[11.5px] font-bold text-slate-800 dark:text-slate-200">
-                    {i === 0 ? 'Nhiệm vụ chính' : `Yêu cầu ${i}`}
+                    {i === 0 ? tUi('Nhiệm vụ chính') : tUi('Yêu cầu {{v0}}', { v0: i })}
                   </span>
                   <span
                     className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${statusMeta.className}`}

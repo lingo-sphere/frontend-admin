@@ -9,17 +9,18 @@ import { ContextSelector } from '@/components/context.selector'
 import { CustomAudioPlayer } from '@/components/custom.audio.player'
 import type { ExamQuestionItem } from '@/features/courses/hooks/use.exam.question.editor'
 import { resolveMediaUrl } from '@/lib/media.utils'
+import { tUi, useUiLanguage } from '@/i18n/ui.text'
 
 const SKILL_OPTIONS_2: SelectOption[] = [
   { value: 'LISTENING', label: 'Nghe (Listening)' },
-  { value: 'READING', label: 'Đọc (Reading)' },
+  { value: 'READING', get label() { return tUi('Đọc (Reading)') } },
 ]
 
 const SKILL_OPTIONS_4: SelectOption[] = [
   { value: 'LISTENING', label: 'Nghe (Listening)' },
-  { value: 'READING', label: 'Đọc (Reading)' },
-  { value: 'SPEAKING', label: 'Nói (Speaking)' },
-  { value: 'WRITING', label: 'Viết (Writing)' },
+  { value: 'READING', get label() { return tUi('Đọc (Reading)') } },
+  { value: 'SPEAKING', get label() { return tUi('Nói (Speaking)') } },
+  { value: 'WRITING', get label() { return tUi('Viết (Writing)') } },
 ]
 
 const LETTERS = ['A', 'B', 'C', 'D']
@@ -55,6 +56,7 @@ export function ExamQuestionCard({
   onRequestUploadAudio,
   onRequestUploadImage,
 }: ExamQuestionCardProps) {
+  useUiLanguage()
   const currentSkill: 'LISTENING' | 'READING' | 'SPEAKING' | 'WRITING' =
     q.skill_type ||
     (q.question_type === 'SPEAKING' || q.part_number === 'speaking'
@@ -136,12 +138,12 @@ export function ExamQuestionCard({
       <div className="space-y-1">
         <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
           {isSpeaking
-            ? 'Đề bài / Yêu cầu phần thi Nói (Prompt):'
+            ? tUi('Đề bài / Yêu cầu phần thi Nói (Prompt):')
             : isWriting
-            ? 'Đề bài / Yêu cầu phần thi Viết (Prompt):'
+            ? tUi('Đề bài / Yêu cầu phần thi Viết (Prompt):')
             : isListening
-            ? 'Nội dung câu hỏi phần Nghe:'
-            : 'Nội dung câu hỏi phần Đọc:'}
+            ? tUi('Nội dung câu hỏi phần Nghe:')
+            : tUi('Nội dung câu hỏi phần Đọc:')}
         </label>
         <textarea
           rows={2}
@@ -149,12 +151,12 @@ export function ExamQuestionCard({
           onChange={(e) => onUpdate({ question_text: e.target.value })}
           placeholder={
             isSpeaking
-              ? 'Ví dụ: Describe what you see in the photo in as much detail as possible...'
+              ? tUi('Ví dụ: Describe what you see in the photo in as much detail as possible...')
               : isWriting
-              ? 'Ví dụ: You received an email from your manager. Write a response addressing two points...'
+              ? tUi('Ví dụ: You received an email from your manager. Write a response addressing two points...')
               : isListening
-              ? 'Nhập nội dung câu hỏi nghe hoặc câu hỏi dẫn...'
-              : 'Nhập câu hỏi (ví dụ: Mr. Henderson requested that the quarterly report _____ by Friday.)...'
+              ? tUi('Nhập nội dung câu hỏi nghe hoặc câu hỏi dẫn...')
+              : tUi('Nhập câu hỏi (ví dụ: Mr. Henderson requested that the quarterly report _____ by Friday.)...')
           }
           className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
         />
@@ -192,7 +194,7 @@ export function ExamQuestionCard({
                   ) : (
                     <Volume2 className="w-3 h-3 text-indigo-500" />
                   )}
-                  <span>{hasAudio ? 'Đổi Audio câu' : 'Thêm Audio câu'}</span>
+                  <span>{hasAudio ? tUi('Đổi Audio câu') : tUi('Thêm Audio câu')}</span>
                 </button>
                 {hasAudio && audioSrc && (
                   <div className="flex items-center gap-1.5 min-w-[200px]">
@@ -201,7 +203,7 @@ export function ExamQuestionCard({
                       type="button"
                       onClick={() => onUpdate({ media_url: undefined, audio_url: undefined })}
                       className="p-1 text-slate-400 hover:text-rose-500 cursor-pointer"
-                      title="Xóa audio"
+                      title={tUi('Xóa audio')}
                     >
                       <X className="w-3 h-3" />
                     </button>
@@ -223,7 +225,7 @@ export function ExamQuestionCard({
                   ) : (
                     <ImageIcon className="w-3 h-3 text-amber-500" />
                   )}
-                  <span>{hasImage ? 'Đổi ảnh câu' : 'Thêm Ảnh câu'}</span>
+                  <span>{hasImage ? tUi('Đổi ảnh câu') : tUi('Thêm Ảnh câu')}</span>
                 </button>
                 {hasImage && imageSrc && (
                   <div className="flex items-center gap-1.5">
@@ -330,7 +332,7 @@ export function ExamQuestionCard({
             <>
               <div>
                 <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-400 mb-1">
-                  Thời gian chuẩn bị (giây):
+                  {tUi('Thời gian chuẩn bị (giây):')}
                 </label>
                 <NumberInput
                   min={10}
@@ -343,7 +345,7 @@ export function ExamQuestionCard({
               </div>
               <div>
                 <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-400 mb-1">
-                  Thời gian trả lời / nói (giây):
+                  {tUi('Thời gian trả lời / nói (giây):')}
                 </label>
                 <NumberInput
                   min={15}
@@ -359,7 +361,7 @@ export function ExamQuestionCard({
           {isWriting && (
             <div>
               <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-400 mb-1">
-                Số từ tối thiểu (words):
+                {tUi('Số từ tối thiểu (words):')}
               </label>
               <NumberInput
                 min={30}

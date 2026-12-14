@@ -1,3 +1,4 @@
+import { uiLocale } from '@/i18n/ui.text'
 export type PerformanceStage = { stage_id: string; parent_id?: string; name: string; kind: string; duration_ms: number | null; status: string; model?: string; http_status?: number; error_code?: string; input_tokens?: number; output_tokens?: number; cost_usd?: number; tokens_estimated?: boolean; cost_estimated?: boolean }
 export type PerformanceRow = {
   execution_id: string; trace_id: string; created_at: string; completed_at: string; scope: string; source_service: string; skill: string; operation: string;
@@ -14,7 +15,7 @@ export type PerformanceSummary = { n: number; measured_duration_n: number; succe
   input_tokens: number; output_tokens: number; cost_usd: number; teacher_agreement: { reviewed_pairs: number; independent_pairs: number; observational_mae: number | null; mae: number | null; rmse: number | null; ai_minus_teacher_bias: number | null } }
 export type PerformanceResponse = { items: PerformanceRow[]; total: number; summary: PerformanceSummary; groups: Array<PerformanceSummary & { group: string }>;
   manifest: { schema_version: string; generated_at: string; statistics_n: number; population_n: number; truncated: boolean; max_rows: number; duration_scope: string; confidence_note: string; export_pseudonymized: boolean; filters: Record<string,string> } }
-export const performanceTime = (value: string) => new Intl.DateTimeFormat('vi-VN', {timeZone:'Asia/Bangkok', year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).format(new Date(value))
+export const performanceTime = (value: string) => new Intl.DateTimeFormat(uiLocale(), {timeZone:'Asia/Bangkok', year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).format(new Date(value))
 export function performanceCsv(data: PerformanceResponse) {
   const safe = (value: unknown) => { let s = value == null ? '' : typeof value === 'object' ? JSON.stringify(value) : String(value); if (/^\s*[=+@-]|^[\t\r]/.test(s)) s = `'${s}`; return `"${s.replaceAll('"','""')}"` }
   const rows: unknown[][] = [['execution_id','trace_id','created_at_utc','completed_at_utc','scope','source','skill','operation','status','duration_ms','ai_called','cache_hit','prompt_version','grading_version','score_0_100','raw_score','max_score','task_outcome','asr_confidence_mean','asr_confidence_min','asr_samples','grading_probability_not_calibrated','teacher_pair','stages','user_pseudonym','source_pseudonym','exercise_pseudonym','error_code','exported_at','schema_version','filters','population_n','exported_n','truncated','input_metrics','provider_metrics','audio_duration_seconds','rubric_weights','criteria_scores']]

@@ -33,6 +33,7 @@ import { resolveMediaUrl } from '@/lib/media.utils'
 import { CustomAudioPlayer } from '@/components/custom.audio.player'
 import { toast } from '@/store/toast.store'
 import { usePermission } from '@/features/rbac/hooks/use.permission'
+import { tUi, useUiLanguage, uiLocale } from '@/i18n/ui.text'
 
 export type ExamAttemptSource = 'placement' | 'toeic' | 'user'
 
@@ -55,6 +56,7 @@ export function ExamAttemptDetailPage({
   source,
   userId,
 }: ExamAttemptDetailPageProps) {
+  useUiLanguage()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const { can } = usePermission()
@@ -115,12 +117,12 @@ export function ExamAttemptDetailPage({
       await queryClient.invalidateQueries({ queryKey: ['admin-placement-attempts'] })
       toast.success(
         editSendEmail
-          ? 'Đã cập nhật điểm bài thi và gửi email thông báo thành công cho học viên!'
-          : 'Đã cập nhật điểm bài thi thành công!'
+          ? tUi('Đã cập nhật điểm bài thi và gửi email thông báo thành công cho học viên!')
+          : tUi('Đã cập nhật điểm bài thi thành công!')
       )
       setIsEditingScore(false)
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Lỗi khi cập nhật điểm bài thi'
+      const msg = err instanceof Error ? err.message : tUi('Lỗi khi cập nhật điểm bài thi')
       toast.error(msg)
     } finally {
       setIsSubmittingScore(false)
@@ -157,17 +159,17 @@ export function ExamAttemptDetailPage({
   }
 
   const formatDuration = (seconds?: number) => {
-    if (!seconds || seconds <= 0) return '0 phút'
+    if (!seconds || seconds <= 0) return tUi('0 phút')
     const mins = Math.floor(seconds / 60)
     const secs = seconds % 60
-    if (mins === 0) return `${secs} giây`
+    if (mins === 0) return tUi('{{v0}} giây', { v0: secs })
     return `${mins}p ${secs}s`
   }
 
   const formatDateTime = (dateStr?: string) => {
     if (!dateStr) return '-'
     const d = new Date(dateStr)
-    return d.toLocaleString('vi-VN', {
+    return d.toLocaleString(uiLocale(), {
       hour: '2-digit',
       minute: '2-digit',
       day: '2-digit',
@@ -177,11 +179,11 @@ export function ExamAttemptDetailPage({
   }
 
   const getScoreBand = (score: number) => {
-    if (score >= 855) return { text: 'Nâng Cao (C1)', color: 'text-purple-600 bg-purple-500/10 border-purple-500/20' }
-    if (score >= 785) return { text: 'Tự Tin Giao Tiếp (B2+)', color: 'text-indigo-600 bg-indigo-500/10 border-indigo-500/20' }
-    if (score >= 550) return { text: 'Trung Cấp (B1)', color: 'text-blue-600 bg-blue-500/10 border-blue-500/20' }
-    if (score >= 255) return { text: 'Sơ Cấp (A2)', color: 'text-emerald-600 bg-emerald-500/10 border-emerald-500/20' }
-    return { text: 'Mới Bắt Đầu (A1)', color: 'text-amber-600 bg-amber-500/10 border-amber-500/20' }
+    if (score >= 855) return { text: tUi('Nâng Cao (C1)'), color: 'text-purple-600 bg-purple-500/10 border-purple-500/20' }
+    if (score >= 785) return { text: tUi('Tự Tin Giao Tiếp (B2+)'), color: 'text-indigo-600 bg-indigo-500/10 border-indigo-500/20' }
+    if (score >= 550) return { text: tUi('Trung Cấp (B1)'), color: 'text-blue-600 bg-blue-500/10 border-blue-500/20' }
+    if (score >= 255) return { text: tUi('Sơ Cấp (A2)'), color: 'text-emerald-600 bg-emerald-500/10 border-emerald-500/20' }
+    return { text: tUi('Mới Bắt Đầu (A1)'), color: 'text-amber-600 bg-amber-500/10 border-amber-500/20' }
   }
 
   const filteredAnswers = useMemo(() => {
@@ -327,7 +329,7 @@ export function ExamAttemptDetailPage({
               className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-sm font-medium text-slate-600 shadow-xs transition-colors hover:border-indigo-300 hover:text-indigo-600 cursor-pointer dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:text-indigo-400"
             >
               <ChevronLeft className="size-4" aria-hidden="true" />
-              Quay lại
+              {tUi('Quay lại')}
             </button>
             <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-blue-600 to-indigo-600 flex items-center justify-center text-white shadow-xs">
               <Trophy className="w-5 h-5" />
@@ -335,7 +337,7 @@ export function ExamAttemptDetailPage({
             <div>
               <div className="flex items-center gap-2">
                 <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">
-                  {source === 'toeic' ? 'Chi Tiết Bài Thi TOEIC' : 'Chi Tiết Bài Test Đầu Vào'}
+                  {source === 'toeic' ? tUi('Chi Tiết Bài Thi TOEIC') : tUi('Chi Tiết Bài Test Đầu Vào')}
                 </h2>
                 <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20">
                   {attempt?.exam_code}
@@ -354,19 +356,19 @@ export function ExamAttemptDetailPage({
             <div className="flex flex-col items-center justify-center py-16 space-y-3">
               <div className="w-8 h-8 border-3 border-blue-600 border-t-transparent rounded-full animate-spin" />
               <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-                Đang tải dữ liệu bài làm của học viên...
+                {tUi('Đang tải dữ liệu bài làm của học viên...')}
               </p>
             </div>
           ) : !attempt ? (
             <div className="text-center py-16 text-slate-400 text-xs">
-              Không tìm thấy thông tin bài làm này.
+              {tUi('Không tìm thấy thông tin bài làm này.')}
             </div>
           ) : (
             <>
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
                 <div className="p-4 rounded-2xl bg-white dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 space-y-3">
                   <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                    Học Viên Thực Hiện
+                    {tUi('Học Viên Thực Hiện')}
                   </div>
                   <div className="flex items-center gap-3">
                     <div className="relative w-12 h-12 rounded-2xl bg-gradient-to-tr from-indigo-500 to-purple-600 text-white font-bold flex items-center justify-center text-sm shrink-0 shadow-xs overflow-hidden">
@@ -414,11 +416,11 @@ export function ExamAttemptDetailPage({
                     <div>
                       <div className="flex items-center gap-2">
                         <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                          Tổng Điểm Quy Đổi TOEIC
+                          {tUi('Tổng Điểm Quy Đổi TOEIC')}
                         </span>
                         {attempt.is_score_manually_edited && (
                           <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
-                            Đã điều chỉnh thủ công
+                            {tUi('Đã điều chỉnh thủ công')}
                           </span>
                         )}
                       </div>
@@ -426,7 +428,7 @@ export function ExamAttemptDetailPage({
                         <span className="text-3xl font-black text-slate-900 dark:text-slate-100">
                           {attempt.total_scaled_score}
                         </span>
-                        <span className="text-xs font-semibold text-slate-400">/ 990 điểm</span>
+                        <span className="text-xs font-semibold text-slate-400">{tUi('/ 990 điểm')}</span>
                       </div>
                     </div>
 
@@ -439,10 +441,10 @@ export function ExamAttemptDetailPage({
                           type="button"
                           onClick={handleOpenEditScore}
                           className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-xs cursor-pointer transition-colors"
-                          title="Chỉnh sửa điểm bài thi và gửi email thông báo học viên"
+                          title={tUi('Chỉnh sửa điểm bài thi và gửi email thông báo học viên')}
                         >
                           <Edit3 className="w-3.5 h-3.5" />
-                          <span>Chỉnh Sửa Điểm</span>
+                          <span>{tUi('Chỉnh Sửa Điểm')}</span>
                         </button>
                       )}
                     </div>
@@ -453,17 +455,17 @@ export function ExamAttemptDetailPage({
                       <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-2.5">
                         <div className="flex items-center gap-2 text-xs font-bold text-blue-700 dark:text-blue-300">
                           <Edit3 className="w-4 h-4 text-blue-600" />
-                          <span>Chỉnh Sửa Điểm Số & Gửi Nhận Xét Tới Học Viên</span>
+                          <span>{tUi('Chỉnh Sửa Điểm Số & Gửi Nhận Xét Tới Học Viên')}</span>
                         </div>
                         <span className="text-[11px] text-slate-400 font-medium">
-                          Học viên: {learner?.full_name}
+                          {tUi('Học viên:')} {learner?.full_name}
                         </span>
                       </div>
 
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                         <div>
                           <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-400 uppercase mb-1">
-                            Điểm Listening (0 - 495)
+                            {tUi('Điểm Listening (0 - 495)')}
                           </label>
                           <input
                             type="number"
@@ -477,7 +479,7 @@ export function ExamAttemptDetailPage({
 
                         <div>
                           <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-400 uppercase mb-1">
-                            Điểm Reading (0 - 495)
+                            {tUi('Điểm Reading (0 - 495)')}
                           </label>
                           <input
                             type="number"
@@ -491,7 +493,7 @@ export function ExamAttemptDetailPage({
 
                         <div>
                           <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-400 uppercase mb-1">
-                            Tổng Điểm Quy Đổi (0 - 990)
+                            {tUi('Tổng Điểm Quy Đổi (0 - 990)')}
                           </label>
                           <input
                             type="number"
@@ -506,13 +508,13 @@ export function ExamAttemptDetailPage({
 
                       <div>
                         <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-400 uppercase mb-1">
-                          Lời Nhận Xét & Hướng Dẫn Của Giảng Viên (Gửi kèm qua Email)
+                          {tUi('Lời Nhận Xét & Hướng Dẫn Của Giảng Viên (Gửi kèm qua Email)')}
                         </label>
                         <textarea
                           rows={3}
                           value={editFeedback}
                           onChange={(e) => setEditFeedback(e.target.value)}
-                          placeholder="Ví dụ: Bạn làm tốt phần nghe, cần cải thiện tốc độ làm bài đọc Part 7..."
+                          placeholder={tUi('Ví dụ: Bạn làm tốt phần nghe, cần cải thiện tốc độ làm bài đọc Part 7...')}
                           className="w-full p-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-500"
                         />
                       </div>
@@ -527,7 +529,7 @@ export function ExamAttemptDetailPage({
                           />
                           <span className="flex items-center gap-1.5">
                             <Mail className="w-3.5 h-3.5 text-blue-600" />
-                            <span>Gửi email thông báo điểm mới tới học viên <strong>({learner?.email})</strong></span>
+                            <span>{tUi('Gửi email thông báo điểm mới tới học viên')} <strong>({learner?.email})</strong></span>
                           </span>
                         </label>
 
@@ -538,7 +540,7 @@ export function ExamAttemptDetailPage({
                             disabled={isSubmittingScore}
                             className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
                           >
-                            Hủy
+                            {tUi('Hủy')}
                           </button>
                           <button
                             type="button"
@@ -551,7 +553,7 @@ export function ExamAttemptDetailPage({
                             ) : (
                               <Send className="w-3.5 h-3.5" />
                             )}
-                            <span>{isSubmittingScore ? 'Đang cập nhật...' : 'Lưu Điểm & Gửi Email'}</span>
+                            <span>{isSubmittingScore ? tUi('Đang cập nhật...') : tUi('Lưu Điểm & Gửi Email')}</span>
                           </button>
                         </div>
                       </div>
@@ -562,7 +564,7 @@ export function ExamAttemptDetailPage({
                         <div className="mt-3 p-3 rounded-xl bg-blue-500/10 border border-blue-500/20 text-xs text-blue-900 dark:text-blue-200 space-y-1">
                           <div className="font-bold text-blue-700 dark:text-blue-300 flex items-center gap-1.5">
                             <Sparkles className="w-3.5 h-3.5" />
-                            <span>Lời nhận xét của Giảng viên / Admin:</span>
+                            <span>{tUi('Lời nhận xét của Giảng viên / Admin:')}</span>
                           </div>
                           <p className="leading-relaxed whitespace-pre-wrap pl-5 italic">"{attempt.teacher_feedback}"</p>
                         </div>
@@ -592,7 +594,7 @@ export function ExamAttemptDetailPage({
                         <div className="p-2.5 rounded-xl bg-white/80 dark:bg-slate-800/80 border border-slate-200/60 dark:border-slate-700/60">
                           <div className="flex items-center gap-1.5 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
                             <CheckCircle2 className="w-3.5 h-3.5" />
-                            <span>Câu đúng</span>
+                            <span>{tUi('Câu đúng')}</span>
                           </div>
                           <p className="text-base font-bold text-emerald-600 dark:text-emerald-400 mt-0.5">
                             {attempt.correct_questions} <span className="text-[10px] font-normal text-slate-400">/ {attempt.total_questions}</span>
@@ -602,7 +604,7 @@ export function ExamAttemptDetailPage({
                         <div className="p-2.5 rounded-xl bg-white/80 dark:bg-slate-800/80 border border-slate-200/60 dark:border-slate-700/60">
                           <div className="flex items-center gap-1.5 text-[11px] font-semibold text-purple-600 dark:text-purple-400">
                             <Sparkles className="w-3.5 h-3.5" />
-                            <span>Độ chính xác</span>
+                            <span>{tUi('Độ chính xác')}</span>
                           </div>
                           <p className="text-base font-bold text-purple-600 dark:text-purple-400 mt-0.5">
                             {attempt.total_questions > 0
@@ -621,7 +623,7 @@ export function ExamAttemptDetailPage({
               {partAnalysis.length > 0 && (
                 <div className="space-y-2">
                   <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                    Phân Tích Từng Part (Kỹ Năng Chi Tiết)
+                    {tUi('Phân Tích Từng Part (Kỹ Năng Chi Tiết)')}
                   </h3>
                   <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2">
                     {partAnalysis.map((p) => (
@@ -660,7 +662,7 @@ export function ExamAttemptDetailPage({
                         : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700'
                     }`}
                   >
-                    Tất cả ({answers.length})
+                    {tUi('Tất cả (')}{answers.length})
                   </button>
                   <button
                     type="button"
@@ -672,7 +674,7 @@ export function ExamAttemptDetailPage({
                     }`}
                   >
                     <CheckCircle2 className="w-3.5 h-3.5" />
-                    Đúng ({answers.filter((a) => a.is_correct).length})
+                    {tUi('Đúng (')}{answers.filter((a) => a.is_correct).length})
                   </button>
                   <button
                     type="button"
@@ -696,7 +698,7 @@ export function ExamAttemptDetailPage({
                     }`}
                   >
                     <AlertCircle className="w-3.5 h-3.5" />
-                    Chưa làm ({answers.filter((a) => !a.selected_option).length})
+                    {tUi('Chưa làm (')}{answers.filter((a) => !a.selected_option).length})
                   </button>
                 </div>
 
@@ -705,7 +707,7 @@ export function ExamAttemptDetailPage({
                     <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
                     <input
                       type="text"
-                      placeholder="Tìm số câu hoặc nội dung..."
+                      placeholder={tUi('Tìm số câu hoặc nội dung...')}
                       value={searchQuestion}
                       onChange={(e) => setSearchQuestion(e.target.value)}
                       className="h-8.5 pl-8 pr-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:border-blue-500 transition-colors w-48 sm:w-60"
@@ -718,7 +720,7 @@ export function ExamAttemptDetailPage({
                       className="h-8.5 px-2.5 rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-400 text-xs font-semibold flex items-center gap-1 cursor-pointer"
                     >
                       <Filter className="w-3 h-3" />
-                      <span>Part {filterPart} (Xóa lọc)</span>
+                      <span>Part {filterPart} {tUi('(Xóa lọc)')}</span>
                     </button>
                   )}
                 </div>
@@ -727,7 +729,7 @@ export function ExamAttemptDetailPage({
               <div className="space-y-4">
                 {filteredAnswers.length === 0 ? (
                   <div className="text-center py-12 text-slate-400 text-xs">
-                    Không có câu hỏi nào khớp với bộ lọc hiện tại.
+                    {tUi('Không có câu hỏi nào khớp với bộ lọc hiện tại.')}
                   </div>
                 ) : (
                   filteredAnswers.map((ans) => {
@@ -784,17 +786,17 @@ export function ExamAttemptDetailPage({
                             {isCorrect ? (
                               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20">
                                 <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                                Làm đúng
+                                {tUi('Làm đúng')}
                               </span>
                             ) : isSkipped ? (
                               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/20">
                                 <AlertCircle className="w-3.5 h-3.5 text-amber-600" />
-                                Chưa làm
+                                {tUi('Chưa làm')}
                               </span>
                             ) : (
                               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-rose-500/15 text-rose-700 dark:text-rose-300 border border-rose-500/20">
                                 <XCircle className="w-3.5 h-3.5 text-rose-600" />
-                                Chưa chính xác
+                                {tUi('Chưa chính xác')}
                               </span>
                             )}
                           </div>
@@ -814,7 +816,7 @@ export function ExamAttemptDetailPage({
                           <div className="mt-3">
                             <CustomAudioPlayer
                               src={qObj.audio_url || qObj.media_url}
-                              title="Audio câu hỏi (Listening / Speaking Prompt)"
+                              title={tUi('Audio câu hỏi (Listening / Speaking Prompt)')}
                             />
                           </div>
                         )}
@@ -840,10 +842,10 @@ export function ExamAttemptDetailPage({
                                 </div>
                                 <div>
                                   <span className="block text-sm font-bold text-slate-900 dark:text-slate-100">
-                                    Bản Ghi Âm Bài Nói Của Học Viên (Speaking Voice Response)
+                                    {tUi('Bản Ghi Âm Bài Nói Của Học Viên (Speaking Voice Response)')}
                                   </span>
                                   <span className="text-[11px] font-normal text-slate-500 dark:text-slate-400">
-                                    File thu âm trực tiếp khi làm bài thi
+                                    {tUi('File thu âm trực tiếp khi làm bài thi')}
                                   </span>
                                 </div>
                               </div>
@@ -858,13 +860,13 @@ export function ExamAttemptDetailPage({
                                   target="_blank"
                                   rel="noreferrer"
                                 >
-                                  Tải Audio
+                                  {tUi('Tải Audio')}
                                 </a>
                               </div>
                             </div>
                             <CustomAudioPlayer
                               src={getAudioSrc(rawSelectedOption)}
-                              title="Bản ghi âm giọng nói học viên"
+                              title={tUi('Bản ghi âm giọng nói học viên')}
                             />
                           </div>
                         ) : isWritingAnswer ? (
@@ -872,10 +874,10 @@ export function ExamAttemptDetailPage({
                             <div className="flex items-center justify-between text-xs font-bold text-slate-700 dark:text-slate-300">
                               <div className="flex items-center gap-2">
                                 <PenTool className="w-4 h-4 text-purple-600" />
-                                <span>Bài Viết / Câu Trả Lời Của Học Viên:</span>
+                                <span>{tUi('Bài Viết / Câu Trả Lời Của Học Viên:')}</span>
                               </div>
                               <span className="text-[11px] text-slate-400 font-normal">
-                                {rawSelectedOption.split(/\s+/).filter(Boolean).length} từ
+                                {rawSelectedOption.split(/\s+/).filter(Boolean).length} {tUi('từ')}
                               </span>
                             </div>
                             <div className="text-xs text-slate-800 dark:text-slate-200 leading-relaxed whitespace-pre-wrap bg-white dark:bg-slate-900 p-3.5 rounded-xl border border-slate-200 dark:border-slate-800">
@@ -910,7 +912,7 @@ export function ExamAttemptDetailPage({
                                     <span>{opt.text_en}</span>
                                     {isUserChosen && (
                                       <span className="block text-[10px] mt-1 text-slate-500 dark:text-slate-400 font-normal">
-                                        👉 Học viên đã chọn
+                                        {tUi('👉 Học viên đã chọn')}
                                       </span>
                                     )}
                                   </div>
@@ -924,12 +926,12 @@ export function ExamAttemptDetailPage({
                         ) : (
                           <div className="p-3.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2 mt-4">
                             <div>
-                              <span className="font-semibold text-slate-500 dark:text-slate-400 mr-2">Đáp án học viên:</span>
-                              <span className="font-bold text-slate-900 dark:text-slate-100">{rawSelectedOption || 'Chưa làm'}</span>
+                              <span className="font-semibold text-slate-500 dark:text-slate-400 mr-2">{tUi('Đáp án học viên:')}</span>
+                              <span className="font-bold text-slate-900 dark:text-slate-100">{rawSelectedOption || tUi('Chưa làm')}</span>
                             </div>
                             {correctKey && (
                               <div>
-                                <span className="font-semibold text-slate-500 dark:text-slate-400 mr-2">Đáp án chính xác:</span>
+                                <span className="font-semibold text-slate-500 dark:text-slate-400 mr-2">{tUi('Đáp án chính xác:')}</span>
                                 <span className="font-bold text-emerald-600 dark:text-emerald-400">{correctKey}</span>
                               </div>
                             )}
@@ -941,11 +943,11 @@ export function ExamAttemptDetailPage({
                             <div className="flex flex-wrap items-center justify-between gap-2">
                               <div className="flex items-center gap-2 text-xs font-bold text-violet-700 dark:text-violet-300">
                                 <Bot className="w-4 h-4 text-violet-600" />
-                                <span>Kết Quả Đánh Giá & Chấm Điểm AI (Whisper STT + AI Evaluator)</span>
+                                <span>{tUi('Kết Quả Đánh Giá & Chấm Điểm AI (Whisper STT + AI Evaluator)')}</span>
                               </div>
                               {ans.ai_score !== undefined && (
                                 <span className="px-3 py-1 rounded-full text-xs font-black bg-violet-600 text-white shadow-xs">
-                                  Điểm AI: {ans.ai_score}/100
+                                  {tUi('Điểm AI:')} {ans.ai_score}/100
                                 </span>
                               )}
                             </div>
@@ -954,7 +956,7 @@ export function ExamAttemptDetailPage({
                               <div className="p-3 rounded-xl bg-white/90 dark:bg-slate-900/90 border border-violet-200/60 dark:border-violet-800/40 space-y-1">
                                 <div className="flex items-center gap-1.5 text-[11px] font-bold text-violet-600 dark:text-violet-400">
                                   <Volume2 className="w-3.5 h-3.5" />
-                                  <span>Văn bản nhận diện từ giọng nói học viên (Whisper STT):</span>
+                                  <span>{tUi('Văn bản nhận diện từ giọng nói học viên (Whisper STT):')}</span>
                                 </div>
                                 <p className="text-xs text-slate-800 dark:text-slate-200 font-medium italic pl-1">
                                   "{ans.whisper_transcript}"
@@ -967,25 +969,25 @@ export function ExamAttemptDetailPage({
                                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                                   {ans.ai_feedback.pronunciation_score !== undefined && (
                                     <div className="p-2 rounded-xl bg-white/70 dark:bg-slate-900/70 border border-violet-100 dark:border-violet-900/40 text-center">
-                                      <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase block">Phát âm</span>
+                                      <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase block">{tUi('Phát âm')}</span>
                                       <span className="text-xs font-black text-violet-600 dark:text-violet-400">{ans.ai_feedback.pronunciation_score}/100</span>
                                     </div>
                                   )}
                                   {ans.ai_feedback.fluency_score !== undefined && (
                                     <div className="p-2 rounded-xl bg-white/70 dark:bg-slate-900/70 border border-violet-100 dark:border-violet-900/40 text-center">
-                                      <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase block">Trôi chảy</span>
+                                      <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase block">{tUi('Trôi chảy')}</span>
                                       <span className="text-xs font-black text-indigo-600 dark:text-indigo-400">{ans.ai_feedback.fluency_score}/100</span>
                                     </div>
                                   )}
                                   {ans.ai_feedback.grammar_score !== undefined && (
                                     <div className="p-2 rounded-xl bg-white/70 dark:bg-slate-900/70 border border-violet-100 dark:border-violet-900/40 text-center">
-                                      <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase block">Ngữ pháp</span>
+                                      <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase block">{tUi('Ngữ pháp')}</span>
                                       <span className="text-xs font-black text-blue-600 dark:text-blue-400">{ans.ai_feedback.grammar_score}/100</span>
                                     </div>
                                   )}
                                   {ans.ai_feedback.vocabulary_score !== undefined && (
                                     <div className="p-2 rounded-xl bg-white/70 dark:bg-slate-900/70 border border-violet-100 dark:border-violet-900/40 text-center">
-                                      <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase block">Từ vựng</span>
+                                      <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase block">{tUi('Từ vựng')}</span>
                                       <span className="text-xs font-black text-emerald-600 dark:text-emerald-400">{ans.ai_feedback.vocabulary_score}/100</span>
                                     </div>
                                   )}
@@ -993,7 +995,7 @@ export function ExamAttemptDetailPage({
 
                                 {ans.ai_feedback.detailed_comment && (
                                   <div className="p-3 rounded-xl bg-white/90 dark:bg-slate-900/90 border border-violet-200/60 dark:border-violet-800/40 text-xs text-slate-700 dark:text-slate-300 space-y-1">
-                                    <span className="font-bold text-violet-700 dark:text-violet-300 block">Nhận xét chi tiết từ AI:</span>
+                                    <span className="font-bold text-violet-700 dark:text-violet-300 block">{tUi('Nhận xét chi tiết từ AI:')}</span>
                                     <p className="leading-relaxed whitespace-pre-wrap">{ans.ai_feedback.detailed_comment}</p>
                                   </div>
                                 )}
@@ -1002,7 +1004,7 @@ export function ExamAttemptDetailPage({
                                   <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/20 text-xs text-amber-900 dark:text-amber-200 space-y-1">
                                     <span className="font-bold flex items-center gap-1.5 text-amber-700 dark:text-amber-300">
                                       <Lightbulb className="w-3.5 h-3.5" />
-                                      <span>Gợi ý cải thiện:</span>
+                                      <span>{tUi('Gợi ý cải thiện:')}</span>
                                     </span>
                                     <ul className="list-disc pl-5 space-y-0.5 text-[11px]">
                                       {ans.ai_feedback.improvement_tips.map((tip, tIdx) => (
@@ -1020,7 +1022,7 @@ export function ExamAttemptDetailPage({
                           <div className="mt-4 p-3.5 rounded-xl bg-slate-100/70 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 text-xs text-slate-600 dark:text-slate-300 space-y-1">
                             <div className="font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
                               <Sparkles className="w-3.5 h-3.5 text-indigo-500" />
-                              <span>Giải thích chi tiết & Transcript:</span>
+                              <span>{tUi('Giải thích chi tiết & Transcript:')}</span>
                             </div>
                             <p className="leading-relaxed">{qObj.explanation_en}</p>
                           </div>
@@ -1036,15 +1038,15 @@ export function ExamAttemptDetailPage({
                 <div className="flex items-center justify-between gap-2 px-4 py-3 border-b border-slate-200 dark:border-slate-800 shrink-0">
                   <div className="flex items-center gap-2 text-sm font-bold text-slate-800 dark:text-slate-100">
                     <ListOrdered className="w-4 h-4 text-indigo-600" />
-                    <span>Danh sách câu hỏi</span>
+                    <span>{tUi('Danh sách câu hỏi')}</span>
                   </div>
-                  <span className="text-[11px] font-semibold text-slate-400">{sortedAnswers.length} câu</span>
+                  <span className="text-[11px] font-semibold text-slate-400">{sortedAnswers.length} {tUi('câu')}</span>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 pt-3 text-[10px] font-semibold text-slate-500 dark:text-slate-400 shrink-0">
-                  <span className="inline-flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm bg-emerald-500" />Đúng</span>
+                  <span className="inline-flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm bg-emerald-500" />{tUi('Đúng')}</span>
                   <span className="inline-flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm bg-rose-500" />Sai</span>
-                  <span className="inline-flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm bg-amber-400" />Chưa làm</span>
+                  <span className="inline-flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm bg-amber-400" />{tUi('Chưa làm')}</span>
                 </div>
 
                 <div className="flex-1 overflow-y-auto overscroll-contain px-4 py-3 space-y-3 max-h-64 xl:max-h-none">
@@ -1073,9 +1075,7 @@ export function ExamAttemptDetailPage({
                               }}
                               type="button"
                               onClick={() => jumpToQuestion(ans.question_number)}
-                              title={`Câu ${ans.question_number} · ${
-                                status === 'correct' ? 'Đúng' : status === 'incorrect' ? 'Sai' : 'Chưa làm'
-                              }${isHidden ? ' (đang bị ẩn bởi bộ lọc)' : ''}`}
+                              title={tUi('Câu {{v0}} · {{v1}}{{v2}}', { v0: ans.question_number, v1: status === 'correct' ? 'Đúng' : status === 'incorrect' ? 'Sai' : 'Chưa làm', v2: isHidden ? ' (đang bị ẩn bởi bộ lọc)' : '' })}
                               aria-current={isActive ? 'true' : undefined}
                               className={`h-8 rounded-lg border text-[11px] font-bold transition-all cursor-pointer ${tone} ${
                                 isActive ? 'ring-2 ring-indigo-500 ring-offset-1 ring-offset-white dark:ring-offset-slate-900' : ''
@@ -1097,7 +1097,7 @@ export function ExamAttemptDetailPage({
                     className="w-full inline-flex items-center justify-center gap-1.5 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-xs font-semibold text-slate-600 dark:text-slate-300 transition-colors cursor-pointer"
                   >
                     <ArrowUp className="w-3.5 h-3.5" />
-                    Lên đầu trang
+                    {tUi('Lên đầu trang')}
                   </button>
                 </div>
               </aside>

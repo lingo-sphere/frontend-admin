@@ -8,6 +8,7 @@ import { CustomSelect } from '@/components/custom.select'
 import { RBAC_MODULES, RBAC_MODULE_LABELS } from '@/features/rbac/constants/rbac.constants'
 import { isEssentialAdminPermission } from '@/features/rbac/utils/rbac.access'
 import type { UpdatePermissionPayload } from '@/features/rbac/services/role.service'
+import { tUi, useUiLanguage } from '@/i18n/ui.text'
 
 interface PermissionModalProps {
   isOpen: boolean
@@ -41,6 +42,7 @@ export function PermissionModal({
   isSubmitting,
   availableModules,
 }: PermissionModalProps) {
+  useUiLanguage()
   const { i18n } = useTranslation()
   const isVi = i18n.language === 'vi'
 
@@ -153,7 +155,7 @@ export function PermissionModal({
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="VD: Quản lý danh sách khóa học"
+              placeholder={tUi('VD: Quản lý danh sách khóa học')}
               required
               className="w-full h-10 px-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all placeholder:text-slate-400"
             />

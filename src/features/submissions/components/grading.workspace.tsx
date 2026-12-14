@@ -14,6 +14,7 @@ import { useIsMutating, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { IndependentGradingPanel } from '@/features/submissions/components/independent.grading.panel'
 import { IndependentGradingComparison } from '@/features/submissions/components/independent.grading.comparison'
+import { tUi, useUiLanguage } from '@/i18n/ui.text'
 
 export function GradingWorkspace({
   endpoint,
@@ -34,6 +35,7 @@ export function GradingWorkspace({
   onClose?: () => void
   back?: ReactNode
 }) {
+  useUiLanguage()
   const [mode, setMode] = useState('independent')
   const [aiViewed, setAiViewed] = useState(false)
   const [switching, setSwitching] = useState(false)
@@ -61,7 +63,7 @@ export function GradingWorkspace({
         await api.post(`${endpoint}/exposure`, {})
         setAiViewed(true)
       } catch (e) {
-        setError(e instanceof Error ? e.message : 'Không ghi nhận được lần mở kết quả AI.')
+        setError(e instanceof Error ? e.message : tUi('Không ghi nhận được lần mở kết quả AI.'))
         return
       } finally {
         setSwitching(false)
@@ -84,22 +86,22 @@ export function GradingWorkspace({
             label: (
               <span className="inline-flex items-center gap-2 font-medium">
                 <ShieldCheck aria-hidden="true" size={16} />
-                {isReadOnlyMode ? 'Bài làm & Phiếu giáo viên' : 'Giáo viên chấm độc lập'}
+                {isReadOnlyMode ? tUi('Bài làm & Phiếu giáo viên') : tUi('Giáo viên chấm độc lập')}
               </span>
             ),
             disabled: switching || isSaving,
-            children: <span className="sr-only">Phiếu chấm từ bài gốc</span>,
+            children: <span className="sr-only">{tUi('Phiếu chấm từ bài gốc')}</span>,
           },
           {
             key: 'ai',
             label: (
               <span className="inline-flex items-center gap-2 font-medium">
                 <Sparkles aria-hidden="true" size={16} />
-                Đối chiếu AI
+                {tUi('Đối chiếu AI')}
               </span>
             ),
             disabled: switching || isSaving || !access.data?.can_view_comparison,
-            children: <span className="sr-only">Kết quả AI và quyết định điểm chính thức</span>,
+            children: <span className="sr-only">{tUi('Kết quả AI và quyết định điểm chính thức')}</span>,
           },
         ]}
       />
@@ -110,8 +112,7 @@ export function GradingWorkspace({
         >
           <Eye aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
           <span>
-            <strong className="font-semibold">Chế độ chỉ xem.</strong> Bạn được xem bài làm và kết
-            quả AI; không được nhập hoặc lưu đánh giá.
+            <strong className="font-semibold">{tUi('Chế độ chỉ xem.')}</strong> {tUi('Bạn được xem bài làm và kết quả AI; không được nhập hoặc lưu đánh giá.')}
           </span>
         </p>
       )}
@@ -129,8 +130,7 @@ export function GradingWorkspace({
             <LockKeyhole aria-hidden="true" className="size-3.5" />
           </span>
           <span className="pt-0.5">
-            Tab <strong className="font-semibold">Đối chiếu AI</strong> mở sau khi giáo viên chấm và chốt
-            điểm từ bài làm gốc. Mỗi bài chỉ cần một giáo viên.
+            Tab <strong className="font-semibold">{tUi('Đối chiếu AI')}</strong> {tUi('mở sau khi giáo viên chấm và chốt điểm từ bài làm gốc. Mỗi bài chỉ cần một giáo viên.')}
           </span>
         </p>
       )}
@@ -158,7 +158,7 @@ export function GradingWorkspace({
               }}
               className="min-h-9 rounded-xl border border-slate-200 bg-white px-3.5 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 cursor-pointer"
             >
-              Đóng
+              {tUi('Đóng')}
             </button>
           )}
         </div>
@@ -175,15 +175,15 @@ export function GradingWorkspace({
             </span>
             <div className="min-w-0">
               <p className="mb-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-indigo-600 dark:text-indigo-400">
-                Chấm điểm & Phúc khảo
+                {tUi('Chấm điểm & Phúc khảo')}
               </p>
               <h1 className="text-lg font-bold leading-snug text-slate-900 dark:text-white sm:text-2xl">
                 {resolvedTitle}
               </h1>
               <p className="mt-2 text-sm leading-6 text-slate-500 dark:text-slate-400">
                 {isReadOnlyMode
-                  ? 'Xem lại đề bài, bài làm gốc, phiếu đánh giá của giáo viên và đối chiếu kết quả AI.'
-                  : 'Xem bài làm gốc, đánh giá theo tiêu chí và theo dõi kết quả chấm.'}
+                  ? tUi('Xem lại đề bài, bài làm gốc, phiếu đánh giá của giáo viên và đối chiếu kết quả AI.')
+                  : tUi('Xem bài làm gốc, đánh giá theo tiêu chí và theo dõi kết quả chấm.')}
               </p>
             </div>
           </div>

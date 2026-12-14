@@ -25,8 +25,10 @@ import { useAuthStore } from '@/features/auth/store/auth.store'
 import { toast } from '@/store/toast.store'
 import { storage, STORAGE_KEYS } from '@/lib/storage'
 import { useAdminLayout } from '@/contexts/admin.layout.context'
+import { tUi, useUiLanguage } from '@/i18n/ui.text'
 
 export function LoginPage({ initialError }: { initialError?: string } = {}) {
+  useUiLanguage()
   const location = useLocation()
   const navigate = useNavigate()
   const { t, i18n } = useTranslation()
@@ -123,7 +125,7 @@ export function LoginPage({ initialError }: { initialError?: string } = {}) {
             type="button"
             onClick={toggleTheme}
             className="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-white/5 dark:hover:bg-white/10 border border-slate-200 dark:border-white/10 flex items-center justify-center text-slate-700 dark:text-slate-200 transition-all cursor-pointer"
-            title={isDark ? 'Chế độ Sáng' : 'Chế độ Tối'}
+            title={isDark ? tUi('Chế độ Sáng') : tUi('Chế độ Tối')}
             aria-label="Toggle theme"
           >
             {isDark ? <Sun className="w-4 h-4 text-amber-500 dark:text-amber-300" /> : <Moon className="w-4 h-4 text-indigo-600 dark:text-indigo-300" />}

@@ -19,6 +19,7 @@ import {
 } from '@/features/submissions/components/grading.form.controls'
 import type { TeacherDraft, TeacherRubric } from '@/features/submissions/helpers/teacher.grading'
 import type { DiscrepantArea } from '@/features/submissions/helpers/grading.comparison'
+import { tUi, useUiLanguage } from '@/i18n/ui.text'
 
 const criterionIcons: Record<string, LucideIcon> = {
   pronunciation: Volume2,
@@ -61,6 +62,7 @@ export function TeacherRubricScoreFields({
   flaggedAreas?: DiscrepantArea[]
   fieldIdPrefix?: string
 }) {
+  useUiLanguage()
   const id = useId()
   const criteria = Array.isArray(rubric.criteria) ? rubric.criteria : []
   const bands = Array.isArray(rubric.bands) ? rubric.bands : []
@@ -73,8 +75,8 @@ export function TeacherRubricScoreFields({
   return (
     <GradingFormSection
       icon={ClipboardCheck}
-      title="Chấm điểm theo tiêu chí"
-      description="Nhập điểm từ 0 đến 100 cho từng tiêu chí được áp dụng."
+      title={tUi('Chấm điểm theo tiêu chí')}
+      description={tUi('Nhập điểm từ 0 đến 100 cho từng tiêu chí được áp dụng.')}
     >
       <div className="grid min-w-0 gap-4 md:grid-cols-2 xl:grid-cols-3">
         {criteria.map((c) => {
@@ -106,10 +108,10 @@ export function TeacherRubricScoreFields({
                 </label>
                 <span className="shrink-0 rounded-md bg-slate-100 px-2 py-1 text-[10px] font-medium text-slate-500 dark:bg-slate-800 dark:text-slate-400">
                   {!c.applicable
-                    ? 'Không áp dụng'
+                    ? tUi('Không áp dụng')
                     : rubric.aggregation === 'WEIGHTED'
                     ? `${Number((typeof c.weight === 'number' ? c.weight : 0).toFixed(2))}%`
-                    : 'Chẩn đoán /100'}
+                    : tUi('Chẩn đoán /100')}
                 </span>
               </div>
               {flagged && (
@@ -123,7 +125,7 @@ export function TeacherRubricScoreFields({
                   <AlertTriangle aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
                   <p className="min-w-0">
                     <strong className="font-semibold">
-                      {flagged.severity === 'HIGH' ? 'Lệch rất cao · Cần rà soát: ' : 'Cần rà soát: '}
+                      {flagged.severity === 'HIGH' ? tUi('Lệch rất cao · Cần rà soát: ') : tUi('Cần rà soát: ')}
                     </strong>
                     {flagged.hint}
                   </p>
@@ -134,7 +136,7 @@ export function TeacherRubricScoreFields({
                   <div
                     className="flex flex-wrap gap-1"
                     role="group"
-                    aria-label={`Chọn dải điểm nhanh cho ${c.label}`}
+                    aria-label={tUi('Chọn dải điểm nhanh cho {{v0}}', { v0: c.label })}
                   >
                     {DISCRETE_BANDS.map((band) => {
                       const active = resolveBandCode(value.scores[c.key]) === band.code
@@ -162,13 +164,13 @@ export function TeacherRubricScoreFields({
                   </div>
                   <GradingNumberInput
                     id={`${id}-${c.key}`}
-                    aria-label={`Điểm giáo viên: ${c.label}`}
+                    aria-label={tUi('Điểm giáo viên: {{v0}}', { v0: c.label })}
                     aria-describedby={`${id}-${c.key}-hint`}
                     suffix="/100"
                     min={0}
                     max={100}
                     step={0.01}
-                    placeholder="Nhập điểm"
+                    placeholder={tUi('Nhập điểm')}
                     value={value.scores[c.key] || ''}
                     onChange={(e) =>
                       onChange({ ...value, scores: { ...value.scores, [c.key]: e.target.value } })
@@ -212,16 +214,16 @@ export function TeacherRubricScoreFields({
               htmlFor={`${id}-raw`}
               className="text-sm font-medium text-slate-700 dark:text-slate-200"
             >
-              Điểm tác vụ của giáo viên (0–{rubric.max_score})
+              {tUi('Điểm tác vụ của giáo viên (0–')}{rubric.max_score})
             </label>
             <GradingNumberInput
               id={`${id}-raw`}
-              aria-label="Điểm tác vụ của giáo viên"
+              aria-label={tUi('Điểm tác vụ của giáo viên')}
               suffix={`/${rubric.max_score}`}
               min={0}
               max={rubric.max_score}
               step={1}
-              placeholder="Nhập điểm"
+              placeholder={tUi('Nhập điểm')}
               value={value.raw}
               onChange={(e) => onChange({ ...value, raw: e.target.value })}
             />

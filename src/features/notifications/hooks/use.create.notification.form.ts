@@ -11,13 +11,14 @@ import type { UserProfile } from '@/features/users/schemas/user.schema'
 import { toast } from '@/store/toast.store'
 import { queryClient } from '@/config/query.config'
 import { notificationsAdminKeys } from '@/features/notifications/keys/notifications.admin.keys'
+import { tUi } from '@/i18n/ui.text'
 
 export type TargetAudience = 'ALL_USERS' | 'PREMIUM_USERS' | 'FREE_USERS' | 'SPECIFIC_USER'
 
 const ALL_NOTIFICATION_CHANNELS: NotificationChannel[] = ['IN_APP', 'PUSH', 'EMAIL']
 
 const CHANNEL_DISPLAY_LABELS: Record<NotificationChannel, string> = {
-  IN_APP: 'Trong ứng dụng',
+  get IN_APP() { return tUi('Trong ứng dụng') },
   PUSH: 'Push Mobile',
   EMAIL: 'Email',
 }
@@ -54,7 +55,7 @@ export function useCreateNotificationForm({ isOpen, onClose, onSuccess }: UseCre
       const items: UserProfile[] = Array.isArray(res) ? res : (res?.result || [])
       setLearners(items)
     } catch {
-      toast.error('Không thể tải danh sách học viên')
+      toast.error(tUi('Không thể tải danh sách học viên'))
     } finally {
       setIsLoadingLearners(false)
     }
@@ -127,17 +128,17 @@ export function useCreateNotificationForm({ isOpen, onClose, onSuccess }: UseCre
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (selectedChannels.length === 0) {
-      toast.error('Vui lòng chọn ít nhất một kênh phát thông báo')
+      toast.error(tUi('Vui lòng chọn ít nhất một kênh phát thông báo'))
       return
     }
 
     if (!titleVi.trim() || !contentVi.trim()) {
-      toast.error('Vui lòng nhập đầy đủ tiêu đề và nội dung thông báo')
+      toast.error(tUi('Vui lòng nhập đầy đủ tiêu đề và nội dung thông báo'))
       return
     }
 
     if (targetAudience === 'SPECIFIC_USER' && selectedLearnerIds.length === 0) {
-      toast.error('Vui lòng tích chọn ít nhất một học viên nhận thông báo')
+      toast.error(tUi('Vui lòng tích chọn ít nhất một học viên nhận thông báo'))
       return
     }
 
@@ -163,8 +164,8 @@ export function useCreateNotificationForm({ isOpen, onClose, onSuccess }: UseCre
           )
         )
         toast.success(
-          `Đã phát thông báo qua [${channelNames}] đến ${selectedLearnerIds.length} học viên được chọn!`,
-          'Phát Thông Báo'
+          tUi('Đã phát thông báo qua [{{v0}}] đến {{v1}} học viên được chọn!', { v0: channelNames, v1: selectedLearnerIds.length }),
+          tUi('Phát Thông Báo')
         )
       } else {
         const payload: CreateNotificationPayload = {
@@ -183,17 +184,17 @@ export function useCreateNotificationForm({ isOpen, onClose, onSuccess }: UseCre
         const summary = result?.delivery_summary
         const extraDetails = summary
           ? [
-              selectedChannels.includes('PUSH') ? `Push: ${summary.push_sent} thiết bị` : null,
-              selectedChannels.includes('EMAIL') ? `Email: ${summary.email_sent} thư` : null,
+              selectedChannels.includes('PUSH') ? tUi('Push: {{v0}} thiết bị', { v0: summary.push_sent }) : null,
+              selectedChannels.includes('EMAIL') ? tUi('Email: {{v0}} thư', { v0: summary.email_sent }) : null,
             ]
               .filter(Boolean)
               .join(' · ')
           : ''
         toast.success(
           extraDetails
-            ? `Đã phát thông báo qua [${channelNames}] (${extraDetails})!`
-            : `Đã phát thông báo qua [${channelNames}] đến học viên!`,
-          'Phát Thông Báo'
+            ? tUi('Đã phát thông báo qua [{{v0}}] ({{v1}})!', { v0: channelNames, v1: extraDetails })
+            : tUi('Đã phát thông báo qua [{{v0}}] đến học viên!', { v0: channelNames }),
+          tUi('Phát Thông Báo')
         )
       }
 
@@ -202,8 +203,8 @@ export function useCreateNotificationForm({ isOpen, onClose, onSuccess }: UseCre
       if (onSuccess) onSuccess()
       onClose()
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Không thể gửi thông báo.'
-      toast.error(msg, 'Lỗi gửi thông báo')
+      const msg = err instanceof Error ? err.message : tUi('Không thể gửi thông báo.')
+      toast.error(msg, tUi('Lỗi gửi thông báo'))
     } finally {
       setIsSubmitting(false)
     }

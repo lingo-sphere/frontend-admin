@@ -29,6 +29,7 @@ import type {
   ToeicTipItem,
   ToeicTipPayload,
 } from '@/features/practice/types/grammar-handbook-admin.types'
+import { tUi, useUiLanguage } from '@/i18n/ui.text'
 
 interface Props {
   visible: boolean
@@ -41,20 +42,20 @@ interface Props {
 
 const SKILL_OPTIONS = [
   { value: 'LISTENING', label: 'Listening (Nghe)' },
-  { value: 'READING', label: 'Reading (Đọc)' },
-  { value: 'SPEAKING', label: 'Speaking (Nói)' },
-  { value: 'WRITING', label: 'Writing (Viết)' },
+  { value: 'READING', get label() { return tUi('Reading (Đọc)') } },
+  { value: 'SPEAKING', get label() { return tUi('Speaking (Nói)') } },
+  { value: 'WRITING', get label() { return tUi('Writing (Viết)') } },
 ]
 
 const PART_OPTIONS = [
-  { value: '', label: 'Không chọn Part (Toàn kỹ năng)' },
-  { value: 'PART_1', label: 'Part 1: Mô tả tranh (Photographs)' },
-  { value: 'PART_2', label: 'Part 2: Hỏi & Đáp (Question-Response)' },
-  { value: 'PART_3', label: 'Part 3: Hội thoại (Conversations)' },
-  { value: 'PART_4', label: 'Part 4: Bài nói ngắn (Short Talks)' },
-  { value: 'PART_5', label: 'Part 5: Hoàn thành câu (Incomplete Sentences)' },
-  { value: 'PART_6', label: 'Part 6: Hoàn thành đoạn (Text Completion)' },
-  { value: 'PART_7', label: 'Part 7: Đọc hiểu văn bản (Reading Comprehension)' },
+  { value: '', get label() { return tUi('Không chọn Part (Toàn kỹ năng)') } },
+  { value: 'PART_1', get label() { return tUi('Part 1: Mô tả tranh (Photographs)') } },
+  { value: 'PART_2', get label() { return tUi('Part 2: Hỏi & Đáp (Question-Response)') } },
+  { value: 'PART_3', get label() { return tUi('Part 3: Hội thoại (Conversations)') } },
+  { value: 'PART_4', get label() { return tUi('Part 4: Bài nói ngắn (Short Talks)') } },
+  { value: 'PART_5', get label() { return tUi('Part 5: Hoàn thành câu (Incomplete Sentences)') } },
+  { value: 'PART_6', get label() { return tUi('Part 6: Hoàn thành đoạn (Text Completion)') } },
+  { value: 'PART_7', get label() { return tUi('Part 7: Đọc hiểu văn bản (Reading Comprehension)') } },
 ]
 
 function getImageUrl(url?: string): string {
@@ -73,6 +74,7 @@ export function ToeicTipsDrawer({
   onUploadImage,
   loading,
 }: Props) {
+  useUiLanguage()
   const [form] = Form.useForm()
   const [activeTab, setActiveTab] = useState('1')
   const [uploadingImage, setUploadingImage] = useState(false)
@@ -122,14 +124,14 @@ export function ToeicTipsDrawer({
       await onSave(payload)
       onClose()
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Không thể lưu mẹo TOEIC'
+      const msg = err instanceof Error ? err.message : tUi('Không thể lưu mẹo TOEIC')
       toast.error(msg)
     }
   }
 
   const handleFileChange = async (file: File) => {
     if (!tip?._id || !onUploadImage) {
-      toast.warning('Vui lòng lưu thông tin mẹo trước khi tải ảnh lên R2')
+      toast.warning(tUi('Vui lòng lưu thông tin mẹo trước khi tải ảnh lên R2'))
       return
     }
     setUploadingImage(true)
@@ -137,9 +139,9 @@ export function ToeicTipsDrawer({
       const res = await onUploadImage(tip._id, file)
       setCurrentImageUrl(res.image_url)
       form.setFieldValue('image_url', res.image_url)
-      toast.success('Đã tải ảnh lên Cloudflare R2 thành công!')
+      toast.success(tUi('Đã tải ảnh lên Cloudflare R2 thành công!'))
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Lỗi tải ảnh lên R2'
+      const msg = err instanceof Error ? err.message : tUi('Lỗi tải ảnh lên R2')
       toast.error(msg)
     } finally {
       setUploadingImage(false)
@@ -148,21 +150,21 @@ export function ToeicTipsDrawer({
 
   return (
     <Drawer
-      title={tip ? `Chỉnh sửa Mẹo TOEIC: ${tip.title}` : 'Thêm mới Mẹo làm bài TOEIC'}
+      title={tip ? tUi('Chỉnh sửa Mẹo TOEIC: {{v0}}', { v0: tip.title }) : tUi('Thêm mới Mẹo làm bài TOEIC')}
       open={visible}
       onClose={onClose}
       width={780}
       destroyOnClose
       extra={
         <Space>
-          <Button onClick={onClose}>Hủy</Button>
+          <Button onClick={onClose}>{tUi('Hủy')}</Button>
           <Button
             type="primary"
             icon={<SaveOutlined />}
             loading={loading}
             onClick={() => form.submit()}
           >
-            Lưu thay đổi
+            {tUi('Lưu thay đổi')}
           </Button>
         </Space>
       }
@@ -174,31 +176,31 @@ export function ToeicTipsDrawer({
           items={[
             {
               key: '1',
-              label: '1. Thông tin chung & Ảnh R2',
+              label: tUi('1. Thông tin chung & Ảnh R2'),
               children: (
                 <div className="space-y-4">
                   <Form.Item
                     name="title"
-                    label="Tiêu đề chiến thuật / Mẹo TOEIC"
-                    rules={[{ required: true, message: 'Vui lòng nhập tiêu đề' }]}
+                    label={tUi('Tiêu đề chiến thuật / Mẹo TOEIC')}
+                    rules={[{ required: true, message: tUi('Vui lòng nhập tiêu đề') }]}
                   >
-                    <Input placeholder="VD: Chiến thuật Part 1: Bí kíp mô tả tranh & Bẫy Being + V3" />
+                    <Input placeholder={tUi('VD: Chiến thuật Part 1: Bí kíp mô tả tranh & Bẫy Being + V3')} />
                   </Form.Item>
 
                   <div className="grid grid-cols-3 gap-4">
                     <Form.Item
                       name="skill"
-                      label="Kỹ năng"
-                      rules={[{ required: true, message: 'Chọn kỹ năng' }]}
+                      label={tUi('Kỹ năng')}
+                      rules={[{ required: true, message: tUi('Chọn kỹ năng') }]}
                     >
                       <CustomSelect options={SKILL_OPTIONS} />
                     </Form.Item>
 
-                    <Form.Item name="part" label="Phần thi (Part)">
+                    <Form.Item name="part" label={tUi('Phần thi (Part)')}>
                       <CustomSelect options={PART_OPTIONS} />
                     </Form.Item>
 
-                    <Form.Item name="order" label="Thứ tự hiển thị">
+                    <Form.Item name="order" label={tUi('Thứ tự hiển thị')}>
                       <InputNumber min={0} style={{ width: '100%' }} />
                     </Form.Item>
                   </div>
@@ -206,16 +208,16 @@ export function ToeicTipsDrawer({
                   <div className="bg-slate-50 p-3 rounded-xl border border-slate-200">
                     <Form.Item
                       name="is_published"
-                      label="Trạng thái hiển thị cho học viên"
+                      label={tUi('Trạng thái hiển thị cho học viên')}
                       valuePropName="checked"
                       className="mb-0"
                     >
-                      <Switch checkedChildren="Xuất bản" unCheckedChildren="Bản nháp" />
+                      <Switch checkedChildren={tUi('Xuất bản')} unCheckedChildren={tUi('Bản nháp')} />
                     </Form.Item>
                   </div>
 
                   {/* Banner Preview & Upload R2 */}
-                  <Card size="small" title="Ảnh banner chiến thuật (Lưu trữ Cloudflare R2)">
+                  <Card size="small" title={tUi('Ảnh banner chiến thuật (Lưu trữ Cloudflare R2)')}>
                     <div className="flex items-start gap-4">
                       {currentImageUrl ? (
                         <div className="w-48 h-28 rounded-lg overflow-hidden border border-slate-200 bg-slate-100 flex-shrink-0">
@@ -229,12 +231,12 @@ export function ToeicTipsDrawer({
                         </div>
                       ) : (
                         <div className="w-48 h-28 rounded-lg border border-dashed border-slate-300 bg-slate-50 flex items-center justify-center text-slate-400 text-xs">
-                          Chưa có ảnh R2
+                          {tUi('Chưa có ảnh R2')}
                         </div>
                       )}
 
                       <div className="flex-1 space-y-2">
-                        <Form.Item name="image_url" label="Đường dẫn tương đối R2" className="mb-2">
+                        <Form.Item name="image_url" label={tUi('Đường dẫn tương đối R2')} className="mb-2">
                           <Input readOnly value={currentImageUrl} placeholder="/vocabulary/toeic-tips/..." />
                         </Form.Item>
 
@@ -247,7 +249,7 @@ export function ToeicTipsDrawer({
                           accept="image/*"
                         >
                           <Button icon={<UploadOutlined />} loading={uploadingImage}>
-                            {currentImageUrl ? 'Tải ảnh mới thay thế (R2)' : 'Tải ảnh lên Cloudflare R2'}
+                            {currentImageUrl ? tUi('Tải ảnh mới thay thế (R2)') : tUi('Tải ảnh lên Cloudflare R2')}
                           </Button>
                         </Upload>
                       </div>
@@ -256,12 +258,12 @@ export function ToeicTipsDrawer({
 
                   <Form.Item
                     name="summary"
-                    label="Tóm tắt nội dung ngắn gọn"
-                    rules={[{ required: true, message: 'Nhập tóm tắt' }]}
+                    label={tUi('Tóm tắt nội dung ngắn gọn')}
+                    rules={[{ required: true, message: tUi('Nhập tóm tắt') }]}
                   >
                     <Input.TextArea
                       rows={2}
-                      placeholder="Tóm tắt 1-2 câu về nội dung cốt lõi của mẹo này..."
+                      placeholder={tUi('Tóm tắt 1-2 câu về nội dung cốt lõi của mẹo này...')}
                     />
                   </Form.Item>
                 </div>
@@ -269,18 +271,18 @@ export function ToeicTipsDrawer({
             },
             {
               key: '2',
-              label: '2. Nội dung chi tiết (Markdown)',
+              label: tUi('2. Nội dung chi tiết (Markdown)'),
               children: (
                 <div className="space-y-4">
                   <Form.Item
                     name="content_markdown"
-                    label="Nội dung chiến thuật chi tiết (Hỗ trợ định dạng Markdown)"
-                    rules={[{ required: true, message: 'Vui lòng nhập nội dung chi tiết' }]}
+                    label={tUi('Nội dung chiến thuật chi tiết (Hỗ trợ định dạng Markdown)')}
+                    rules={[{ required: true, message: tUi('Vui lòng nhập nội dung chi tiết') }]}
                   >
                     <Input.TextArea
                       rows={14}
                       className="font-mono text-xs"
-                      placeholder={`### 1. Phân loại câu hỏi\n- Dạng 1: ...\n- Dạng 2: ...\n\n### 2. Chiến thuật làm bài\n1. Bước 1: ...\n2. Bước 2: ...`}
+                      placeholder={tUi('### 1. Phân loại câu hỏi\n- Dạng 1: ...\n- Dạng 2: ...\n\n### 2. Chiến thuật làm bài\n1. Bước 1: ...\n2. Bước 2: ...')}
                     />
                   </Form.Item>
                 </div>
@@ -288,11 +290,11 @@ export function ToeicTipsDrawer({
             },
             {
               key: '3',
-              label: '3. Bẫy đề thi & Chiến thuật cốt lõi',
+              label: tUi('3. Bẫy đề thi & Chiến thuật cốt lõi'),
               children: (
                 <div className="space-y-6">
                   {/* Bẫy thường gặp (Traps) */}
-                  <Card size="small" title="Danh sách bẫy thường gặp trong đề thi (Traps)">
+                  <Card size="small" title={tUi('Danh sách bẫy thường gặp trong đề thi (Traps)')}>
                     <Form.List name="traps">
                       {(fields, { add, remove }) => (
                         <div className="space-y-2">
@@ -305,9 +307,9 @@ export function ToeicTipsDrawer({
                                 {...restField}
                                 name={name}
                                 className="flex-1 mb-0"
-                                rules={[{ required: true, message: 'Nhập mô tả bẫy' }]}
+                                rules={[{ required: true, message: tUi('Nhập mô tả bẫy') }]}
                               >
-                                <Input placeholder="VD: Bẫy từ phát âm gần giống nhưng sai ngữ cảnh..." />
+                                <Input placeholder={tUi('VD: Bẫy từ phát âm gần giống nhưng sai ngữ cảnh...')} />
                               </Form.Item>
                               <Button
                                 danger
@@ -324,7 +326,7 @@ export function ToeicTipsDrawer({
                             icon={<PlusOutlined />}
                             onClick={() => add('')}
                           >
-                            Thêm bẫy đề thi
+                            {tUi('Thêm bẫy đề thi')}
                           </Button>
                         </div>
                       )}
@@ -332,7 +334,7 @@ export function ToeicTipsDrawer({
                   </Card>
 
                   {/* Chiến thuật ăn điểm (Key Takeaways) */}
-                  <Card size="small" title="Chiến thuật cốt lõi ăn điểm (Key Takeaways)">
+                  <Card size="small" title={tUi('Chiến thuật cốt lõi ăn điểm (Key Takeaways)')}>
                     <Form.List name="key_takeaways">
                       {(fields, { add, remove }) => (
                         <div className="space-y-2">
@@ -345,9 +347,9 @@ export function ToeicTipsDrawer({
                                 {...restField}
                                 name={name}
                                 className="flex-1 mb-0"
-                                rules={[{ required: true, message: 'Nhập chiến thuật' }]}
+                                rules={[{ required: true, message: tUi('Nhập chiến thuật') }]}
                               >
-                                <Input placeholder="VD: Tranh không người -> Loại ngay đáp án có 'being'..." />
+                                <Input placeholder={tUi('VD: Tranh không người -> Loại ngay đáp án có \'being\'...')} />
                               </Form.Item>
                               <Button
                                 danger
@@ -364,7 +366,7 @@ export function ToeicTipsDrawer({
                             icon={<PlusOutlined />}
                             onClick={() => add('')}
                           >
-                            Thêm chiến thuật cốt lõi
+                            {tUi('Thêm chiến thuật cốt lõi')}
                           </Button>
                         </div>
                       )}
@@ -375,7 +377,7 @@ export function ToeicTipsDrawer({
             },
             {
               key: '4',
-              label: '4. Ví dụ minh họa thực tế',
+              label: tUi('4. Ví dụ minh họa thực tế'),
               children: (
                 <div>
                   <Form.List name="examples">
@@ -386,13 +388,13 @@ export function ToeicTipsDrawer({
                             key={key}
                             size="small"
                             className="border-slate-300"
-                            title={`Câu hỏi ví dụ minh họa #${index + 1}`}
+                            title={tUi('Câu hỏi ví dụ minh họa #{{v0}}', { v0: index + 1 })}
                             extra={
                               <Popconfirm
-                                title="Xóa ví dụ này?"
+                                title={tUi('Xóa ví dụ này?')}
                                 onConfirm={() => remove(name)}
-                                okText="Xóa"
-                                cancelText="Hủy"
+                                okText={tUi('Xóa')}
+                                cancelText={tUi('Hủy')}
                               >
                                 <Button size="small" danger icon={<DeleteOutlined />} />
                               </Popconfirm>
@@ -401,28 +403,28 @@ export function ToeicTipsDrawer({
                             <Form.Item
                               {...restField}
                               name={[name, 'question']}
-                              label="Câu hỏi / Đề bài"
-                              rules={[{ required: true, message: 'Nhập đề bài' }]}
+                              label={tUi('Câu hỏi / Đề bài')}
+                              rules={[{ required: true, message: tUi('Nhập đề bài') }]}
                             >
-                              <Input.TextArea rows={2} placeholder="Nhập câu hỏi đề thi minh họa..." />
+                              <Input.TextArea rows={2} placeholder={tUi('Nhập câu hỏi đề thi minh họa...')} />
                             </Form.Item>
 
                             <Form.Item
                               {...restField}
                               name={[name, 'options']}
-                              label="Các phương án lựa chọn (A, B, C, D)"
+                              label={tUi('Các phương án lựa chọn (A, B, C, D)')}
                             >
                               <Select
                                 mode="tags"
-                                placeholder="Nhập từng phương án và nhấn Enter (VD: (A) Yes, (B) No...)"
+                                placeholder={tUi('Nhập từng phương án và nhấn Enter (VD: (A) Yes, (B) No...)')}
                               />
                             </Form.Item>
 
                             <Form.Item
                               {...restField}
                               name={[name, 'correct_answer']}
-                              label="Đáp án đúng"
-                              rules={[{ required: true, message: 'Nhập đáp án đúng' }]}
+                              label={tUi('Đáp án đúng')}
+                              rules={[{ required: true, message: tUi('Nhập đáp án đúng') }]}
                             >
                               <Input placeholder="VD: (B) Mr. Henderson in accounting would know." />
                             </Form.Item>
@@ -430,12 +432,12 @@ export function ToeicTipsDrawer({
                             <Form.Item
                               {...restField}
                               name={[name, 'explanation']}
-                              label="Giải thích & Phân tích bẫy"
-                              rules={[{ required: true, message: 'Nhập giải thích' }]}
+                              label={tUi('Giải thích & Phân tích bẫy')}
+                              rules={[{ required: true, message: tUi('Nhập giải thích') }]}
                             >
                               <Input.TextArea
                                 rows={3}
-                                placeholder="Phân tích vì sao phương án A sai, bẫy gì, tại sao B đúng..."
+                                placeholder={tUi('Phân tích vì sao phương án A sai, bẫy gì, tại sao B đúng...')}
                               />
                             </Form.Item>
                           </Card>
@@ -454,7 +456,7 @@ export function ToeicTipsDrawer({
                             })
                           }
                         >
-                          Thêm câu hỏi ví dụ minh họa
+                          {tUi('Thêm câu hỏi ví dụ minh họa')}
                         </Button>
                       </div>
                     )}

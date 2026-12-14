@@ -3,6 +3,7 @@ import { useId, type ReactNode } from 'react'
 import { AlertTriangle, BookOpen, CheckCheck, Headphones, ImageIcon, ListChecks, UserRound } from 'lucide-react'
 import { GradingSelect } from '@/features/submissions/components/grading.form.controls'
 import type { DiscrepantArea } from '@/features/submissions/helpers/grading.comparison'
+import { tUi, useUiLanguage } from '@/i18n/ui.text'
 
 export function TeacherQuestionReviewCard({
   index,
@@ -31,6 +32,7 @@ export function TeacherQuestionReviewCard({
   onGradeChange: (value: string) => void
   flagged?: DiscrepantArea | null
 }) {
+  useUiLanguage()
   const id = useId()
   return (
     <section
@@ -52,13 +54,13 @@ export function TeacherQuestionReviewCard({
             id={`${id}-title`}
             className="text-base font-semibold text-slate-900 dark:text-slate-100"
           >
-            Câu {index + 1}
+            {tUi('Câu')} {index + 1}
           </h3>
         </div>
         {flagged && (
           <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-300 bg-amber-100 px-2.5 py-1 text-[11px] font-bold text-amber-900 dark:border-amber-700 dark:bg-amber-950/60 dark:text-amber-200">
             <AlertTriangle aria-hidden="true" className="size-3.5" />
-            Khác chấm tự động · Cần rà soát
+            {tUi('Khác chấm tự động · Cần rà soát')}
           </span>
         )}
       </div>
@@ -67,7 +69,7 @@ export function TeacherQuestionReviewCard({
           <div className="space-y-2 rounded-xl border border-indigo-100 bg-indigo-50/50 p-4 dark:border-indigo-900/70 dark:bg-indigo-950/20">
             <p className="flex items-center gap-2 text-xs font-semibold text-indigo-700 dark:text-indigo-300">
               <BookOpen aria-hidden="true" className="size-4" />
-              Đoạn văn đề bài
+              {tUi('Đoạn văn đề bài')}
             </p>
             <p className="whitespace-pre-wrap break-words text-sm leading-7 text-slate-700 dark:text-slate-300">
               {passage}
@@ -86,7 +88,7 @@ export function TeacherQuestionReviewCard({
             <div className="min-w-0 space-y-3 rounded-xl border border-slate-200 bg-slate-50/70 p-3 dark:border-slate-700 dark:bg-slate-950/30">
               <p className="flex items-center gap-2 text-xs font-semibold text-slate-500 dark:text-slate-400">
                 <ImageIcon aria-hidden="true" className="size-4" />
-                Hình ảnh đề bài
+                {tUi('Hình ảnh đề bài')}
               </p>
               <div className="flex justify-center overflow-hidden rounded-lg [&_.ant-image]:max-w-full">
                 {image}
@@ -98,14 +100,14 @@ export function TeacherQuestionReviewCard({
               <div className="min-w-0 space-y-3 rounded-xl border border-teal-100 bg-teal-50/40 p-3 dark:border-teal-900/60 dark:bg-teal-950/20">
                 <p className="flex items-center gap-2 text-xs font-semibold text-teal-700 dark:text-teal-300">
                   <Headphones aria-hidden="true" className="size-4" />
-                  Audio đề bài
+                  {tUi('Audio đề bài')}
                 </p>
                 {audio}
               </div>
             )}
             <div className="space-y-3">
               <p className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-                Các lựa chọn
+                {tUi('Các lựa chọn')}
               </p>
               <ol className="grid min-w-0 gap-2.5 sm:grid-cols-2">
                 {options.map((option, i) => (
@@ -130,10 +132,10 @@ export function TeacherQuestionReviewCard({
         <div className="min-w-0 space-y-2">
           <p className="flex items-center gap-2 text-xs font-medium text-slate-500 dark:text-slate-400">
             <UserRound aria-hidden="true" className="size-4" />
-            Học viên chọn
+            {tUi('Học viên chọn')}
           </p>
           <p className="min-h-11 break-words rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-semibold leading-6 text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">
-            {selectedOption || 'Chưa trả lời'}
+            {selectedOption || tUi('Chưa trả lời')}
           </p>
         </div>
         <div className="min-w-0 space-y-2">
@@ -142,17 +144,17 @@ export function TeacherQuestionReviewCard({
             className="flex items-center gap-2 text-xs font-medium text-indigo-700 dark:text-indigo-300"
           >
             <CheckCheck aria-hidden="true" className="size-4" />
-            Giáo viên đánh giá
+            {tUi('Giáo viên đánh giá')}
           </label>
           <GradingSelect<string>
             id={`${id}-grade`}
             disabled={disabled}
             value={grade}
             onChange={onGradeChange}
-            placeholder="Chọn kết quả"
+            placeholder={tUi('Chọn kết quả')}
             options={[
-              { value: 'yes', label: 'Đúng' },
-              { value: 'no', label: 'Sai / chưa trả lời' },
+              { value: 'yes', label: tUi('Đúng') },
+              { value: 'no', label: tUi('Sai / chưa trả lời') },
             ]}
           />
         </div>

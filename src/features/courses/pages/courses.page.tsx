@@ -24,8 +24,10 @@ import { CourseStatsOverview } from '@/features/courses/components/course.stats.
 import { CourseFilterBar } from '@/features/courses/components/course.filter.bar'
 import { CourseGridCard } from '@/features/courses/components/course.grid.card'
 import { getCourseColumns } from '@/features/courses/components/course.table.columns'
+import { tUi, useUiLanguage } from '@/i18n/ui.text'
 
 export function CoursesPage() {
+  useUiLanguage()
   const { i18n } = useTranslation()
   const isVi = i18n.language === 'vi'
   const navigate = useNavigate()
@@ -157,9 +159,9 @@ export function CoursesPage() {
   const handleDeleteCourse = async (courseId: string) => {
     try {
       await deleteCourseMutate(courseId)
-      toast.success('Đã xóa khóa học thành công!')
+      toast.success(tUi('Đã xóa khóa học thành công!'))
     } catch {
-      toast.error('Xóa khóa học thất bại')
+      toast.error(tUi('Xóa khóa học thất bại'))
     }
   }
 

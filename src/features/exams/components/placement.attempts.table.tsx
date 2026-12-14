@@ -22,12 +22,14 @@ import { TableRowActions, renderTableDate } from '@/components/table.row.actions
 import { CustomSelect } from '@/components/custom.select'
 import { toast } from '@/store/toast.store'
 import { resolveMediaUrl } from '@/lib/media.utils'
+import { tUi, useUiLanguage } from '@/i18n/ui.text'
 
 interface PlacementAttemptsTableProps {
   onViewLearnerProfile?: (userId: string) => void
 }
 
 export function PlacementAttemptsTable({ onViewLearnerProfile }: PlacementAttemptsTableProps) {
+  const uiLanguage = useUiLanguage().i18n.language
   const { i18n } = useTranslation()
   const isVi = i18n.language === 'vi'
   const [searchTerm, setSearchTerm] = useState<string>('')
@@ -40,11 +42,11 @@ export function PlacementAttemptsTable({ onViewLearnerProfile }: PlacementAttemp
   const navigate = useNavigate()
 
   const scoreOptions = useMemo(() => [
-    { value: '0-250', label: '0 - 250 (A1 - Mới bắt đầu)' },
-    { value: '255-500', label: '255 - 500 (A2 - Sơ cấp)' },
-    { value: '505-750', label: '505 - 750 (B1 - Trung cấp)' },
-    { value: '755-990', label: '755 - 990 (B2+/C1 - Nâng cao)' },
-  ], [])
+    { value: '0-250', label: tUi('0 - 250 (A1 - Mới bắt đầu)') },
+    { value: '255-500', label: tUi('255 - 500 (A2 - Sơ cấp)') },
+    { value: '505-750', label: tUi('505 - 750 (B1 - Trung cấp)') },
+    { value: '755-990', label: tUi('755 - 990 (B2+/C1 - Nâng cao)') },
+  ], [uiLanguage])
 
   const queryParams = useMemo(() => {
     return {
@@ -72,7 +74,7 @@ export function PlacementAttemptsTable({ onViewLearnerProfile }: PlacementAttemp
   const stats = data?.stats
 
   const formatDuration = (seconds?: number) => {
-    if (!seconds || seconds <= 0) return '0 phút'
+    if (!seconds || seconds <= 0) return tUi('0 phút')
     const mins = Math.floor(seconds / 60)
     const secs = seconds % 60
     if (mins === 0) return `${secs}s`
@@ -80,18 +82,18 @@ export function PlacementAttemptsTable({ onViewLearnerProfile }: PlacementAttemp
   }
 
   const getScoreBadge = (score: number) => {
-    if (score >= 855) return { label: 'C1 Nâng Cao', color: 'bg-purple-500/10 text-purple-600 dark:text-purple-400 border-purple-500/20' }
-    if (score >= 785) return { label: 'B2+ Giao Tiếp', color: 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border-indigo-500/20' }
-    if (score >= 550) return { label: 'B1 Trung Cấp', color: 'bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20' }
-    if (score >= 255) return { label: 'A2 Sơ Cấp', color: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20' }
-    return { label: 'A1 Bắt Đầu', color: 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20' }
+    if (score >= 855) return { label: tUi('C1 Nâng Cao'), color: 'bg-purple-500/10 text-purple-600 dark:text-purple-400 border-purple-500/20' }
+    if (score >= 785) return { label: tUi('B2+ Giao Tiếp'), color: 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border-indigo-500/20' }
+    if (score >= 550) return { label: tUi('B1 Trung Cấp'), color: 'bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20' }
+    if (score >= 255) return { label: tUi('A2 Sơ Cấp'), color: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20' }
+    return { label: tUi('A1 Bắt Đầu'), color: 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20' }
   }
 
   const columns: DataTableColumn<PlacementAttemptItem>[] = useMemo(
     () => [
       {
         key: 'learner',
-        title: 'Học viên',
+        title: tUi('Học viên'),
         sortable: true,
         render: (item) => (
           <div
@@ -130,13 +132,13 @@ export function PlacementAttemptsTable({ onViewLearnerProfile }: PlacementAttemp
       },
       {
         key: 'exam',
-        title: 'Bài kiểm tra',
+        title: tUi('Bài kiểm tra'),
         minWidth: 200,
         render: (item) => <TableTextCell text={item.exam_title} />,
       },
       {
         key: 'total_scaled_score',
-        title: 'Điểm TOEIC',
+        title: tUi('Điểm TOEIC'),
         width: 130,
         align: 'center',
         sortable: true,
@@ -159,7 +161,7 @@ export function PlacementAttemptsTable({ onViewLearnerProfile }: PlacementAttemp
       },
       {
         key: 'skills',
-        title: 'Kỹ năng (L / R)',
+        title: tUi('Kỹ năng (L / R)'),
         width: 140,
         align: 'center',
         render: (item) => (
@@ -177,7 +179,7 @@ export function PlacementAttemptsTable({ onViewLearnerProfile }: PlacementAttemp
       },
       {
         key: 'accuracy',
-        title: 'Độ chính xác',
+        title: tUi('Độ chính xác'),
         width: 130,
         align: 'center',
         render: (item) => {
@@ -191,7 +193,7 @@ export function PlacementAttemptsTable({ onViewLearnerProfile }: PlacementAttemp
                 <span>{item.correct_questions}/{item.total_questions}</span>
               </div>
               <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-                {pct}% chính xác
+                {pct}{tUi('% chính xác')}
               </p>
             </div>
           )
@@ -199,7 +201,7 @@ export function PlacementAttemptsTable({ onViewLearnerProfile }: PlacementAttemp
       },
       {
         key: 'duration',
-        title: 'Thời gian làm',
+        title: tUi('Thời gian làm'),
         width: 120,
         align: 'center',
         render: (item) => (
@@ -210,7 +212,7 @@ export function PlacementAttemptsTable({ onViewLearnerProfile }: PlacementAttemp
       },
       {
         key: 'submitted_at',
-        title: 'Ngày nộp bài',
+        title: tUi('Ngày nộp bài'),
         width: 150,
         align: 'center',
         sortable: true,
@@ -218,7 +220,7 @@ export function PlacementAttemptsTable({ onViewLearnerProfile }: PlacementAttemp
       },
       {
         key: 'actions',
-        title: 'Thao tác',
+        title: tUi('Thao tác'),
         width: 90,
         align: 'center',
         render: (item) => (
@@ -242,7 +244,7 @@ export function PlacementAttemptsTable({ onViewLearnerProfile }: PlacementAttemp
           </div>
           <div>
             <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-              Tổng lượt test đầu vào
+              {tUi('Tổng lượt test đầu vào')}
             </span>
             <p className="text-xl font-bold text-slate-900 dark:text-slate-100">
               {stats?.total_attempts ?? data?.meta?.total ?? 0}
@@ -256,7 +258,7 @@ export function PlacementAttemptsTable({ onViewLearnerProfile }: PlacementAttemp
           </div>
           <div>
             <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-              Điểm trung bình toàn bài
+              {tUi('Điểm trung bình toàn bài')}
             </span>
             <p className="text-xl font-bold text-purple-600 dark:text-purple-400">
               {stats?.avg_total_score ?? 0} <span className="text-xs font-normal text-slate-400">/ 990</span>
@@ -270,7 +272,7 @@ export function PlacementAttemptsTable({ onViewLearnerProfile }: PlacementAttemp
           </div>
           <div>
             <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-              Điểm TB Listening / Reading
+              {tUi('Điểm TB Listening / Reading')}
             </span>
             <p className="text-lg font-bold text-slate-900 dark:text-slate-100">
               <span className="text-blue-600">{stats?.avg_listening_score ?? 0}</span>
@@ -286,7 +288,7 @@ export function PlacementAttemptsTable({ onViewLearnerProfile }: PlacementAttemp
           </div>
           <div>
             <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-              Điểm cao nhất / Thấp nhất
+              {tUi('Điểm cao nhất / Thấp nhất')}
             </span>
             <p className="text-lg font-bold text-slate-900 dark:text-slate-100">
               <span className="text-emerald-600">{stats?.highest_score ?? 0}</span>
@@ -298,8 +300,8 @@ export function PlacementAttemptsTable({ onViewLearnerProfile }: PlacementAttemp
       </div>
 
       <DataTable<PlacementAttemptItem>
-        title="Danh Sách Lượt Làm Bài Test Đầu Vào"
-        subtitle="Theo dõi điểm số quy đổi ETS, thời gian nộp và chi tiết câu trả lời của từng học viên"
+        title={tUi('Danh Sách Lượt Làm Bài Test Đầu Vào')}
+        subtitle={tUi('Theo dõi điểm số quy đổi ETS, thời gian nộp và chi tiết câu trả lời của từng học viên')}
         isLoading={isLoading}
         columns={columns}
         data={items}
@@ -333,7 +335,7 @@ export function PlacementAttemptsTable({ onViewLearnerProfile }: PlacementAttemp
             className="flex items-center gap-2 h-10 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer shadow-2xs"
           >
             <RotateCcw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin text-blue-500' : ''}`} />
-            <span>Làm mới</span>
+            <span>{tUi('Làm mới')}</span>
           </button>
         }
         filterSlot={
@@ -342,7 +344,7 @@ export function PlacementAttemptsTable({ onViewLearnerProfile }: PlacementAttemp
               <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
               <input
                 type="text"
-                placeholder="Tìm theo tên học viên, email hoặc mã đề..."
+                placeholder={tUi('Tìm theo tên học viên, email hoặc mã đề...')}
                 value={searchTerm}
                 onChange={(e) => {
                   setSearchTerm(e.target.value)

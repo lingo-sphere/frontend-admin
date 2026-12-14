@@ -1,3 +1,4 @@
+import { tUi } from '@/i18n/ui.text'
 export interface TeacherRubric {
   skill?: string
   exercise_type?: string
@@ -17,52 +18,52 @@ export function teacherDraftIssues(rubric: TeacherRubric | null | undefined, dra
   const policyRequirements = Array.isArray(rubric.task_policy?.requirements) ? rubric.task_policy.requirements : []
   for (const c of rubric.criteria.filter(c => c.applicable)) {
     const score = draft.scores[c.key]?.trim()
-    if (!score) issues.push(`Chưa nhập điểm: ${c.label}.`)
-    else if (!Number.isFinite(Number(score)) || Number(score) < 0 || Number(score) > 100) issues.push(`Điểm ${c.label} phải từ 0 đến 100.`)
+    if (!score) issues.push(tUi('Chưa nhập điểm: {{v0}}.', { v0: c.label }))
+    else if (!Number.isFinite(Number(score)) || Number(score) < 0 || Number(score) > 100) issues.push(tUi('Điểm {{v0}} phải từ 0 đến 100.', { v0: c.label }))
   }
-  if (rubric.aggregation === 'HOLISTIC' && (!draft.raw.trim() || !Number.isInteger(Number(draft.raw)) || Number(draft.raw) < 0 || Number(draft.raw) > rubric.max_score)) issues.push(`Nhập điểm tác vụ là số nguyên từ 0 đến ${rubric.max_score}.`)
+  if (rubric.aggregation === 'HOLISTIC' && (!draft.raw.trim() || !Number.isInteger(Number(draft.raw)) || Number(draft.raw) < 0 || Number(draft.raw) > rubric.max_score)) issues.push(tUi('Nhập điểm tác vụ là số nguyên từ 0 đến {{v0}}.', { v0: rubric.max_score }))
   if (rubric.task_policy) {
-    if (!draft.outcome || draft.outcome === 'UNCERTAIN') issues.push('Chưa chọn kết luận ở Mức đáp ứng đề.')
-    if (!draft.reason.trim()) issues.push('Chưa nhập căn cứ kết luận.')
-    else if (draft.reason.length > 3000) issues.push('Căn cứ kết luận vượt 3000 ký tự.')
+    if (!draft.outcome || draft.outcome === 'UNCERTAIN') issues.push(tUi('Chưa chọn kết luận ở Mức đáp ứng đề.'))
+    if (!draft.reason.trim()) issues.push(tUi('Chưa nhập căn cứ kết luận.'))
+    else if (draft.reason.length > 3000) issues.push(tUi('Căn cứ kết luận vượt 3000 ký tự.'))
     for (const r of policyRequirements) {
       const item = draft.requirements[r.id]
-      const label = r.id === 'R0' ? 'Nhiệm vụ chính' : r.id
-      if (!item || !['MET', 'PARTIAL', 'MISSING'].includes(item.status)) issues.push(`Chưa chọn mức thực hiện: ${label}.`)
-      else if (item.status !== 'MISSING' && !item.evidence.trim()) issues.push(`Chưa ghi dẫn chứng: ${label}.`)
+      const label = r.id === 'R0' ? tUi('Nhiệm vụ chính') : r.id
+      if (!item || !['MET', 'PARTIAL', 'MISSING'].includes(item.status)) issues.push(tUi('Chưa chọn mức thực hiện: {{v0}}.', { v0: label }))
+      else if (item.status !== 'MISSING' && !item.evidence.trim()) issues.push(tUi('Chưa ghi dẫn chứng: {{v0}}.', { v0: label }))
       const quotes = item?.sourceEvidence && item.evidence === item.sourceEvidence.join('\n') ? item.sourceEvidence : item?.evidence.trim() ? [item.evidence.trim()] : []
-      if (quotes.length > 3 || quotes.some(q => q.length > 1200)) issues.push(`Dẫn chứng ${label}: tối đa 3 trích dẫn, mỗi trích dẫn 1200 ký tự.`)
+      if (quotes.length > 3 || quotes.some(q => q.length > 1200)) issues.push(tUi('Dẫn chứng {{v0}}: tối đa 3 trích dẫn, mỗi trích dẫn 1200 ký tự.', { v0: label }))
     }
     const achievement = Number(draft.scores.task_achievement)
     const requirements = policyRequirements.map(r => draft.requirements[r.id]?.status)
     if (draft.outcome === 'ON_TASK') {
-      if (requirements.some(status => status !== 'MET')) issues.push('Kết luận đáp ứng đầy đủ yêu cầu tất cả mục ở mức “Đã đáp ứng”.')
-      if (achievement < 80) issues.push('Kết luận đáp ứng đầy đủ yêu cầu điểm Đáp ứng yêu cầu đề từ 80 trở lên.')
+      if (requirements.some(status => status !== 'MET')) issues.push(tUi('Kết luận đáp ứng đầy đủ yêu cầu tất cả mục ở mức “Đã đáp ứng”.'))
+      if (achievement < 80) issues.push(tUi('Kết luận đáp ứng đầy đủ yêu cầu điểm Đáp ứng yêu cầu đề từ 80 trở lên.'))
     } else if (draft.outcome === 'OFF_TOPIC' || draft.outcome === 'UNGRADABLE') {
-      if (requirements.some(status => status !== 'MISSING')) issues.push('Kết luận lệch đề/không có nội dung yêu cầu tất cả mục ở mức “Chưa thực hiện”.')
+      if (requirements.some(status => status !== 'MISSING')) issues.push(tUi('Kết luận lệch đề/không có nội dung yêu cầu tất cả mục ở mức “Chưa thực hiện”.'))
       const speaking = Boolean(rubric.task_policy.version?.startsWith('speaking-task-gate-'))
-      if (speaking ? achievement > 29 : achievement !== 0) issues.push(speaking ? 'Kết luận này yêu cầu điểm Đáp ứng yêu cầu đề từ 0 đến 29.' : 'Kết luận này yêu cầu điểm Đáp ứng yêu cầu đề bằng 0.')
+      if (speaking ? achievement > 29 : achievement !== 0) issues.push(speaking ? tUi('Kết luận này yêu cầu điểm Đáp ứng yêu cầu đề từ 0 đến 29.') : tUi('Kết luận này yêu cầu điểm Đáp ứng yêu cầu đề bằng 0.'))
     } else if (draft.outcome === 'PARTIAL') {
-      if (achievement <= 0 || achievement >= 80) issues.push('Kết luận đáp ứng một phần yêu cầu điểm Đáp ứng yêu cầu đề lớn hơn 0 và dưới 80.')
-      if (draft.requirements.R0?.status === 'MISSING') issues.push('Nếu đáp ứng một phần, Nhiệm vụ chính phải có phần đã thực hiện và dẫn chứng.')
+      if (achievement <= 0 || achievement >= 80) issues.push(tUi('Kết luận đáp ứng một phần yêu cầu điểm Đáp ứng yêu cầu đề lớn hơn 0 và dưới 80.'))
+      if (draft.requirements.R0?.status === 'MISSING') issues.push(tUi('Nếu đáp ứng một phần, Nhiệm vụ chính phải có phần đã thực hiện và dẫn chứng.'))
     }
   }
   if (rubric.task_policy?.version === 'independent-task-v2') {
-    if (rubric.task_policy.coverage_available === false) issues.push('Thiếu văn bản/mục tiêu lượt gốc. Cần khôi phục đề trước khi chấm.')
+    if (rubric.task_policy.coverage_available === false) issues.push(tUi('Thiếu văn bản/mục tiêu lượt gốc. Cần khôi phục đề trước khi chấm.'))
     if (rubric.task_policy.coverage_mode === 'REFERENCE_COVERAGE' && ['ON_TASK', 'PARTIAL'].includes(draft.outcome)) {
       const coverage = Number(draft.referenceCoverage)
-      if (!draft.referenceCoverage?.trim() || !Number.isFinite(coverage) || coverage < 0 || coverage > 100) issues.push('Nhập độ bao phủ văn bản từ 0 đến 100.')
-      else if (draft.outcome === 'ON_TASK' ? coverage < 80 : coverage <= 0 || coverage >= 80) issues.push('Độ bao phủ chưa khớp mức đáp ứng đề.')
+      if (!draft.referenceCoverage?.trim() || !Number.isFinite(coverage) || coverage < 0 || coverage > 100) issues.push(tUi('Nhập độ bao phủ văn bản từ 0 đến 100.'))
+      else if (draft.outcome === 'ON_TASK' ? coverage < 80 : coverage <= 0 || coverage >= 80) issues.push(tUi('Độ bao phủ chưa khớp mức đáp ứng đề.'))
     }
   }
   if ((rubric.task_policy?.requires_audio_failure_reason || (rubric.task_policy?.version === 'independent-task-v2' && rubric.skill === 'SPEAKING')) && draft.outcome === 'UNGRADABLE') {
-    if (!draft.ungradableReason) issues.push('Chọn lý do bài nói không thể chấm.')
-    else if (draft.ungradableReason === 'TECHNICAL_AUDIO') issues.push('Audio lỗi kỹ thuật cần khôi phục/thu lại; không dùng để chốt 0.')
+    if (!draft.ungradableReason) issues.push(tUi('Chọn lý do bài nói không thể chấm.'))
+    else if (draft.ungradableReason === 'TECHNICAL_AUDIO') issues.push(tUi('Audio lỗi kỹ thuật cần khôi phục/thu lại; không dùng để chốt 0.'))
   }
   for (const key of draft.selectedAiFeedback || []) {
     const comment = draft.aiFeedback?.[key]?.trim()
-    if (!comment) issues.push(`Nhận xét AI đã chọn không được để trống: ${rubric.criteria.find(c => c.key === key)?.label || key}.`)
-    else if (comment.length > 3000) issues.push('Nhận xét AI đã chọn vượt 3000 ký tự.')
+    if (!comment) issues.push(tUi('Nhận xét AI đã chọn không được để trống: {{v0}}.', { v0: rubric.criteria.find(c => c.key === key)?.label || key }))
+    else if (comment.length > 3000) issues.push(tUi('Nhận xét AI đã chọn vượt 3000 ký tự.'))
   }
   return issues
 }

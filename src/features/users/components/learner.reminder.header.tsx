@@ -2,6 +2,7 @@
 
 import { ArrowLeft, RotateCw, Unlock, BookOpen, ShieldAlert } from 'lucide-react'
 import { resolveMediaUrl } from '@/lib/media.utils'
+import { tUi, useUiLanguage } from '@/i18n/ui.text'
 
 interface LearnerReminderHeaderProps {
   displayName: string
@@ -32,6 +33,7 @@ export function LearnerReminderHeader({
   onRefresh,
   onManualUnlock,
 }: LearnerReminderHeaderProps) {
+  useUiLanguage()
   return (
     <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800/80 rounded-2xl p-6 shadow-sm">
       <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
@@ -40,7 +42,7 @@ export function LearnerReminderHeader({
             type="button"
             onClick={onBack}
             className="p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-400 transition-colors cursor-pointer shrink-0"
-            title="Quay lại danh sách học viên"
+            title={tUi('Quay lại danh sách học viên')}
           >
             <ArrowLeft className="w-5 h-5" />
           </button>
@@ -71,15 +73,15 @@ export function LearnerReminderHeader({
               {isLocked ? (
                 <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-800 animate-pulse">
                   <ShieldAlert className="w-3.5 h-3.5" />
-                  Đang khóa Chương {lockedChapterOrder || ''}
+                  {tUi('Đang khóa Chương')} {lockedChapterOrder || ''}
                 </span>
               ) : consecutiveMissedSessions > 0 ? (
                 <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 border border-amber-200 dark:border-amber-800">
-                  Cảnh báo {consecutiveMissedSessions}/5 lần
+                  {tUi('Cảnh báo')} {consecutiveMissedSessions}{tUi('/5 lần')}
                 </span>
               ) : (
                 <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800">
-                  Học đúng tiến độ
+                  {tUi('Học đúng tiến độ')}
                 </span>
               )}
             </div>
@@ -96,7 +98,7 @@ export function LearnerReminderHeader({
               className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs shadow-md shadow-rose-500/20 transition-all cursor-pointer disabled:opacity-50"
             >
               <Unlock className="w-4 h-4" />
-              <span>{isUnlocking ? 'Đang mở khóa...' : 'Mở khóa chương thủ công'}</span>
+              <span>{isUnlocking ? tUi('Đang mở khóa...') : tUi('Mở khóa chương thủ công')}</span>
             </button>
           )}
 
@@ -105,10 +107,10 @@ export function LearnerReminderHeader({
             disabled={isLoading}
             onClick={onRefresh}
             className="flex items-center gap-2 px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold text-xs transition-colors cursor-pointer disabled:opacity-50"
-            title="Tải lại dữ liệu"
+            title={tUi('Tải lại dữ liệu')}
           >
             <RotateCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
-            <span>Làm mới</span>
+            <span>{tUi('Làm mới')}</span>
           </button>
         </div>
       </div>

@@ -14,6 +14,7 @@ import { toast } from '@/store/toast.store'
 import { validateCourseFormData, generateCourseR2Folder } from '@/features/courses/helpers/course.helper'
 import { queryClient } from '@/config/query.config'
 import { courseAdminKeys } from '@/features/courses/keys/course.admin.keys'
+import { tUi } from '@/i18n/ui.text'
 
 const LEGACY_HARDCODED_AUTHOR_TITLES = new Set([
   'Quản trị viên học thuật',
@@ -265,7 +266,7 @@ export function useCourseForm(editCourseId?: string, isVi: boolean = true) {
       }
     } catch (err: unknown) {
       console.error('Failed to load course details:', err)
-      const msg = err instanceof Error ? err.message : 'Không thể tải thông tin khóa học'
+      const msg = err instanceof Error ? err.message : tUi('Không thể tải thông tin khóa học')
       toast.error(msg)
     } finally {
       setIsLoading(false)
@@ -398,19 +399,19 @@ export function useCourseForm(editCourseId?: string, isVi: boolean = true) {
         if (allMediaUrls.length > 0) {
           mediaService.confirmMedia(allMediaUrls, currentCourseId).catch(() => {})
         }
-        toast.success(`Đã cập nhật khóa học "${formData.title}" thành công!`)
+        toast.success(tUi('Đã cập nhật khóa học "{{v0}}" thành công!', { v0: formData.title }))
       } else {
         const created = await courseService.createCourse(payload)
         if (allMediaUrls.length > 0) {
           mediaService.confirmMedia(allMediaUrls, created._id).catch(() => {})
         }
-        toast.success(`Đã tạo khóa học mới "${formData.title}" thành công!`)
+        toast.success(tUi('Đã tạo khóa học mới "{{v0}}" thành công!', { v0: formData.title }))
       }
 
       await queryClient.invalidateQueries({ queryKey: courseAdminKeys.all })
       setActiveNavItem('courses')
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Lưu khóa học thất bại'
+      const msg = err instanceof Error ? err.message : tUi('Lưu khóa học thất bại')
       toast.error(msg)
     } finally {
       setIsSubmitting(false)

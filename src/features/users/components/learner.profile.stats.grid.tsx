@@ -1,43 +1,45 @@
 // Component hiển thị lưới chỉ số thành tích học viên trang chi tiết theo phong cách SaaS hiện đại.
 import { Flame, Target, Clock, BookOpen } from 'lucide-react'
 import type { UserProfileData } from '@/features/users/components/learner.profile.header'
+import { tUi, useUiLanguage } from '@/i18n/ui.text'
 
 interface UserProfileStatsGridProps {
   profileData: UserProfileData
 }
 
 export function UserProfileStatsGrid({ profileData }: UserProfileStatsGridProps) {
+  useUiLanguage()
   const statsList = [
     {
-      label: 'Chuỗi Kỷ Lục',
+      label: tUi('Chuỗi Kỷ Lục'),
       value: `${profileData.longest_streak ?? 0} ngày`,
       icon: Flame,
       strip: 'bg-amber-500',
       iconBox: 'bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 border border-amber-200/50',
     },
     {
-      label: 'Streak Học',
+      label: tUi('Streak Học'),
       value: `${profileData.current_streak ?? 0} ngày`,
       icon: Flame,
       strip: 'bg-rose-500',
       iconBox: 'bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 border border-rose-200/50',
     },
     {
-      label: 'Mục Tiêu TOEIC',
+      label: tUi('Mục Tiêu TOEIC'),
       value: profileData.toeic_score ? `${profileData.toeic_score}+` : 'Chưa đặt',
       icon: Target,
       strip: 'bg-teal-500',
       iconBox: 'bg-teal-50 dark:bg-teal-950/60 text-teal-600 dark:text-teal-400 border border-teal-200/50',
     },
     {
-      label: 'Từ Đã Học',
+      label: tUi('Từ Đã Học'),
       value: (profileData.total_words_learned ?? 0).toLocaleString(),
       icon: BookOpen,
       strip: 'bg-blue-500',
       iconBox: 'bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 border border-blue-200/50',
     },
     {
-      label: 'Bài Hoàn Thành',
+      label: tUi('Bài Hoàn Thành'),
       value: `${profileData.total_lessons_completed ?? 0} bài`,
       icon: Clock,
       strip: 'bg-purple-500',

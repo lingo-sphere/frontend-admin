@@ -1,15 +1,16 @@
+import { tUi } from '@/i18n/ui.text'
 // Cấu hình tên cột và độ rộng dùng chung cho toàn bộ bảng trong mục Chấm điểm & Phúc khảo.
 
 export const SUBMISSION_COLUMN_TITLES = {
-  student: 'Học viên',
-  title: 'Bài làm',
+  get student() { return tUi('Học viên') },
+  get title() { return tUi('Bài làm') },
   type: 'Loại bài',
-  aiScore: 'Điểm AI gốc',
-  teacherAssessment: 'Giáo viên chấm',
+  get aiScore() { return tUi('Điểm AI gốc') },
+  get teacherAssessment() { return tUi('Giáo viên chấm') },
   status: 'Trạng thái',
-  submittedAt: 'Nộp bài',
-  reviewedAt: 'Kiểm tra lúc',
-  actions: 'Thao tác',
+  get submittedAt() { return tUi('Nộp bài') },
+  get reviewedAt() { return tUi('Kiểm tra lúc') },
+  get actions() { return tUi('Thao tác') },
 } as const
 
 export const SUBMISSION_COLUMN_WIDTHS = {

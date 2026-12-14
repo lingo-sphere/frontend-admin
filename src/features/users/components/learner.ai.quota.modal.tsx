@@ -3,6 +3,7 @@ import { useEffect } from 'react'
 import { X, RotateCcw, Sparkles, MessageSquare, Crown, Save, CheckCircle, RefreshCw } from 'lucide-react'
 import type { User } from '@/features/users/types/learner.types'
 import { useLearnerAiQuota } from '@/features/users/hooks/use.learner.ai.quota'
+import { tUi, useUiLanguage } from '@/i18n/ui.text'
 
 interface LearnerAiQuotaModalProps {
   user: User | null
@@ -17,6 +18,7 @@ export function LearnerAiQuotaModal({
   onClose,
   onSuccess,
 }: LearnerAiQuotaModalProps) {
+  useUiLanguage()
   const {
     quotaStatus,
     isLoading,
@@ -69,7 +71,7 @@ export function LearnerAiQuotaModal({
             </div>
             <div>
               <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
-                Hạn Mức AI Học Viên
+                {tUi('Hạn Mức AI Học Viên')}
               </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                 {user.full_name} · <span className="font-mono">{user.email}</span>
@@ -86,7 +88,7 @@ export function LearnerAiQuotaModal({
               }`}
             >
               {user.is_premium && <Crown className="w-3.5 h-3.5 text-amber-500" />}
-              <span>{user.is_premium ? 'VIP Premium' : 'Gói Miễn Phí'}</span>
+              <span>{user.is_premium ? 'VIP Premium' : tUi('Gói Miễn Phí')}</span>
             </span>
 
             <button
@@ -103,7 +105,7 @@ export function LearnerAiQuotaModal({
           {isLoading ? (
             <div className="py-12 flex flex-col items-center justify-center gap-3 text-slate-400">
               <RefreshCw className="w-6 h-6 animate-spin text-purple-500" />
-              <span className="text-xs">Đang tải thông tin hạn mức AI...</span>
+              <span className="text-xs">{tUi('Đang tải thông tin hạn mức AI...')}</span>
             </div>
           ) : (
             <>
@@ -111,10 +113,10 @@ export function LearnerAiQuotaModal({
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2 text-xs font-bold text-slate-900 dark:text-slate-100">
                     <MessageSquare className="w-4 h-4 text-purple-500" />
-                    <span>Gia Sư AI (Theo Tháng)</span>
+                    <span>{tUi('Gia Sư AI (Theo Tháng)')}</span>
                   </div>
                   <span className="text-xs font-bold text-purple-600 dark:text-purple-400 font-mono">
-                    {isUnlimited ? 'Vô Hạn (VIP)' : `${chatUsed} / ${chatLimit} câu / tháng`}
+                    {isUnlimited ? tUi('Vô Hạn (VIP)') : tUi('{{v0}} / {{v1}} câu / tháng', { v0: chatUsed, v1: chatLimit })}
                   </span>
                 </div>
 
@@ -133,23 +135,23 @@ export function LearnerAiQuotaModal({
                       />
                     </div>
                     <div className="flex justify-between text-[11px] text-slate-500 dark:text-slate-400 font-medium">
-                      <span>Đã dùng: {chatPercent}%</span>
-                      <span>Còn lại: {Math.max(0, chatLimit - chatUsed)} câu</span>
+                      <span>{tUi('Đã dùng:')} {chatPercent}%</span>
+                      <span>{tUi('Còn lại:')} {Math.max(0, chatLimit - chatUsed)} {tUi('câu')}</span>
                     </div>
                   </div>
                 )}
 
                 <div className="pt-3 border-t border-slate-200/60 dark:border-slate-800/60 grid grid-cols-3 gap-3 text-xs">
                   <div>
-                    <span className="text-slate-500 dark:text-slate-400 text-[11px] block">Chấm & giải thích AI:</span>
+                    <span className="text-slate-500 dark:text-slate-400 text-[11px] block">{tUi('Chấm & giải thích AI:')}</span>
                     <span className="font-bold text-slate-800 dark:text-slate-200 font-mono">
-                      {isUnlimited ? 'Vô hạn' : `${evalUsed} / ${evalLimit} lượt`}
+                      {isUnlimited ? tUi('Vô hạn') : tUi('{{v0}} / {{v1}} lượt', { v0: evalUsed, v1: evalLimit })}
                     </span>
                   </div>
                   <div>
-                    <span className="text-slate-500 dark:text-slate-400 text-[11px] block">Lượt dịch thuật:</span>
+                    <span className="text-slate-500 dark:text-slate-400 text-[11px] block">{tUi('Lượt dịch thuật:')}</span>
                     <span className="font-bold text-slate-800 dark:text-slate-200 font-mono">
-                      {isUnlimited ? 'Vô hạn' : `${transUsed} / ${transLimit} lượt`}
+                      {isUnlimited ? tUi('Vô hạn') : tUi('{{v0}} / {{v1}} lượt', { v0: transUsed, v1: transLimit })}
                     </span>
                   </div>
                   <div>
@@ -165,10 +167,10 @@ export function LearnerAiQuotaModal({
                 <div className="space-y-1">
                   <span className="text-xs font-bold text-indigo-900 dark:text-indigo-200 flex items-center gap-1.5">
                     <RotateCcw className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
-                    Reset Lượt Sử Dụng AI (Cá Nhân)
+                    {tUi('Reset Lượt Sử Dụng AI (Cá Nhân)')}
                   </span>
                   <p className="text-[11px] text-indigo-700 dark:text-indigo-300">
-                    Đưa số lượt Chat, Chấm bài & Dịch thuật đã dùng trong tháng về 0.
+                    {tUi('Đưa số lượt Chat, Chấm bài & Dịch thuật đã dùng trong tháng về 0.')}
                   </p>
                 </div>
 
@@ -179,20 +181,20 @@ export function LearnerAiQuotaModal({
                   className="flex items-center gap-1.5 h-9 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-bold text-white shadow-xs transition-all cursor-pointer disabled:opacity-50 shrink-0"
                 >
                   <RotateCcw className={`w-3.5 h-3.5 ${isResetting ? 'animate-spin' : ''}`} />
-                  <span>{isResetting ? 'Đang reset...' : 'Reset Về 0'}</span>
+                  <span>{isResetting ? tUi('Đang reset...') : tUi('Reset Về 0')}</span>
                 </button>
               </div>
 
               <form onSubmit={handleSaveCustomLimits} className="space-y-4 pt-2 border-t border-slate-100 dark:border-slate-800">
                 <div className="flex items-center gap-2 text-xs font-bold text-slate-900 dark:text-slate-100">
                   <CheckCircle className="w-4 h-4 text-emerald-500" />
-                  <span>Thiết Lập Hạn Mức Riêng Cho Học Viên Này (Theo Tháng)</span>
+                  <span>{tUi('Thiết Lập Hạn Mức Riêng Cho Học Viên Này (Theo Tháng)')}</span>
                 </div>
 
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-1.5">
                     <label className="text-xs font-semibold text-slate-600 dark:text-slate-400">
-                      Câu hỏi Gia sư AI / tháng
+                      {tUi('Câu hỏi Gia sư AI / tháng')}
                     </label>
                     <input
                       type="number"
@@ -207,7 +209,7 @@ export function LearnerAiQuotaModal({
 
                   <div className="space-y-1.5">
                     <label className="text-xs font-semibold text-slate-600 dark:text-slate-400">
-                      Chấm & giải thích AI / tháng
+                      {tUi('Chấm & giải thích AI / tháng')}
                     </label>
                     <input
                       type="number"
@@ -222,7 +224,7 @@ export function LearnerAiQuotaModal({
 
                   <div className="space-y-1.5">
                     <label className="text-xs font-semibold text-slate-600 dark:text-slate-400">
-                      Lượt dịch thuật AI / tháng
+                      {tUi('Lượt dịch thuật AI / tháng')}
                     </label>
                     <input
                       type="number"
@@ -237,7 +239,7 @@ export function LearnerAiQuotaModal({
 
                   <div className="space-y-1.5">
                     <label className="text-xs font-semibold text-slate-600 dark:text-slate-400">
-                      Độ dài ngữ cảnh (Tokens)
+                      {tUi('Độ dài ngữ cảnh (Tokens)')}
                     </label>
                     <input
                       type="number"
@@ -259,7 +261,7 @@ export function LearnerAiQuotaModal({
                     className="flex items-center gap-1.5 h-9 px-4 rounded-xl bg-purple-600 hover:bg-purple-500 text-xs font-bold text-white shadow-xs transition-all cursor-pointer disabled:opacity-60"
                   >
                     <Save className="w-3.5 h-3.5" />
-                    <span>{isSavingCustom ? 'Đang lưu...' : 'Lưu Hạn Mức Riêng'}</span>
+                    <span>{isSavingCustom ? tUi('Đang lưu...') : tUi('Lưu Hạn Mức Riêng')}</span>
                   </button>
                 </div>
               </form>

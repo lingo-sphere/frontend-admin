@@ -8,8 +8,10 @@ import {
   useSubscriptionPlansQuery,
   useUpdateSubscriptionPlanMutation,
 } from '@/features/settings/hooks/use.settings.plans.query'
+import { tUi, useUiLanguage } from '@/i18n/ui.text'
 
 export function SettingsPlansPage() {
+  useUiLanguage()
   const { i18n } = useTranslation()
   const isVietnamese = i18n.language === 'vi'
 
@@ -23,9 +25,9 @@ export function SettingsPlansPage() {
 
     try {
       await updatePlanMutate({ planId, payload: { is_active: newStatus } })
-      toast.success('Đã cập nhật trạng thái gói dịch vụ!')
+      toast.success(tUi('Đã cập nhật trạng thái gói dịch vụ!'))
     } catch {
-      toast.error('Không thể cập nhật trạng thái gói')
+      toast.error(tUi('Không thể cập nhật trạng thái gói'))
     }
   }
 

@@ -10,6 +10,7 @@ import {
 } from '@/features/vocabulary/services/vocabulary.service'
 import { vocabAdminKeys } from '@/features/vocabulary/keys/vocabulary.admin.keys'
 import type { LexicalItem, Topic, FlashcardDeck, IpaSymbol } from '@/features/vocabulary/data/vocabulary.data'
+import { tUi } from '@/i18n/ui.text'
 
 interface VocabularyWordsResponse {
   items: LexicalItem[]
@@ -196,10 +197,10 @@ export function useVocabularyDecksQuery(options?: { enabled?: boolean }) {
         id: d._id,
         _id: d._id,
         name: d.name || d.title || 'Bộ thẻ',
-        title: d.title || d.name || 'Bộ thẻ',
+        title: d.title || d.name || tUi('Bộ thẻ'),
         creator_id: d.creator_id || undefined,
         creator_type: d.creator_type || (d.is_system === false ? 'USER' : 'SYSTEM'),
-        creator_name: d.creator_name || ((d.creator_type || '').toUpperCase() === 'USER' ? 'Người dùng' : 'LingoSphere Master'),
+        creator_name: d.creator_name || ((d.creator_type || '').toUpperCase() === 'USER' ? tUi('Người dùng') : 'LingoSphere Master'),
         name_vi: d.name_vi || d.title || d.name,
         name_en: d.title || d.name,
         description: d.description || '',
@@ -232,7 +233,7 @@ export function useDeckDetailsQuery(deckId?: string) {
         id: d._id,
         _id: d._id,
         name: d.name || d.title || 'Bộ thẻ',
-        title: d.title || d.name || 'Bộ thẻ',
+        title: d.title || d.name || tUi('Bộ thẻ'),
         name_vi: d.name_vi || d.title || d.name,
         name_en: d.title || d.name,
         description: d.description || '',
@@ -310,10 +311,10 @@ export function usePublicDecksQuery(options?: { enabled?: boolean }) {
         id: d._id,
         _id: d._id,
         name: d.name || d.title || 'Bộ thẻ',
-        title: d.title || d.name || 'Bộ thẻ',
+        title: d.title || d.name || tUi('Bộ thẻ'),
         creator_id: d.creator_id || undefined,
         creator_type: d.creator_type || (d.is_system === false ? 'USER' : 'SYSTEM'),
-        creator_name: d.creator_name || ((d.creator_type || '').toUpperCase() === 'USER' ? 'Người dùng' : 'LingoSphere Master'),
+        creator_name: d.creator_name || ((d.creator_type || '').toUpperCase() === 'USER' ? tUi('Người dùng') : 'LingoSphere Master'),
         name_vi: d.name_vi || d.title || d.name,
         name_en: d.title || d.name,
         description: d.description || '',

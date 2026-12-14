@@ -5,6 +5,7 @@ import { Bell, Pin, PinOff, Check, CheckCheck, Trash2, Users, Sparkles, Crown, U
 import type { Notification } from '@/features/notifications/data/notifications.data'
 import { formatTimeAgo } from '@/features/notifications/helpers/notification.helper'
 import { Popconfirm } from '@/components/popconfirm'
+import { tUi, useUiLanguage } from '@/i18n/ui.text'
 
 interface NotificationListItemProps {
   notification: Notification
@@ -19,7 +20,7 @@ function renderAudienceBadge(recipientId?: string) {
     return (
       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20">
         <Users className="w-3 h-3" />
-        <span>Toàn sàn</span>
+        <span>{tUi('Toàn sàn')}</span>
       </span>
     )
   }
@@ -27,7 +28,7 @@ function renderAudienceBadge(recipientId?: string) {
     return (
       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
         <Sparkles className="w-3 h-3" />
-        <span>Gói Miễn phí</span>
+        <span>{tUi('Gói Miễn phí')}</span>
       </span>
     )
   }
@@ -43,7 +44,7 @@ function renderAudienceBadge(recipientId?: string) {
     return (
       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-500/10 text-purple-600 dark:text-purple-400 border border-purple-500/20">
         <Shield className="w-3 h-3" />
-        <span>Quản trị viên</span>
+        <span>{tUi('Quản trị viên')}</span>
       </span>
     )
   }
@@ -67,14 +68,14 @@ function renderPriorityBadge(priority?: string) {
     return (
       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20">
         <AlertTriangle className="w-3 h-3" />
-        <span>Khẩn cấp</span>
+        <span>{tUi('Khẩn cấp')}</span>
       </span>
     )
   }
   if (priority === 'HIGH') {
     return (
       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
-        <span>Quan trọng</span>
+        <span>{tUi('Quan trọng')}</span>
       </span>
     )
   }
@@ -126,6 +127,7 @@ export function NotificationListItem({
   onTogglePin,
   onDelete,
 }: NotificationListItemProps) {
+  useUiLanguage()
   const isRead = notification.is_read
   const isPinned = notification.is_pinned
 
@@ -206,7 +208,7 @@ export function NotificationListItem({
                 ? 'bg-indigo-100 dark:bg-indigo-900/60 text-indigo-600 dark:text-indigo-400'
                 : 'text-slate-400 hover:text-slate-600 hover:bg-slate-100 dark:hover:bg-slate-800'
             }`}
-            title={isPinned ? 'Bỏ ghim thông báo' : 'Ghim thông báo'}
+            title={isPinned ? tUi('Bỏ ghim thông báo') : tUi('Ghim thông báo')}
           >
             {isPinned ? <PinOff className="w-3.5 h-3.5" /> : <Pin className="w-3.5 h-3.5" />}
           </button>
@@ -219,23 +221,23 @@ export function NotificationListItem({
               ? 'text-slate-400 hover:text-slate-600 hover:bg-slate-100 dark:hover:bg-slate-800'
               : 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400'
           }`}
-          title={isRead ? 'Đánh dấu chưa đọc' : 'Đánh dấu đã đọc'}
+          title={isRead ? tUi('Đánh dấu chưa đọc') : tUi('Đánh dấu đã đọc')}
         >
           {isRead ? <Check className="w-3.5 h-3.5" /> : <CheckCheck className="w-3.5 h-3.5" />}
         </button>
 
         <Popconfirm
-          title="Xóa thông báo này?"
-          description="Hành động này không thể hoàn tác."
-          okText="Xóa"
-          cancelText="Hủy"
+          title={tUi('Xóa thông báo này?')}
+          description={tUi('Hành động này không thể hoàn tác.')}
+          okText={tUi('Xóa')}
+          cancelText={tUi('Hủy')}
           okType="danger"
           placement="topRight"
           onConfirm={() => onDelete(notification.id)}
         >
           <button
             className="p-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 border border-rose-500/20 transition-colors cursor-pointer"
-            title="Xóa thông báo"
+            title={tUi('Xóa thông báo')}
             type="button"
           >
             <Trash2 className="w-3.5 h-3.5" />

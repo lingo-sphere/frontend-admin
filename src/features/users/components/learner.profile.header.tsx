@@ -2,6 +2,7 @@
 import { Crown, Mail, Calendar, Sparkles, RotateCcw } from 'lucide-react'
 import { Popconfirm } from '@/components/popconfirm'
 import { resolveMediaUrl } from '@/lib/media.utils'
+import { tUi, useUiLanguage } from '@/i18n/ui.text'
 
 export interface UserProfileData {
   id: string
@@ -33,6 +34,7 @@ interface UserProfileHeaderProps {
 }
 
 export function UserProfileHeader({ profileData, onOpenAiQuota, onResetData }: UserProfileHeaderProps) {
+  useUiLanguage()
   const name = profileData.full_name || profileData.email.split('@')[0]
 
   return (
@@ -58,11 +60,11 @@ export function UserProfileHeader({ profileData, onOpenAiQuota, onResetData }: U
             {profileData.is_premium ? (
               <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
                 <Crown className="w-3.5 h-3.5" />
-                <span>Học Viên VIP Premium</span>
+                <span>{tUi('Học Viên VIP Premium')}</span>
               </span>
             ) : (
               <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400">
-                Gói Miễn Phí (Free)
+                {tUi('Gói Miễn Phí (Free)')}
               </span>
             )}
             <span
@@ -75,10 +77,10 @@ export function UserProfileHeader({ profileData, onOpenAiQuota, onResetData }: U
               }`}
             >
               {profileData.status === 'ACTIVE'
-                ? 'Hoạt động'
+                ? tUi('Hoạt động')
                 : profileData.status === 'DELETED'
-                  ? 'Học viên đã tự xóa tài khoản'
-                  : 'Tạm khóa'}
+                  ? tUi('Học viên đã tự xóa tài khoản')
+                  : tUi('Tạm khóa')}
             </span>
           </div>
 
@@ -100,16 +102,16 @@ export function UserProfileHeader({ profileData, onOpenAiQuota, onResetData }: U
             className="flex items-center gap-2 h-10 px-4 rounded-xl bg-purple-600 hover:bg-purple-500 text-xs font-bold text-white shadow-md shadow-purple-600/20 transition-all cursor-pointer"
           >
             <Sparkles className="w-4 h-4" />
-            <span>Hạn Mức & Reset AI</span>
+            <span>{tUi('Hạn Mức & Reset AI')}</span>
           </button>
         )}
 
         {onResetData && (
           <Popconfirm
-            title="Khởi tạo lại toàn bộ dữ liệu học tập?"
-            description="Hủy toàn bộ khóa học đã đăng ký, xóa tiến độ bài học, bài nộp 4 kỹ năng, từ vựng, lượt thi TOEIC, đơn hàng và đưa học tập về trạng thái ban đầu. Chỉ giữ lại tài khoản đăng nhập."
-            okText="Khởi tạo lại dữ liệu"
-            cancelText="Hủy"
+            title={tUi('Khởi tạo lại toàn bộ dữ liệu học tập?')}
+            description={tUi('Hủy toàn bộ khóa học đã đăng ký, xóa tiến độ bài học, bài nộp 4 kỹ năng, từ vựng, lượt thi TOEIC, đơn hàng và đưa học tập về trạng thái ban đầu. Chỉ giữ lại tài khoản đăng nhập.')}
+            okText={tUi('Khởi tạo lại dữ liệu')}
+            cancelText={tUi('Hủy')}
             okType="danger"
             placement="bottomRight"
             onConfirm={onResetData}
@@ -119,7 +121,7 @@ export function UserProfileHeader({ profileData, onOpenAiQuota, onResetData }: U
               className="flex items-center gap-2 h-10 px-4 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 text-xs font-bold text-amber-600 dark:text-amber-400 border border-amber-500/20 transition-all cursor-pointer"
             >
               <RotateCcw className="w-4 h-4" />
-              <span>Reset Dữ Liệu Học Viên</span>
+              <span>{tUi('Reset Dữ Liệu Học Viên')}</span>
             </button>
           </Popconfirm>
         )}

@@ -1,6 +1,7 @@
 // Component Switch chuẩn hóa trạng thái bật/tắt trên các bảng dữ liệu Admin LingoSphere.
 import React from 'react'
 import { Switch, type SwitchProps } from 'antd'
+import { tUi, useUiLanguage } from '@/i18n/ui.text'
 
 export interface TableStatusSwitchProps {
   checked: boolean
@@ -20,11 +21,12 @@ export function TableStatusSwitch({
   disabled = false,
   loading = false,
   size = 'small',
-  checkedChildren = 'Bật',
-  unCheckedChildren = 'Ẩn',
+  checkedChildren = tUi('Bật'),
+  unCheckedChildren = tUi('Ẩn'),
   ariaLabel,
   className = '',
 }: TableStatusSwitchProps) {
+  useUiLanguage()
   const isDisabled = disabled || loading
 
   const handleChange: SwitchProps['onChange'] = (nextChecked, event) => {

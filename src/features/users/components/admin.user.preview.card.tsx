@@ -3,6 +3,7 @@
 import { Shield, GraduationCap, Ban, Mail, Check, Sparkles, UserCheck } from 'lucide-react'
 import type { Permission, Role } from '@/types/api.types'
 import { RBAC_MODULE_LABELS } from '@/features/rbac/constants/rbac.constants'
+import { tUi, useUiLanguage } from '@/i18n/ui.text'
 
 interface AdminUserPreviewCardProps {
   fullName: string
@@ -23,12 +24,13 @@ export function AdminUserPreviewCard({
   editUserId,
   isEditing,
 }: AdminUserPreviewCardProps) {
+  useUiLanguage()
   const normalizedRole = role.trim().toUpperCase()
   const isAdmin = normalizedRole === 'ADMIN'
   const isInstructor = normalizedRole === 'INSTRUCTOR'
   const isActive = status === 'ACTIVE'
 
-  const displayName = fullName.trim() || (isEditing ? 'Tài khoản quản trị' : 'Chưa nhập tên')
+  const displayName = fullName.trim() || (isEditing ? tUi('Tài khoản quản trị') : tUi('Chưa nhập tên'))
   const displayEmail = email.trim() || 'email@lingosphere.local'
 
   const initials =
@@ -62,11 +64,11 @@ export function AdminUserPreviewCard({
           <div className="flex items-center gap-2">
             <Sparkles className="w-4 h-4 text-indigo-500" />
             <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 uppercase tracking-wider">
-              Xem Trước Hồ Sơ
+              {tUi('Xem Trước Hồ Sơ')}
             </h3>
           </div>
           <span className="text-[11px] font-semibold text-slate-400 font-mono">
-            {isEditing ? (editUserId ? `ID: ${editUserId.slice(-8)}` : 'Đang cập nhật') : 'Hồ sơ mới'}
+            {isEditing ? (editUserId ? `ID: ${editUserId.slice(-8)}` : tUi('Đang cập nhật')) : tUi('Hồ sơ mới')}
           </span>
         </div>
 
@@ -123,12 +125,12 @@ export function AdminUserPreviewCard({
               {isActive ? (
                 <>
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                  <span>Hoạt động</span>
+                  <span>{tUi('Hoạt động')}</span>
                 </>
               ) : (
                 <>
                   <Ban className="w-3.5 h-3.5 text-rose-500 shrink-0" />
-                  <span>Tạm khóa</span>
+                  <span>{tUi('Tạm khóa')}</span>
                 </>
               )}
             </span>
@@ -139,10 +141,10 @@ export function AdminUserPreviewCard({
           <div className="flex items-center justify-between">
             <p className="text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
               <UserCheck className="w-4 h-4 text-blue-600 dark:text-blue-400" />
-              <span>Quyền kế thừa từ Role {normalizedRole}</span>
+              <span>{tUi('Quyền kế thừa từ Role')} {normalizedRole}</span>
             </p>
             <span className="text-[11px] font-bold text-blue-600 dark:text-blue-400">
-              {rolePermissions.length} quyền
+              {rolePermissions.length} {tUi('quyền')}
             </span>
           </div>
 
@@ -157,13 +159,13 @@ export function AdminUserPreviewCard({
                     <span className="truncate">{RBAC_MODULE_LABELS[mod] || mod}</span>
                   </div>
                   <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-200/80 dark:bg-slate-800 text-slate-700 dark:text-slate-300 shrink-0">
-                    {count} quyền
+                    {count} {tUi('quyền')}
                   </span>
                 </div>
               ))
             ) : (
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Vai trò này hiện chưa được gán quyền cụ thể. Admin có thể cấu hình tại mục Quản lý Vai trò (Roles).
+                {tUi('Vai trò này hiện chưa được gán quyền cụ thể. Admin có thể cấu hình tại mục Quản lý Vai trò (Roles).')}
               </p>
             )}
           </div>
@@ -173,10 +175,10 @@ export function AdminUserPreviewCard({
       <div className="p-5 rounded-3xl bg-amber-50/70 dark:bg-amber-950/20 border border-amber-200/70 dark:border-amber-800/50 space-y-2">
         <h4 className="text-xs font-bold text-amber-800 dark:text-amber-300 flex items-center gap-1.5">
           <Shield className="w-3.5 h-3.5 text-amber-600 shrink-0" />
-          <span>Phân quyền tập trung theo Role</span>
+          <span>{tUi('Phân quyền tập trung theo Role')}</span>
         </h4>
         <p className="text-[11px] text-amber-700/90 dark:text-amber-400 leading-relaxed">
-          Mọi tài khoản đều kế thừa quyền trực tiếp từ Vai trò (Role) được gán. Để điều chỉnh quyền chức năng cho nhóm người dùng, hãy cập nhật tại trang Quản lý Vai trò (Roles).
+          {tUi('Mọi tài khoản đều kế thừa quyền trực tiếp từ Vai trò (Role) được gán. Để điều chỉnh quyền chức năng cho nhóm người dùng, hãy cập nhật tại trang Quản lý Vai trò (Roles).')}
         </p>
       </div>
     </div>

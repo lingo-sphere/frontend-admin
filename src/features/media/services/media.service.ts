@@ -12,6 +12,7 @@ import {
   type TtsGenerateResponse,
 } from '@/features/media/schemas/media.schema'
 import { normalizeToRelativePath } from '@/lib/media.utils'
+import { tUi } from '@/i18n/ui.text'
 
 export type { StorageQuota, MediaUploadResponse, PresignedUploadResponse, TtsGenerateResponse }
 
@@ -130,7 +131,7 @@ export const mediaAdminService = {
           onProgress?.(100, file.size, file.size)
           resolve()
         } else {
-          reject(new Error(`Tải file lên Cloudflare R2 thất bại: HTTP ${xhr.status}`))
+          reject(new Error(tUi('Tải file lên Cloudflare R2 thất bại: HTTP {{v0}}', { v0: xhr.status })))
         }
       }
 
@@ -138,7 +139,7 @@ export const mediaAdminService = {
         if (signal) {
           signal.removeEventListener('abort', onAbort)
         }
-        reject(new Error('Lỗi kết nối mạng khi tải trực tiếp lên Cloudflare R2'))
+        reject(new Error(tUi('Lỗi kết nối mạng khi tải trực tiếp lên Cloudflare R2')))
       }
 
       xhr.onabort = () => {

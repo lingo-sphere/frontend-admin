@@ -22,6 +22,7 @@ import { playAudio } from '@/features/vocabulary/helpers/vocabulary.helper'
 import { toast } from '@/store/toast.store'
 import { Pagination } from '@/components/pagination'
 import { usePermission } from '@/features/rbac/hooks/use.permission'
+import { tUi, useUiLanguage } from '@/i18n/ui.text'
 
 interface DeckCardsManagerModalProps {
   isOpen: boolean
@@ -34,6 +35,7 @@ export function DeckCardsManagerModal({
   onClose,
   deck,
 }: DeckCardsManagerModalProps) {
+  useUiLanguage()
   const deckId = deck?.id || deck?._id
   const { can } = usePermission()
   const canAddCard = can('POST', '/vocabulary/flashcards/decks/:deckId/cards')
@@ -79,7 +81,7 @@ export function DeckCardsManagerModal({
       const items = Array.isArray(res) ? res : res.items
       setSearchResults(items.map(word => ({ ...word, id: word.id || word._id })) as unknown as LexicalItem[])
     } catch {
-      toast.error('Lỗi khi tìm kiếm từ vựng')
+      toast.error(tUi('Lỗi khi tìm kiếm từ vựng'))
     } finally {
       setIsSearching(false)
     }
@@ -93,7 +95,7 @@ export function DeckCardsManagerModal({
     )
 
     if (isAlreadyInDeck) {
-      toast.warning(`Từ "${cardWord}" đã có trong bộ thẻ này`)
+      toast.warning(tUi('Từ "{{v0}}" đã có trong bộ thẻ này', { v0: cardWord }))
       return
     }
 
@@ -115,24 +117,24 @@ export function DeckCardsManagerModal({
 
     try {
       await addCardMutation.mutateAsync({ deckId, payload })
-      toast.success(`Đã thêm "${cardWord}" vào bộ thẻ!`)
+      toast.success(tUi('Đã thêm "{{v0}}" vào bộ thẻ!', { v0: cardWord }))
       await refetch()
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'Không thể thêm từ vào bộ thẻ'
+      const message = err instanceof Error ? err.message : tUi('Không thể thêm từ vào bộ thẻ')
       toast.error(message)
     }
   }
 
   const handleRemoveCard = async (cardId: string, wordText?: string) => {
     if (!deckId || !cardId) return
-    if (!confirm(`Bạn có chắc chắn muốn xóa thẻ "${wordText || 'này'}" khỏi bộ thẻ?`)) return
+    if (!confirm(tUi('Bạn có chắc chắn muốn xóa thẻ "{{v0}}" khỏi bộ thẻ?', { v0: wordText || 'này' }))) return
 
     try {
       await removeCardMutation.mutateAsync({ deckId, cardId })
-      toast.success('Đã xóa từ khỏi bộ thẻ!')
+      toast.success(tUi('Đã xóa từ khỏi bộ thẻ!'))
       await refetch()
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'Không thể xóa từ khỏi bộ thẻ'
+      const message = err instanceof Error ? err.message : tUi('Không thể xóa từ khỏi bộ thẻ')
       toast.error(message)
     }
   }
@@ -156,7 +158,7 @@ export function DeckCardsManagerModal({
                   {deckDetail?.name_vi || deckDetail?.name || deck.name_vi || deck.name}
                 </h3>
                 <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-violet-500/10 text-violet-600 dark:text-violet-400 border border-violet-500/20">
-                  {totalCards} thẻ
+                  {totalCards} {tUi('thẻ')}
                 </span>
                 {deckDetail?.cefr_level && (
                   <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
@@ -172,7 +174,7 @@ export function DeckCardsManagerModal({
                   </span>
                 )}
                 <span>•</span>
-                <span>{deckDetail?.description_vi || deckDetail?.description || 'Bộ thẻ flashcard luyện tập'}</span>
+                <span>{deckDetail?.description_vi || deckDetail?.description || tUi('Bộ thẻ flashcard luyện tập')}</span>
               </p>
             </div>
           </div>
@@ -189,7 +191,7 @@ export function DeckCardsManagerModal({
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
                 <Plus className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
-                Thêm từ vựng mới vào bộ thẻ từ kho 102k từ
+                {tUi('Thêm từ vựng mới vào bộ thẻ từ kho 102k từ')}
               </span>
             </div>
 
@@ -200,7 +202,7 @@ export function DeckCardsManagerModal({
                   type="text"
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  placeholder="Nhập từ tiếng Anh hoặc nghĩa tiếng Việt để tìm kiếm..."
+                  placeholder={tUi('Nhập từ tiếng Anh hoặc nghĩa tiếng Việt để tìm kiếm...')}
                   className="w-full h-9 pl-9 pr-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:border-indigo-500"
                 />
               </div>
@@ -210,7 +212,7 @@ export function DeckCardsManagerModal({
                 className="px-4 h-9 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-60 text-white text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5"
               >
                 {isSearching ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Search className="w-3.5 h-3.5" />}
-                <span>Tìm từ</span>
+                <span>{tUi('Tìm từ')}</span>
               </button>
             </form>
 
@@ -247,7 +249,7 @@ export function DeckCardsManagerModal({
                         }`}
                       >
                         <Plus className="w-3.5 h-3.5" />
-                        <span>{isInDeck ? 'Đã có' : 'Thêm'}</span>
+                        <span>{isInDeck ? tUi('Đã có') : tUi('Thêm')}</span>
                       </button>
                     </div>
                   )
@@ -257,7 +259,7 @@ export function DeckCardsManagerModal({
 
             {hasSearched && searchResults.length === 0 && !isSearching && (
               <p className="text-xs text-slate-400 text-center py-2">
-                Không tìm thấy từ vựng nào khớp với từ khóa "{searchTerm}".
+                {tUi('Không tìm thấy từ vựng nào khớp với từ khóa "')}{searchTerm}".
               </p>
             )}
           </div>
@@ -266,7 +268,7 @@ export function DeckCardsManagerModal({
         <div className="flex-1 overflow-hidden flex flex-col min-h-0">
           <div className="flex items-center justify-between mb-2">
             <h4 className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
-              Danh sách từ trong bộ thẻ ({totalCards})
+              {tUi('Danh sách từ trong bộ thẻ (')}{totalCards})
             </h4>
           </div>
 
@@ -278,10 +280,10 @@ export function DeckCardsManagerModal({
             <div className="flex-1 flex flex-col items-center justify-center p-8 text-center rounded-2xl border border-dashed border-slate-200 dark:border-slate-800">
               <BookOpen className="w-10 h-10 text-slate-300 dark:text-slate-600 mb-2" />
               <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                Bộ thẻ này chưa có thẻ từ vựng nào
+                {tUi('Bộ thẻ này chưa có thẻ từ vựng nào')}
               </p>
               <p className="text-[11px] text-slate-400 mt-1 max-w-sm">
-                Sử dụng ô tìm kiếm phía trên để thêm các từ vựng từ kho 102k từ vào bộ thẻ này.
+                {tUi('Sử dụng ô tìm kiếm phía trên để thêm các từ vựng từ kho 102k từ vào bộ thẻ này.')}
               </p>
             </div>
           ) : (
@@ -317,7 +319,7 @@ export function DeckCardsManagerModal({
                               type="button"
                               onClick={() => playAudio(card.audio_url || '')}
                               className="p-1 rounded text-slate-400 hover:text-indigo-600 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
-                              title="Nghe phát âm"
+                              title={tUi('Nghe phát âm')}
                             >
                               <Volume2 className="w-3.5 h-3.5" />
                             </button>
@@ -342,7 +344,7 @@ export function DeckCardsManagerModal({
                           disabled={removeCardMutation.isPending}
                           onClick={() => handleRemoveCard(cardId, card.front_text)}
                           className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
-                          title="Xóa thẻ khỏi bộ thẻ"
+                          title={tUi('Xóa thẻ khỏi bộ thẻ')}
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>
@@ -363,14 +365,14 @@ export function DeckCardsManagerModal({
 
         <div className="flex items-center justify-between pt-3 border-t border-slate-100 dark:border-slate-800 shrink-0">
           <span className="text-xs text-slate-400">
-            Tổng cộng: <strong className="text-slate-700 dark:text-slate-200">{totalCards}</strong> từ trong bộ thẻ
+            {tUi('Tổng cộng:')} <strong className="text-slate-700 dark:text-slate-200">{totalCards}</strong> {tUi('từ trong bộ thẻ')}
           </span>
           <button
             type="button"
             onClick={onClose}
             className="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer"
           >
-            Đóng
+            {tUi('Đóng')}
           </button>
         </div>
       </div>

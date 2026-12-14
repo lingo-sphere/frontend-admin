@@ -2,6 +2,7 @@
 
 import { Search, ChevronsDownUp, ChevronsUpDown, X } from 'lucide-react'
 import type { PermissionSelectionFilter } from '@/features/rbac/components/role.module.permission.group'
+import { tUi, useUiLanguage } from '@/i18n/ui.text'
 
 interface RoleModuleFilterBarProps {
   permFilter: string
@@ -47,6 +48,7 @@ export function RoleModuleFilterBar({
   onSelectionFilterChange,
   onToggleExpandAll,
 }: RoleModuleFilterBarProps) {
+  useUiLanguage()
   return (
     <div className="p-4 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 shadow-xs space-y-3">
       <div className="flex flex-col sm:flex-row sm:items-center gap-2.5">
@@ -56,12 +58,12 @@ export function RoleModuleFilterBar({
             type="text"
             value={permFilter}
             onChange={(e) => onPermFilterChange(e.target.value)}
-            placeholder="Tìm nhanh theo tên quyền, đường dẫn /api/... hoặc mô tả..."
+            placeholder={tUi('Tìm nhanh theo tên quyền, đường dẫn /api/... hoặc mô tả...')}
             className="w-full h-10 pl-10 pr-24 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-950 focus:bg-white dark:focus:bg-slate-950 text-xs sm:text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15 transition-all"
           />
           <div className="absolute right-2.5 top-1/2 -translate-y-1/2 flex items-center gap-1.5">
             <span className="px-2 py-0.5 rounded-md bg-slate-200/70 dark:bg-slate-800 text-[10px] font-bold text-slate-600 dark:text-slate-300">
-              {matchedCount} quyền
+              {matchedCount} {tUi('quyền')}
             </span>
             {permFilter && (
               <button
@@ -84,12 +86,12 @@ export function RoleModuleFilterBar({
             {allExpanded ? (
               <>
                 <ChevronsDownUp className="w-4 h-4" />
-                <span>Thu gọn hết</span>
+                <span>{tUi('Thu gọn hết')}</span>
               </>
             ) : (
               <>
                 <ChevronsUpDown className="w-4 h-4" />
-                <span>Mở rộng hết</span>
+                <span>{tUi('Mở rộng hết')}</span>
               </>
             )}
           </button>
@@ -109,7 +111,7 @@ export function RoleModuleFilterBar({
                   : 'bg-slate-50 dark:bg-slate-950 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
               }`}
             >
-              {m === 'ALL' ? 'Tất cả Method' : m}
+              {m === 'ALL' ? tUi('Tất cả Method') : m}
             </button>
           ))}
         </div>
@@ -117,9 +119,9 @@ export function RoleModuleFilterBar({
         <div className="flex items-center gap-1 bg-slate-100/90 dark:bg-slate-950 p-1 rounded-xl border border-slate-200/90 dark:border-slate-800">
           {(
             [
-              { key: 'ALL', label: 'Tất cả' },
-              { key: 'SELECTED', label: 'Đã cấp' },
-              { key: 'UNSELECTED', label: 'Chưa cấp' },
+              { key: 'ALL', label: tUi('Tất cả') },
+              { key: 'SELECTED', label: tUi('Đã cấp') },
+              { key: 'UNSELECTED', label: tUi('Chưa cấp') },
             ] as const
           ).map((opt) => (
             <button

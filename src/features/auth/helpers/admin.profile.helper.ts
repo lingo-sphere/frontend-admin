@@ -1,3 +1,4 @@
+import { tUi } from '@/i18n/ui.text'
 // Tiện ích hỗ trợ quản trị hồ sơ cá nhân và kiểm tra độ mạnh mật khẩu.
 
 export interface AdminProfileData {
@@ -50,10 +51,10 @@ export function evaluatePasswordStrength(pwd: string): PasswordStrengthResult {
   if (checks.special) passedCount++
 
   if (passedCount <= 1 || pwd.length < 6) {
-    return { score: 1, label: 'Yếu', color: 'rose', checks }
+    return { score: 1, label: tUi('Yếu'), color: 'rose', checks }
   }
   if (passedCount <= 3) {
-    return { score: 2, label: 'Trung bình', color: 'amber', checks }
+    return { score: 2, label: tUi('Trung bình'), color: 'amber', checks }
   }
-  return { score: 3, label: 'Mạnh', color: 'emerald', checks }
+  return { score: 3, label: tUi('Mạnh'), color: 'emerald', checks }
 }

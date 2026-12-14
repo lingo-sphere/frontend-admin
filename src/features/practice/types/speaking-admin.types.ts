@@ -1,7 +1,8 @@
+import { tUi } from '@/i18n/ui.text'
 export const speakingTypes = ['READ_ALOUD', 'DESCRIBE_PICTURE', 'SHORT_DIALOGUE', 'ANSWER_QUESTION', 'OPINION_RESPONSE'] as const
 export type SpeakingType = typeof speakingTypes[number]
-export const speakingLabels: Record<SpeakingType, string> = { READ_ALOUD: 'Đọc to', DESCRIBE_PICTURE: 'Mô tả tranh', SHORT_DIALOGUE: 'Hội thoại ngắn', ANSWER_QUESTION: 'Hỏi đáp', OPINION_RESPONSE: 'Trình bày ý kiến' }
-export const speakingVoices = [{ value: 'en-US-JennyNeural', label: 'Anh Mỹ · Jenny' }, { value: 'en-GB-SoniaNeural', label: 'Anh Anh · Sonia' }, { value: 'en-AU-NatashaNeural', label: 'Anh Úc · Natasha' }]
+export const speakingLabels: Record<SpeakingType, string> = { get READ_ALOUD() { return tUi('Đọc to') }, get DESCRIBE_PICTURE() { return tUi('Mô tả tranh') }, get SHORT_DIALOGUE() { return tUi('Hội thoại ngắn') }, get ANSWER_QUESTION() { return tUi('Hỏi đáp') }, get OPINION_RESPONSE() { return tUi('Trình bày ý kiến') } }
+export const speakingVoices = [{ value: 'en-US-JennyNeural', get label() { return tUi('Anh Mỹ · Jenny') } }, { value: 'en-GB-SoniaNeural', label: 'Anh Anh · Sonia' }, { value: 'en-AU-NatashaNeural', get label() { return tUi('Anh Úc · Natasha') } }]
 export interface SpeakingGuidance { goal_vi: string; turn_goal_vi: string; suggested_phrases: string[]; expected_keywords: string[] }
 export interface SpeakingTurn { turn_id?: string; turn_number: number; speaker: 'AI' | 'USER'; speaker_name: string; text_en: string; text_vi: string; prompt_audio_id: string; tts_voice: string; tts_text_hash: string; user_guidance?: SpeakingGuidance | null }
 export interface SpeakingScenario { setting: string; setting_vi: string; user_role: string; ai_role: string; overall_goals_vi: string[]; turns: SpeakingTurn[] }
@@ -17,4 +18,4 @@ export interface SpeakingPayload {
 }
 export interface SpeakingRecord extends SpeakingPayload { _id: string; revision: number; created_at?: string; updated_at?: string }
 export interface SpeakingTtsResult { media_id: string; storage_key: string; tts_text_hash: string; voice: string; duration_seconds: number; cached: boolean }
-export const newSpeakingTurn = (speaker: 'AI' | 'USER', index: number): SpeakingTurn => ({ turn_number: index + 1, speaker, speaker_name: speaker === 'AI' ? 'AI' : 'Bạn', text_en: '', text_vi: '', prompt_audio_id: '', tts_voice: speakingVoices[0].value, tts_text_hash: '', user_guidance: speaker === 'USER' ? { goal_vi: '', turn_goal_vi: '', suggested_phrases: [], expected_keywords: [] } : null })
+export const newSpeakingTurn = (speaker: 'AI' | 'USER', index: number): SpeakingTurn => ({ turn_number: index + 1, speaker, speaker_name: speaker === 'AI' ? 'AI' : tUi('Bạn'), text_en: '', text_vi: '', prompt_audio_id: '', tts_voice: speakingVoices[0].value, tts_text_hash: '', user_guidance: speaker === 'USER' ? { goal_vi: '', turn_goal_vi: '', suggested_phrases: [], expected_keywords: [] } : null })

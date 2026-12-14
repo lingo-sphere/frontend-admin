@@ -26,12 +26,14 @@ import {
 } from '@/features/rbac/utils/rbac.access'
 import { RBAC_MODULE_LABELS } from '@/features/rbac/constants/rbac.constants'
 import { getRbacModuleMeta } from '@/features/rbac/constants/rbac.module.meta'
+import { tUi, useUiLanguage } from '@/i18n/ui.text'
 
 interface RoleFormPageProps {
   editRoleId?: string
 }
 
 export function RoleFormPage({ editRoleId }: RoleFormPageProps) {
+  useUiLanguage()
   const navigate = useNavigate()
   const isEditing = Boolean(editRoleId)
 
@@ -317,11 +319,11 @@ export function RoleFormPage({ editRoleId }: RoleFormPageProps) {
     e.preventDefault()
     const cleanName = name.trim().toUpperCase()
     if (!cleanName) {
-      toast.error('Vui lòng nhập tên vai trò')
+      toast.error(tUi('Vui lòng nhập tên vai trò'))
       return
     }
     if (!description.trim()) {
-      toast.error('Vui lòng nhập miêu tả cho vai trò')
+      toast.error(tUi('Vui lòng nhập miêu tả cho vai trò'))
       return
     }
 
@@ -335,14 +337,14 @@ export function RoleFormPage({ editRoleId }: RoleFormPageProps) {
     try {
       if (isEditing && editRoleId) {
         await updateRoleMutation.mutateAsync({ id: editRoleId, payload })
-        toast.success(`Đã cập nhật vai trò ${cleanName} thành công!`)
+        toast.success(tUi('Đã cập nhật vai trò {{v0}} thành công!', { v0: cleanName }))
       } else {
         await createRoleMutation.mutateAsync(payload)
-        toast.success(`Đã tạo vai trò ${cleanName} mới thành công!`)
+        toast.success(tUi('Đã tạo vai trò {{v0}} mới thành công!', { v0: cleanName }))
       }
       navigate('/roles')
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Lưu vai trò thất bại'
+      const msg = err instanceof Error ? err.message : tUi('Lưu vai trò thất bại')
       toast.error(msg)
     }
   }
@@ -373,10 +375,10 @@ export function RoleFormPage({ editRoleId }: RoleFormPageProps) {
           <ShieldAlert className="w-7 h-7" />
         </div>
         <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">
-          Không tìm thấy vai trò cần chỉnh sửa
+          {tUi('Không tìm thấy vai trò cần chỉnh sửa')}
         </h2>
         <p className="text-xs text-slate-500 dark:text-slate-400">
-          Vai trò này có thể đã bị xóa hoặc mã định danh không hợp lệ.
+          {tUi('Vai trò này có thể đã bị xóa hoặc mã định danh không hợp lệ.')}
         </p>
         <button
           type="button"
@@ -384,7 +386,7 @@ export function RoleFormPage({ editRoleId }: RoleFormPageProps) {
           className="inline-flex items-center gap-2 h-10 px-5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-bold text-white cursor-pointer"
         >
           <ChevronLeft className="w-4 h-4" />
-          <span>Quay lại danh sách Vai trò</span>
+          <span>{tUi('Quay lại danh sách Vai trò')}</span>
         </button>
       </div>
     )
@@ -401,7 +403,7 @@ export function RoleFormPage({ editRoleId }: RoleFormPageProps) {
             type="button"
             onClick={() => navigate('/roles')}
             className="p-2.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 transition-colors cursor-pointer shadow-xs"
-            title="Quay lại danh sách Vai trò"
+            title={tUi('Quay lại danh sách Vai trò')}
           >
             <ChevronLeft className="w-5 h-5" />
           </button>
@@ -411,18 +413,18 @@ export function RoleFormPage({ editRoleId }: RoleFormPageProps) {
           <div>
             <div className="flex items-center gap-2.5 flex-wrap">
               <h1 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-slate-100 tracking-tight">
-                {isEditing ? `Cấu Hình Vai Trò: ${editingRole?.name}` : 'Tạo Vai Trò Mới'}
+                {isEditing ? tUi('Cấu Hình Vai Trò: {{v0}}', { v0: editingRole?.name }) : tUi('Tạo Vai Trò Mới')}
               </h1>
               {changeStats.hasUnsavedChanges && (
                 <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300 border border-amber-300/70 dark:border-amber-500/30">
-                  Có thay đổi chưa lưu
+                  {tUi('Có thay đổi chưa lưu')}
                 </span>
               )}
             </div>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
               {isAdminRole
-                ? 'Toàn bộ quyền hệ thống — các quyền quản trị RBAC thiết yếu được khóa bảo vệ cho ADMIN'
-                : 'Phân quyền tập trung theo phân hệ nghiệp vụ — chọn phân hệ bên trái để cấu hình nhanh từng nhóm API'}
+                ? tUi('Toàn bộ quyền hệ thống — các quyền quản trị RBAC thiết yếu được khóa bảo vệ cho ADMIN')
+                : tUi('Phân quyền tập trung theo phân hệ nghiệp vụ — chọn phân hệ bên trái để cấu hình nhanh từng nhóm API')}
             </p>
           </div>
         </div>
@@ -480,10 +482,10 @@ export function RoleFormPage({ editRoleId }: RoleFormPageProps) {
               {matchedPermissionCount === 0 ? (
                 <div className="p-12 rounded-3xl border border-dashed border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-center space-y-3">
                   <p className="text-sm font-bold text-slate-700 dark:text-slate-200">
-                    Không có quyền nào khớp với bộ lọc hiện tại
+                    {tUi('Không có quyền nào khớp với bộ lọc hiện tại')}
                   </p>
                   <p className="text-xs text-slate-500 dark:text-slate-400">
-                    Thử xóa từ khóa tìm kiếm, đổi HTTP Method hoặc chuyển về chế độ Tất cả phân hệ.
+                    {tUi('Thử xóa từ khóa tìm kiếm, đổi HTTP Method hoặc chuyển về chế độ Tất cả phân hệ.')}
                   </p>
                   <button
                     type="button"
@@ -495,7 +497,7 @@ export function RoleFormPage({ editRoleId }: RoleFormPageProps) {
                     }}
                     className="inline-flex items-center gap-1.5 h-9 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-bold text-white cursor-pointer"
                   >
-                    Đặt lại bộ lọc
+                    {tUi('Đặt lại bộ lọc')}
                   </button>
                 </div>
               ) : (
@@ -525,12 +527,12 @@ export function RoleFormPage({ editRoleId }: RoleFormPageProps) {
         </div>
 
         <StickyFormActionBar
-          title={name.trim().toUpperCase() || (isEditing ? editingRole?.name : 'Vai trò mới')}
-          statusText={isEditing ? 'Đang cấu hình vai trò:' : 'Đang tạo vai trò:'}
-          badgeText={`${effectiveSelectedIds.length} / ${assignablePermissions.length} quyền`}
-          cancelText="Quay Lại"
-          saveText={isEditing ? 'Lưu Cấu Hình Role' : 'Tạo Vai Trò Mới'}
-          savingText="Đang lưu..."
+          title={name.trim().toUpperCase() || (isEditing ? editingRole?.name : tUi('Vai trò mới'))}
+          statusText={isEditing ? tUi('Đang cấu hình vai trò:') : tUi('Đang tạo vai trò:')}
+          badgeText={tUi('{{v0}} / {{v1}} quyền', { v0: effectiveSelectedIds.length, v1: assignablePermissions.length })}
+          cancelText={tUi('Quay Lại')}
+          saveText={isEditing ? tUi('Lưu Cấu Hình Role') : tUi('Tạo Vai Trò Mới')}
+          savingText={tUi('Đang lưu...')}
           isSubmitting={isSubmitting}
           disabled={isEditing && !changeStats.hasUnsavedChanges}
           onCancel={() => navigate('/roles')}

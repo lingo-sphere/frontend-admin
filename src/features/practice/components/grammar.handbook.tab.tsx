@@ -34,28 +34,29 @@ import type {
   GrammarHandbookPayload,
 } from '@/features/practice/types/grammar-handbook-admin.types'
 import { usePermission } from '@/features/rbac/hooks/use.permission'
+import { tUi, useUiLanguage } from '@/i18n/ui.text'
 
 const CATEGORY_OPTIONS = [
-  { value: 'TENSES', label: '12 Thì tiếng Anh' },
-  { value: 'PARTS_OF_SPEECH', label: 'Từ loại (Danh/Tính/Trạng)' },
-  { value: 'COMPARISONS', label: 'Các dạng câu so sánh' },
-  { value: 'MODALS', label: 'Động từ khuyết thiếu' },
-  { value: 'PASSIVE', label: 'Câu bị động' },
-  { value: 'PASSIVE_VOICE', label: 'Bị động nâng cao' },
-  { value: 'CONDITIONALS', label: 'Câu điều kiện & Đảo ngữ' },
-  { value: 'RELATIVE_CLAUSES', label: 'Mệnh đề quan hệ' },
-  { value: 'VERB_PATTERNS', label: 'Danh động từ & To-V' },
-  { value: 'PARTICIPLES', label: 'Phân từ & Mệnh đề phân từ' },
-  { value: 'AGREEMENT', label: 'Sự hòa hợp Chủ - Vị' },
-  { value: 'CONJUNCTIONS', label: 'Liên từ kết hợp & Phụ thuộc' },
-  { value: 'PREPOSITIONS', label: 'Giới từ thời gian, nơi chốn' },
-  { value: 'ARTICLES', label: 'Mạo từ' },
-  { value: 'QUANTIFIERS', label: 'Từ chỉ số lượng' },
-  { value: 'INVERSION', label: 'Đảo ngữ phủ định' },
-  { value: 'SUBJUNCTIVE', label: 'Thể giả định' },
-  { value: 'REPORTED_SPEECH', label: 'Câu tường thuật' },
-  { value: 'QUESTIONS', label: 'Câu hỏi đuôi' },
-  { value: 'SENTENCE_STRUCTURE', label: 'Cấu trúc song song' },
+  { value: 'TENSES', get label() { return tUi('12 Thì tiếng Anh') } },
+  { value: 'PARTS_OF_SPEECH', get label() { return tUi('Từ loại (Danh/Tính/Trạng)') } },
+  { value: 'COMPARISONS', get label() { return tUi('Các dạng câu so sánh') } },
+  { value: 'MODALS', get label() { return tUi('Động từ khuyết thiếu') } },
+  { value: 'PASSIVE', get label() { return tUi('Câu bị động') } },
+  { value: 'PASSIVE_VOICE', get label() { return tUi('Bị động nâng cao') } },
+  { value: 'CONDITIONALS', get label() { return tUi('Câu điều kiện & Đảo ngữ') } },
+  { value: 'RELATIVE_CLAUSES', get label() { return tUi('Mệnh đề quan hệ') } },
+  { value: 'VERB_PATTERNS', get label() { return tUi('Danh động từ & To-V') } },
+  { value: 'PARTICIPLES', get label() { return tUi('Phân từ & Mệnh đề phân từ') } },
+  { value: 'AGREEMENT', get label() { return tUi('Sự hòa hợp Chủ - Vị') } },
+  { value: 'CONJUNCTIONS', get label() { return tUi('Liên từ kết hợp & Phụ thuộc') } },
+  { value: 'PREPOSITIONS', get label() { return tUi('Giới từ thời gian, nơi chốn') } },
+  { value: 'ARTICLES', get label() { return tUi('Mạo từ') } },
+  { value: 'QUANTIFIERS', get label() { return tUi('Từ chỉ số lượng') } },
+  { value: 'INVERSION', get label() { return tUi('Đảo ngữ phủ định') } },
+  { value: 'SUBJUNCTIVE', get label() { return tUi('Thể giả định') } },
+  { value: 'REPORTED_SPEECH', get label() { return tUi('Câu tường thuật') } },
+  { value: 'QUESTIONS', get label() { return tUi('Câu hỏi đuôi') } },
+  { value: 'SENTENCE_STRUCTURE', get label() { return tUi('Cấu trúc song song') } },
 ]
 
 const CEFR_OPTIONS = [
@@ -83,6 +84,7 @@ function getImageUrl(url?: string): string {
 }
 
 export function GrammarHandbookTab() {
+  useUiLanguage()
   const { can } = usePermission()
   const canCreate = can('POST', '/vocabulary/admin/grammar-points')
   const canUpdate = can('PUT', '/vocabulary/admin/grammar-points/:id')
@@ -139,9 +141,9 @@ export function GrammarHandbookTab() {
     setWorkingId(row._id)
     try {
       await togglePublish.mutateAsync({ id: row._id, is_published: checked })
-      toast.success(checked ? 'Đã xuất bản chủ điểm' : 'Đã ẩn chủ điểm')
+      toast.success(checked ? tUi('Đã xuất bản chủ điểm') : tUi('Đã ẩn chủ điểm'))
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Không thể đổi trạng thái'
+      const msg = err instanceof Error ? err.message : tUi('Không thể đổi trạng thái')
       toast.error(msg)
     } finally {
       setWorkingId(null)
@@ -152,9 +154,9 @@ export function GrammarHandbookTab() {
     setWorkingId(row._id)
     try {
       await remove.mutateAsync(row._id)
-      toast.success(`Đã xóa chủ điểm: ${row.title_vi || row.title_en}`)
+      toast.success(tUi('Đã xóa chủ điểm: {{v0}}', { v0: row.title_vi || row.title_en }))
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Không thể xóa chủ điểm'
+      const msg = err instanceof Error ? err.message : tUi('Không thể xóa chủ điểm')
       toast.error(msg)
     } finally {
       setWorkingId(null)
@@ -166,7 +168,7 @@ export function GrammarHandbookTab() {
       id: selectedItem ? selectedItem._id : null,
       payload,
     })
-    toast.success(selectedItem ? 'Đã cập nhật chủ điểm thành công' : 'Đã tạo chủ điểm mới thành công')
+    toast.success(selectedItem ? tUi('Đã cập nhật chủ điểm thành công') : tUi('Đã tạo chủ điểm mới thành công'))
   }
 
   const handleUploadImage = async (id: string, file: File) => {
@@ -175,7 +177,7 @@ export function GrammarHandbookTab() {
 
   const columns: DataTableColumn<GrammarHandbookItem>[] = [
     {
-      title: 'Ảnh R2',
+      title: tUi('Ảnh R2'),
       key: 'image',
       width: 80,
       align: 'center',
@@ -198,7 +200,7 @@ export function GrammarHandbookTab() {
         ),
     },
     {
-      title: 'Tên chủ điểm (Việt / Anh)',
+      title: tUi('Tên chủ điểm (Việt / Anh)'),
       key: 'title',
       sortable: true,
       dataIndex: 'title_vi',
@@ -245,7 +247,7 @@ export function GrammarHandbookTab() {
       ),
     },
     {
-      title: 'Nhóm ngữ pháp',
+      title: tUi('Nhóm ngữ pháp'),
       key: 'category',
       sortable: true,
       dataIndex: 'category',
@@ -266,18 +268,18 @@ export function GrammarHandbookTab() {
         row.toeic_relevance ? <Tag color="gold">TOEIC {row.toeic_relevance}+</Tag> : <span className="text-slate-400">—</span>,
     },
     {
-      title: 'Thể công thức',
+      title: tUi('Thể công thức'),
       key: 'formulas',
       width: 130,
       align: 'center',
       render: (row) => (
         <Tag color="cyan">
-          {row.formula_details?.length || 0} thể chi tiết
+          {row.formula_details?.length || 0} {tUi('thể chi tiết')}
         </Tag>
       ),
     },
     {
-      title: 'Nổi bật',
+      title: tUi('Nổi bật'),
       key: 'is_featured',
       sortable: true,
       dataIndex: 'is_featured',
@@ -293,7 +295,7 @@ export function GrammarHandbookTab() {
         ),
     },
     {
-      title: 'Xuất bản',
+      title: tUi('Xuất bản'),
       key: 'publish',
       sortable: true,
       dataIndex: 'is_published',
@@ -304,9 +306,9 @@ export function GrammarHandbookTab() {
           checked={row.is_published}
           loading={workingId === row._id}
           disabled={Boolean(workingId) || !canPublish}
-          checkedChildren="Bật"
-          unCheckedChildren="Ẩn"
-          ariaLabel={`Xuất bản chủ điểm ${row.title_vi}`}
+          checkedChildren={tUi('Bật')}
+          unCheckedChildren={tUi('Ẩn')}
+          ariaLabel={tUi('Xuất bản chủ điểm {{v0}}', { v0: row.title_vi })}
           onChange={(checked) => {
             if (canPublish) void handleTogglePublish(row, checked)
           }}
@@ -314,7 +316,7 @@ export function GrammarHandbookTab() {
       ),
     },
     {
-      title: 'Cập nhật',
+      title: tUi('Cập nhật'),
       key: 'updated_at',
       sortable: true,
       dataIndex: 'updated_at',
@@ -333,7 +335,7 @@ export function GrammarHandbookTab() {
         ),
     },
     {
-      title: 'Ngày tạo',
+      title: tUi('Ngày tạo'),
       key: 'created_at',
       sortable: true,
       dataIndex: 'created_at',
@@ -353,14 +355,14 @@ export function GrammarHandbookTab() {
         ),
     },
     {
-      title: 'Thao tác',
+      title: tUi('Thao tác'),
       key: 'actions',
       width: 90,
       align: 'center',
       render: (row) => (
         <Space size={4} align="center" className="justify-center items-center flex-nowrap whitespace-nowrap" onClick={(e: React.MouseEvent) => e.stopPropagation()}>
           {canUpdate && (
-            <Tooltip title="Chỉnh sửa">
+            <Tooltip title={tUi('Chỉnh sửa')}>
               <Button
                 size="small"
                 icon={<EditOutlined />}
@@ -374,13 +376,13 @@ export function GrammarHandbookTab() {
           )}
           {canDelete && (
             <Popconfirm
-              title="Xóa chủ điểm ngữ pháp này?"
-              description="Chủ điểm sẽ được chuyển vào trạng thái xóa mềm."
+              title={tUi('Xóa chủ điểm ngữ pháp này?')}
+              description={tUi('Chủ điểm sẽ được chuyển vào trạng thái xóa mềm.')}
               onConfirm={() => void handleDelete(row)}
-              okText="Xóa"
-              cancelText="Hủy"
+              okText={tUi('Xóa')}
+              cancelText={tUi('Hủy')}
             >
-              <Tooltip title="Xóa">
+              <Tooltip title={tUi('Xóa')}>
                 <Button
                   size="small"
                   danger
@@ -415,14 +417,14 @@ export function GrammarHandbookTab() {
               className="h-10 px-4 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all bg-indigo-600 hover:bg-indigo-700 text-white shadow-xs shadow-indigo-500/20 cursor-pointer"
             >
               <Plus className="w-4 h-4" />
-              <span>Thêm chủ điểm mới</span>
+              <span>{tUi('Thêm chủ điểm mới')}</span>
             </button>
           ) : undefined
         }
         search={query.search}
         onSearchChange={handleSearchChange}
-        searchLabel="Tìm kiếm chủ điểm ngữ pháp"
-        searchPlaceholder="Tìm theo tên, slug, công thức..."
+        searchLabel={tUi('Tìm kiếm chủ điểm ngữ pháp')}
+        searchPlaceholder={tUi('Tìm theo tên, slug, công thức...')}
         extraFilters={
           <>
             <CustomSelect<string[]>
@@ -436,7 +438,7 @@ export function GrammarHandbookTab() {
               onChange={handleCategoryChange}
               options={CATEGORY_OPTIONS}
               style={{ width: 210 }}
-              placeholder="Nhóm ngữ pháp"
+              placeholder={tUi('Nhóm ngữ pháp')}
             />
 
             <CustomSelect<string[]>

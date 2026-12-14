@@ -7,6 +7,7 @@ import { coordinateTokenRefresh } from '@/lib/refresh-lock'
 import { getAuthSessionRevision } from '@/features/auth/helpers/auth.session'
 import type { ApiResponse } from '@/types/api.types'
 import type { ZodType } from 'zod'
+import { tUi } from '@/i18n/ui.text'
 
 export interface ApiFieldError { path: (string | number)[]; messages: string[] }
 interface AdminRequestConfig extends InternalAxiosRequestConfig {
@@ -85,7 +86,7 @@ export const apiClient: AxiosInstance = axios.create({
 apiClient.interceptors.request.use(
   (config: AdminRequestConfig) => {
     if (config.adminSessionRevision === undefined) config.adminSessionRevision = getAuthSessionRevision()
-    if (config.adminSessionRevision !== getAuthSessionRevision()) throw new ApiRequestError('Phiên đăng nhập đã thay đổi')
+    if (config.adminSessionRevision !== getAuthSessionRevision()) throw new ApiRequestError(tUi('Phiên đăng nhập đã thay đổi'))
     const token = readStoredAdminAccessToken()
     if (token && config.headers) {
       config.headers.Authorization = `Bearer ${token}`
@@ -120,13 +121,13 @@ const processQueue = (error: unknown, token: string | null, revision: number) =>
 apiClient.interceptors.response.use(
   (response) => {
     const config: AdminRequestConfig = response.config
-    if (config.adminSessionRevision !== getAuthSessionRevision()) throw new ApiRequestError('Phiên đăng nhập đã thay đổi')
+    if (config.adminSessionRevision !== getAuthSessionRevision()) throw new ApiRequestError(tUi('Phiên đăng nhập đã thay đổi'))
     return response
   },
   async (error: AxiosError<{ message?: string | string[]; error?: string; statusCode?: number; field_errors?: unknown }>) => {
     const originalRequest = error.config as AdminRequestConfig | undefined
     const revision = originalRequest?.adminSessionRevision ?? getAuthSessionRevision()
-    if (revision !== getAuthSessionRevision()) return Promise.reject(new ApiRequestError('Phiên đăng nhập đã thay đổi'))
+    if (revision !== getAuthSessionRevision()) return Promise.reject(new ApiRequestError(tUi('Phiên đăng nhập đã thay đổi')))
 
     if (error.response?.status === 401 && originalRequest) {
       const rawMsg = error.response.data?.message || error.response.data?.error
@@ -147,8 +148,8 @@ apiClient.interceptors.response.use(
         clearAllAdminTokens()
         const isBlocked = isAccountBlockedMessage(errorMsg)
         const resolvedMsg = isBlocked
-          ? 'Tài khoản của bạn đã bị tạm khóa bởi Quản trị viên. Bạn đã bị đăng xuất.'
-          : errorMsg || 'Phiên đăng nhập đã bị đăng xuất từ thiết bị khác'
+          ? tUi('Tài khoản của bạn đã bị tạm khóa bởi Quản trị viên. Bạn đã bị đăng xuất.')
+          : errorMsg || tUi('Phiên đăng nhập đã bị đăng xuất từ thiết bị khác')
         if (typeof window !== 'undefined') {
           window.dispatchEvent(
             new CustomEvent('lingosphere:session_terminated', {
@@ -163,7 +164,7 @@ apiClient.interceptors.response.use(
       }
 
       if (isAuthEndpoint) {
-        return Promise.reject(new ApiRequestError(errorMsg || 'Email hoặc mật khẩu không chính xác. Vui lòng kiểm tra lại!', 401))
+        return Promise.reject(new ApiRequestError(errorMsg || tUi('Email hoặc mật khẩu không chính xác. Vui lòng kiểm tra lại!'), 401))
       }
 
       const existingAccessToken = readStoredAdminAccessToken()
@@ -179,7 +180,7 @@ apiClient.interceptors.response.use(
             failedQueue.push({ resolve, reject, revision })
           })
             .then((token) => {
-              if (revision !== getAuthSessionRevision()) throw new ApiRequestError('Phiên đăng nhập đã thay đổi')
+              if (revision !== getAuthSessionRevision()) throw new ApiRequestError(tUi('Phiên đăng nhập đã thay đổi'))
               if (originalRequest.headers) {
                 originalRequest.headers.Authorization = `Bearer ${token}`
               }
@@ -203,7 +204,7 @@ apiClient.interceptors.response.use(
             failedAccessToken,
             readStoredAdminAccessToken,
             async () => {
-              if (revision !== getAuthSessionRevision()) throw new ApiRequestError('Phiên đăng nhập đã thay đổi')
+              if (revision !== getAuthSessionRevision()) throw new ApiRequestError(tUi('Phiên đăng nhập đã thay đổi'))
               const storedRefreshToken = storage.cookie.get(STORAGE_KEYS.REFRESH_TOKEN)
               const refreshHeaders: Record<string, string> = {
                 'x-client-app': 'admin',
@@ -220,7 +221,7 @@ apiClient.interceptors.response.use(
                   withCredentials: true,
                 },
               )
-              if (revision !== getAuthSessionRevision()) throw new ApiRequestError('Phiên đăng nhập đã thay đổi')
+              if (revision !== getAuthSessionRevision()) throw new ApiRequestError(tUi('Phiên đăng nhập đã thay đổi'))
 
               const responseData = res.data as unknown as {
                 data?: { access_token?: string; refresh_token?: string }
@@ -265,7 +266,7 @@ apiClient.interceptors.response.use(
               return freshAccessToken
             },
           )
-          if (revision !== getAuthSessionRevision()) throw new ApiRequestError('Phiên đăng nhập đã thay đổi')
+          if (revision !== getAuthSessionRevision()) throw new ApiRequestError(tUi('Phiên đăng nhập đã thay đổi'))
 
           if (newAccessToken) {
             if (originalRequest.headers) {
@@ -288,8 +289,8 @@ apiClient.interceptors.response.use(
             const isBlocked = isAccountBlockedMessage(refreshMsg)
             const kickoutErr = new ApiRequestError(
               isBlocked
-                ? 'Tài khoản của bạn đã bị tạm khóa bởi Quản trị viên. Bạn đã bị đăng xuất.'
-                : refreshMsg || 'Tài khoản Quản trị vừa được đăng nhập trên một thiết bị khác. Bạn đã bị đăng xuất.',
+                ? tUi('Tài khoản của bạn đã bị tạm khóa bởi Quản trị viên. Bạn đã bị đăng xuất.')
+                : refreshMsg || tUi('Tài khoản Quản trị vừa được đăng nhập trên một thiết bị khác. Bạn đã bị đăng xuất.'),
               401,
             )
             processQueue(kickoutErr, null, revision)
@@ -308,7 +309,7 @@ apiClient.interceptors.response.use(
           }
 
           if (refreshStatus === 401 || refreshStatus === 403) {
-            const sessionExpiredError = new ApiRequestError('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.', 401)
+            const sessionExpiredError = new ApiRequestError(tUi('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.'), 401)
             processQueue(sessionExpiredError, null, revision)
             clearAllAdminTokens()
             if (typeof window !== 'undefined') {
@@ -388,7 +389,7 @@ function parseWithSchema<T>(data: unknown, schema?: ZodType<T>, endpoint = ''): 
       .map((issue) => `${issue.path.join('.') || 'root'}: ${issue.message}`)
       .join('; ')
     console.error(`[ZodValidationError] Endpoint ${endpoint}: ${errorDetails}`, parsed.error.issues)
-    throw new Error(`Dữ liệu từ máy chủ không đúng định dạng (${endpoint}): ${errorDetails}`)
+    throw new Error(tUi('Dữ liệu từ máy chủ không đúng định dạng ({{v0}}): {{v1}}', { v0: endpoint, v1: errorDetails }))
   }
   return parsed.data
 }

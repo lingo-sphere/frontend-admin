@@ -1,6 +1,7 @@
 // Biểu mẫu thông tin tài khoản người dùng quản trị.
 
 import { Mail, User, Lock, Eye, EyeOff, KeyRound } from 'lucide-react'
+import { tUi, useUiLanguage } from '@/i18n/ui.text'
 
 interface AdminUserAccountFormProps {
   formData: {
@@ -23,6 +24,7 @@ export function AdminUserAccountForm({
   onToggleShowPassword,
   onChange,
 }: AdminUserAccountFormProps) {
+  useUiLanguage()
   return (
     <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-5 shadow-xs">
       <div className="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-800">
@@ -32,10 +34,10 @@ export function AdminUserAccountForm({
           </div>
           <div>
             <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
-              Thông Tin Tài Khoản
+              {tUi('Thông Tin Tài Khoản')}
             </h3>
             <p className="text-[11px] text-slate-500 dark:text-slate-400">
-              Thông tin định danh và thông tin xác thực đăng nhập
+              {tUi('Thông tin định danh và thông tin xác thực đăng nhập')}
             </p>
           </div>
         </div>
@@ -44,8 +46,8 @@ export function AdminUserAccountForm({
       <div className="space-y-4">
         <div className="space-y-1.5">
           <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center justify-between">
-            <span>Họ và tên <span className="text-rose-500">*</span></span>
-            <span className="text-[11px] text-slate-400">Tên hiển thị công khai</span>
+            <span>{tUi('Họ và tên')} <span className="text-rose-500">*</span></span>
+            <span className="text-[11px] text-slate-400">{tUi('Tên hiển thị công khai')}</span>
           </label>
           <div className="relative">
             <User className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -53,7 +55,7 @@ export function AdminUserAccountForm({
               type="text"
               value={formData.full_name}
               onChange={(e) => onChange('full_name', e.target.value)}
-              placeholder="VD: Nguyễn Văn An"
+              placeholder={tUi('VD: Nguyễn Văn An')}
               className={`w-full h-11 pl-10 pr-3.5 rounded-2xl border transition-colors ${
                 errors.full_name
                   ? 'border-rose-500 bg-rose-50/20 dark:bg-rose-950/20'
@@ -68,10 +70,10 @@ export function AdminUserAccountForm({
 
         <div className="space-y-1.5">
           <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center justify-between">
-            <span>Email đăng nhập <span className="text-rose-500">*</span></span>
+            <span>{tUi('Email đăng nhập')} <span className="text-rose-500">*</span></span>
             {isEditing && (
               <span className="text-[11px] text-amber-600 dark:text-amber-400 font-medium">
-                Cố định không thay đổi
+                {tUi('Cố định không thay đổi')}
               </span>
             )}
           </label>
@@ -102,12 +104,12 @@ export function AdminUserAccountForm({
         <div className="space-y-1.5">
           <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center justify-between">
             <span>
-              {isEditing ? 'Mật khẩu mới (Để trống nếu không đổi)' : 'Mật khẩu khởi tạo'}
+              {isEditing ? tUi('Mật khẩu mới (Để trống nếu không đổi)') : tUi('Mật khẩu khởi tạo')}
               {!isEditing && <span className="text-rose-500 ml-1">*</span>}
             </span>
             <span className="text-[11px] text-slate-400 flex items-center gap-1">
               <KeyRound className="w-3 h-3" />
-              <span>Tối thiểu 6 ký tự</span>
+              <span>{tUi('Tối thiểu 6 ký tự')}</span>
             </span>
           </label>
           <div className="relative">
@@ -116,7 +118,7 @@ export function AdminUserAccountForm({
               type={showPassword ? 'text' : 'password'}
               value={formData.password}
               onChange={(e) => onChange('password', e.target.value)}
-              placeholder={isEditing ? '••••••••' : 'Nhập mật khẩu an toàn'}
+              placeholder={isEditing ? '••••••••' : tUi('Nhập mật khẩu an toàn')}
               className={`w-full h-11 pl-10 pr-10 rounded-2xl border transition-colors ${
                 errors.password
                   ? 'border-rose-500 bg-rose-50/20 dark:bg-rose-950/20'

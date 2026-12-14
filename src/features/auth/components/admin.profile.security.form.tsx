@@ -6,6 +6,7 @@
 import { useState } from 'react'
 import { KeyRound, Eye, EyeOff, Lock } from 'lucide-react'
 import type { PasswordStrengthResult } from '@/features/auth/helpers/admin.profile.helper'
+import { tUi, useUiLanguage } from '@/i18n/ui.text'
 
 interface AdminProfileSecurityFormProps {
   currentPassword?: string
@@ -26,6 +27,7 @@ export function AdminProfileSecurityForm({
   onNewPasswordChange,
   onConfirmPasswordChange,
 }: AdminProfileSecurityFormProps) {
+  useUiLanguage()
   const [showOldPwd, setShowOldPwd] = useState(false)
   const [showNewPwd, setShowNewPwd] = useState(false)
   const [showConfirmPwd, setShowConfirmPwd] = useState(false)
@@ -36,10 +38,10 @@ export function AdminProfileSecurityForm({
         <div>
           <h3 className="text-base font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
             <KeyRound className="w-4 h-4 text-rose-500" />
-            <span>Bảo Mật & Mật Khẩu</span>
+            <span>{tUi('Bảo Mật & Mật Khẩu')}</span>
           </h3>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            Thay đổi mật khẩu đăng nhập định kỳ để đảm bảo an toàn tối đa cho hệ thống
+            {tUi('Thay đổi mật khẩu đăng nhập định kỳ để đảm bảo an toàn tối đa cho hệ thống')}
           </p>
         </div>
       </div>
@@ -47,7 +49,7 @@ export function AdminProfileSecurityForm({
       <div className="space-y-4 max-w-xl">
         <div className="space-y-1.5">
           <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-            Mật khẩu hiện tại
+            {tUi('Mật khẩu hiện tại')}
           </label>
           <div className="relative">
             <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -55,7 +57,7 @@ export function AdminProfileSecurityForm({
               type={showOldPwd ? 'text' : 'password'}
               value={currentPassword}
               onChange={(e) => onCurrentPasswordChange(e.target.value)}
-              placeholder="Nhập mật khẩu hiện tại nếu muốn đổi..."
+              placeholder={tUi('Nhập mật khẩu hiện tại nếu muốn đổi...')}
               className="w-full h-10 pl-10 pr-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-xs text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:border-rose-500 focus:ring-2 focus:ring-rose-500/20"
             />
             <button
@@ -70,7 +72,7 @@ export function AdminProfileSecurityForm({
 
         <div className="space-y-1.5">
           <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-            Mật khẩu mới
+            {tUi('Mật khẩu mới')}
           </label>
           <div className="relative">
             <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -78,7 +80,7 @@ export function AdminProfileSecurityForm({
               type={showNewPwd ? 'text' : 'password'}
               value={newPassword}
               onChange={(e) => onNewPasswordChange(e.target.value)}
-              placeholder="Tối thiểu 8 ký tự, bao gồm chữ hoa, số và ký tự đặc biệt..."
+              placeholder={tUi('Tối thiểu 8 ký tự, bao gồm chữ hoa, số và ký tự đặc biệt...')}
               className="w-full h-10 pl-10 pr-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-xs text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:border-rose-500 focus:ring-2 focus:ring-rose-500/20"
             />
             <button
@@ -93,7 +95,7 @@ export function AdminProfileSecurityForm({
           {newPassword && (
             <div className="pt-2 space-y-2">
               <div className="flex items-center justify-between text-xs">
-                <span className="text-slate-500 dark:text-slate-400">Độ mạnh mật khẩu:</span>
+                <span className="text-slate-500 dark:text-slate-400">{tUi('Độ mạnh mật khẩu:')}</span>
                 <span
                   className={`font-bold ${
                     passwordStrength.score === 1
@@ -142,7 +144,7 @@ export function AdminProfileSecurityForm({
                       : 'text-slate-400'
                   }
                 >
-                  ✓ Ít nhất 8 ký tự
+                  {tUi('✓ Ít nhất 8 ký tự')}
                 </span>
                 <span
                   className={
@@ -151,7 +153,7 @@ export function AdminProfileSecurityForm({
                       : 'text-slate-400'
                   }
                 >
-                  ✓ Chữ hoa & chữ thường
+                  {tUi('✓ Chữ hoa & chữ thường')}
                 </span>
                 <span
                   className={
@@ -160,7 +162,7 @@ export function AdminProfileSecurityForm({
                       : 'text-slate-400'
                   }
                 >
-                  ✓ Có ít nhất 1 số
+                  {tUi('✓ Có ít nhất 1 số')}
                 </span>
                 <span
                   className={
@@ -169,7 +171,7 @@ export function AdminProfileSecurityForm({
                       : 'text-slate-400'
                   }
                 >
-                  ✓ Ký tự đặc biệt (!@#$...)
+                  {tUi('✓ Ký tự đặc biệt (!@#$...)')}
                 </span>
               </div>
             </div>
@@ -178,7 +180,7 @@ export function AdminProfileSecurityForm({
 
         <div className="space-y-1.5">
           <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-            Xác nhận mật khẩu mới
+            {tUi('Xác nhận mật khẩu mới')}
           </label>
           <div className="relative">
             <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -186,7 +188,7 @@ export function AdminProfileSecurityForm({
               type={showConfirmPwd ? 'text' : 'password'}
               value={confirmPassword}
               onChange={(e) => onConfirmPasswordChange(e.target.value)}
-              placeholder="Nhập lại mật khẩu mới..."
+              placeholder={tUi('Nhập lại mật khẩu mới...')}
               className="w-full h-10 pl-10 pr-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-xs text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:border-rose-500 focus:ring-2 focus:ring-rose-500/20"
             />
             <button

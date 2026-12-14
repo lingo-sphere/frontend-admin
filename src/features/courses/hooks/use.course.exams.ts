@@ -9,6 +9,7 @@ import { useAuthStore } from '@/features/auth/store/auth.store'
 import { toast } from '@/store/toast.store'
 import { storage, STORAGE_KEYS } from '@/lib/storage'
 import type { CourseSelectItem } from '@/features/courses/components/course.exam.header.actions'
+import { tUi } from '@/i18n/ui.text'
 
 export function useCourseExams() {
   const { i18n } = useTranslation()
@@ -95,7 +96,7 @@ export function useCourseExams() {
   const togglePublishMutation = useMutation({
     mutationFn: async ({ exam, nextStatus }: { exam: ToeicExamItem; nextStatus: boolean }) => {
       const examId = exam._id ?? ''
-      if (!examId) throw new Error('ID bài thi không hợp lệ.')
+      if (!examId) throw new Error(tUi('ID bài thi không hợp lệ.'))
       if (exam.course_id && String(examId).startsWith('course_final_')) {
         await courseService.updateCourse(exam.course_id, { is_published: nextStatus })
       } else if (exam.module_id && String(examId).startsWith('mod_challenge_')) {
@@ -126,7 +127,7 @@ export function useCourseExams() {
       queryClient.invalidateQueries({ queryKey: ['course-exams-aggregated'] })
     },
     onError: (err: unknown) => {
-      const msg = err instanceof Error ? err.message : 'Không thể cập nhật trạng thái xuất bản bài thi.'
+      const msg = err instanceof Error ? err.message : tUi('Không thể cập nhật trạng thái xuất bản bài thi.')
       toast.error(msg)
     },
   })

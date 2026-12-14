@@ -5,6 +5,7 @@ import type { Permission } from '@/types/api.types'
 import { RBAC_MODULE_LABELS } from '@/features/rbac/constants/rbac.constants'
 import { getRbacModuleMeta } from '@/features/rbac/constants/rbac.module.meta'
 import { isEssentialAdminPermission } from '@/features/rbac/utils/rbac.access'
+import { tUi, useUiLanguage } from '@/i18n/ui.text'
 
 export type PermissionSelectionFilter = 'ALL' | 'SELECTED' | 'UNSELECTED'
 
@@ -54,6 +55,7 @@ export function RoleModulePermissionGroup({
   onToggleModuleReadOnly,
   onTogglePerm,
 }: RoleModulePermissionGroupProps) {
+  useUiLanguage()
   const selectedSet = new Set(selectedPermIds)
   const meta = getRbacModuleMeta(moduleName)
   const ModuleIcon = meta.icon
@@ -159,7 +161,7 @@ export function RoleModulePermissionGroup({
                 <button
                   type="button"
                   onClick={onToggleModuleReadOnly}
-                  title="Bật hoặc tắt nhanh tất cả quyền GET (chỉ xem) trong phân hệ này"
+                  title={tUi('Bật hoặc tắt nhanh tất cả quyền GET (chỉ xem) trong phân hệ này')}
                   className={`inline-flex items-center gap-1 h-7 px-2.5 rounded-lg text-[11px] font-bold border transition-all cursor-pointer ${
                     isAllGetSelected
                       ? 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-500/15 dark:text-blue-300 dark:border-blue-500/30'
@@ -167,13 +169,13 @@ export function RoleModulePermissionGroup({
                   }`}
                 >
                   <Eye className="w-3 h-3" />
-                  <span>Chỉ xem (GET)</span>
+                  <span>{tUi('Chỉ xem (GET)')}</span>
                 </button>
               )}
 
               <div className="flex items-center gap-2 pl-2 border-l border-slate-200 dark:border-slate-700">
                 <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 hidden sm:inline">
-                  {isAllToggleableSelected ? 'Bỏ hết' : 'Chọn hết'}
+                  {isAllToggleableSelected ? tUi('Bỏ hết') : tUi('Chọn hết')}
                 </span>
                 <button
                   type="button"
@@ -220,7 +222,7 @@ export function RoleModulePermissionGroup({
                 }}
                 title={
                   essentialLocked
-                    ? 'Quyền quản trị thiết yếu của hệ thống — luôn được bảo vệ cho vai trò ADMIN'
+                    ? tUi('Quyền quản trị thiết yếu của hệ thống — luôn được bảo vệ cho vai trò ADMIN')
                     : perm.description || perm.api_path || undefined
                 }
                 className={`group relative flex items-start justify-between gap-3 p-3.5 rounded-2xl border transition-all select-none ${
@@ -245,7 +247,7 @@ export function RoleModulePermissionGroup({
                     {essentialLocked && (
                       <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md text-[9px] font-bold bg-indigo-100 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300">
                         <Lock className="w-2.5 h-2.5" />
-                        Thiết yếu
+                        {tUi('Thiết yếu')}
                       </span>
                     )}
                   </div>

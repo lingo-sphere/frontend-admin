@@ -7,6 +7,7 @@ import { useCreateNotificationForm } from '@/features/notifications/hooks/use.cr
 import { CreateNotificationAudienceCards } from '@/features/notifications/components/create.notification.audience.cards'
 import { CreateNotificationChannelSelector } from '@/features/notifications/components/create.notification.channel.selector'
 import { CreateNotificationLearnerPicker } from '@/features/notifications/components/create.notification.learner.picker'
+import { tUi, useUiLanguage } from '@/i18n/ui.text'
 
 interface CreateNotificationModalProps {
   isOpen: boolean
@@ -15,18 +16,18 @@ interface CreateNotificationModalProps {
 }
 
 const categoryOptions: SelectOption[] = [
-  { value: 'SYSTEM', label: 'Hệ Thống / Nâng Cấp Bảo Trì' },
-  { value: 'MARKETING', label: 'Ưu Đãi & Khuyến Mãi Gói VIP' },
-  { value: 'COURSE', label: 'Cập Nhật Khóa Học & Bài Giảng' },
-  { value: 'EXAM', label: 'Ngân Hàng Đề Thi Thử TOEIC' },
-  { value: 'GAMIFICATION', label: 'Nhắc Nhở Học Tập & Chuỗi Streak' },
-  { value: 'AI', label: 'Tính Năng Trí Tuệ Nhân Tạo (AI)' },
+  { value: 'SYSTEM', get label() { return tUi('Hệ Thống / Nâng Cấp Bảo Trì') } },
+  { value: 'MARKETING', get label() { return tUi('Ưu Đãi & Khuyến Mãi Gói VIP') } },
+  { value: 'COURSE', get label() { return tUi('Cập Nhật Khóa Học & Bài Giảng') } },
+  { value: 'EXAM', get label() { return tUi('Ngân Hàng Đề Thi Thử TOEIC') } },
+  { value: 'GAMIFICATION', get label() { return tUi('Nhắc Nhở Học Tập & Chuỗi Streak') } },
+  { value: 'AI', get label() { return tUi('Tính Năng Trí Tuệ Nhân Tạo (AI)') } },
 ]
 
 const priorityOptions: SelectOption[] = [
-  { value: 'NORMAL', label: 'Bình thường (Tiêu chuẩn)' },
-  { value: 'HIGH', label: 'Quan trọng (Được chú ý)' },
-  { value: 'URGENT', label: 'Khẩn cấp (Cảnh báo đỏ)' },
+  { value: 'NORMAL', get label() { return tUi('Bình thường (Tiêu chuẩn)') } },
+  { value: 'HIGH', get label() { return tUi('Quan trọng (Được chú ý)') } },
+  { value: 'URGENT', get label() { return tUi('Khẩn cấp (Cảnh báo đỏ)') } },
 ]
 
 export function CreateNotificationModal({
@@ -34,6 +35,7 @@ export function CreateNotificationModal({
   onClose,
   onSuccess,
 }: CreateNotificationModalProps) {
+  useUiLanguage()
   const {
     targetAudience,
     setTargetAudience,
@@ -92,10 +94,10 @@ export function CreateNotificationModal({
             </div>
             <div>
               <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
-                Tạo & Phát Thông Báo Học Viên
+                {tUi('Tạo & Phát Thông Báo Học Viên')}
               </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                Chọn đối tượng và kênh phát (Trong ứng dụng, Push Mobile, Email) gửi tới học viên
+                {tUi('Chọn đối tượng và kênh phát (Trong ứng dụng, Push Mobile, Email) gửi tới học viên')}
               </p>
             </div>
           </div>
@@ -138,7 +140,7 @@ export function CreateNotificationModal({
             <div className="space-y-1.5">
               <label className="text-xs font-bold text-slate-900 dark:text-slate-100 flex items-center gap-1.5">
                 <Tag className="w-3.5 h-3.5 text-purple-500" />
-                <span>Phân Loại Thông Báo</span>
+                <span>{tUi('Phân Loại Thông Báo')}</span>
               </label>
               <CustomSelect
                 value={category}
@@ -151,7 +153,7 @@ export function CreateNotificationModal({
             <div className="space-y-1.5">
               <label className="text-xs font-bold text-slate-900 dark:text-slate-100 flex items-center gap-1.5">
                 <ShieldAlert className="w-3.5 h-3.5 text-rose-500" />
-                <span>Mức Độ Ưu Tiên</span>
+                <span>{tUi('Mức Độ Ưu Tiên')}</span>
               </label>
               <CustomSelect
                 value={priority}
@@ -165,12 +167,12 @@ export function CreateNotificationModal({
           <div className="space-y-3 pt-1">
             <div className="space-y-1.5">
               <label className="text-xs font-bold text-slate-900 dark:text-slate-100">
-                Tiêu Đề Thông Báo (Tiếng Việt) <span className="text-rose-500">*</span>
+                {tUi('Tiêu Đề Thông Báo (Tiếng Việt)')} <span className="text-rose-500">*</span>
               </label>
               <input
                 type="text"
                 required
-                placeholder="Ví dụ: 🎉 Ra mắt tính năng luyện thi TOEIC cùng Gia sư AI!"
+                placeholder={tUi('Ví dụ: 🎉 Ra mắt tính năng luyện thi TOEIC cùng Gia sư AI!')}
                 value={titleVi}
                 onChange={(e) => setTitleVi(e.target.value)}
                 className="w-full h-10 px-3.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-xs font-medium text-slate-900 dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-indigo-500"
@@ -179,12 +181,12 @@ export function CreateNotificationModal({
 
             <div className="space-y-1.5">
               <label className="text-xs font-bold text-slate-900 dark:text-slate-100">
-                Nội Dung Thông Báo (Tiếng Việt) <span className="text-rose-500">*</span>
+                {tUi('Nội Dung Thông Báo (Tiếng Việt)')} <span className="text-rose-500">*</span>
               </label>
               <textarea
                 rows={3}
                 required
-                placeholder="Ví dụ: LingoSphere vừa cập nhật bộ đề thi TOEIC mới nhất với giải thích đáp án thông minh từ AI. Hãy vào làm thử ngay hôm nay!"
+                placeholder={tUi('Ví dụ: LingoSphere vừa cập nhật bộ đề thi TOEIC mới nhất với giải thích đáp án thông minh từ AI. Hãy vào làm thử ngay hôm nay!')}
                 value={contentVi}
                 onChange={(e) => setContentVi(e.target.value)}
                 className="w-full p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-xs font-medium text-slate-900 dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-indigo-500 resize-none"
@@ -193,11 +195,11 @@ export function CreateNotificationModal({
 
             <div className="space-y-1.5 pt-1">
               <label className="text-xs font-bold text-slate-900 dark:text-slate-100">
-                Tiêu Đề Tiếng Anh (Tùy chọn)
+                {tUi('Tiêu Đề Tiếng Anh (Tùy chọn)')}
               </label>
               <input
                 type="text"
-                placeholder="Ví dụ: New TOEIC AI Tutor feature is now live!"
+                placeholder={tUi('Ví dụ: New TOEIC AI Tutor feature is now live!')}
                 value={titleEn}
                 onChange={(e) => setTitleEn(e.target.value)}
                 className="w-full h-10 px-3.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-xs font-medium text-slate-900 dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-indigo-500"
@@ -206,7 +208,7 @@ export function CreateNotificationModal({
 
             <div className="space-y-1.5">
               <label className="text-xs font-bold text-slate-900 dark:text-slate-100">
-                Nội Dung Tiếng Anh (Tùy chọn)
+                {tUi('Nội Dung Tiếng Anh (Tùy chọn)')}
               </label>
               <textarea
                 rows={2}
@@ -219,11 +221,11 @@ export function CreateNotificationModal({
 
             <div className="space-y-1.5 pt-1">
               <label className="text-xs font-bold text-slate-900 dark:text-slate-100">
-                Đường Dẫn Điều Hướng Khi Nhấp (Action URL)
+                {tUi('Đường Dẫn Điều Hướng Khi Nhấp (Action URL)')}
               </label>
               <input
                 type="text"
-                placeholder="Ví dụ: /courses hoặc /toeic hoặc /settings/vip"
+                placeholder={tUi('Ví dụ: /courses hoặc /toeic hoặc /settings/vip')}
                 value={actionUrl}
                 onChange={(e) => setActionUrl(e.target.value)}
                 className="w-full h-10 px-3.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-xs font-medium text-slate-900 dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-indigo-500"
@@ -237,7 +239,7 @@ export function CreateNotificationModal({
               onClick={onClose}
               className="px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-300 transition-colors cursor-pointer"
             >
-              Hủy bỏ
+              {tUi('Hủy bỏ')}
             </button>
             <button
               type="submit"
@@ -245,7 +247,7 @@ export function CreateNotificationModal({
               className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-xs font-bold text-white shadow-md shadow-indigo-600/25 transition-all cursor-pointer"
             >
               <Send className="w-4 h-4" />
-              <span>{isSubmitting ? 'Đang gửi...' : 'Phát Thông Báo Ngay'}</span>
+              <span>{isSubmitting ? tUi('Đang gửi...') : tUi('Phát Thông Báo Ngay')}</span>
             </button>
           </div>
         </form>

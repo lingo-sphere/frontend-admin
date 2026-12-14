@@ -10,6 +10,7 @@ import { vocabularyService } from '@/features/vocabulary/services/vocabulary.ser
 import { StickyFormActionBar } from '@/components/sticky.form.action.bar'
 import { queryClient } from '@/config/query.config'
 import { vocabAdminKeys } from '@/features/vocabulary/keys/vocabulary.admin.keys'
+import { tUi, useUiLanguage } from '@/i18n/ui.text'
 
 export function VocabularyFormPage({
   editWordId,
@@ -18,6 +19,7 @@ export function VocabularyFormPage({
   editWordId?: string
   editId?: string
 }) {
+  useUiLanguage()
   const navigate = useNavigate()
   const currentEditId = editWordId || editId
   const isEditing = Boolean(currentEditId)
@@ -82,7 +84,7 @@ export function VocabularyFormPage({
           }
         })
         .catch(() => {
-          toast.error('Không thể tải thông tin từ vựng')
+          toast.error(tUi('Không thể tải thông tin từ vựng'))
         })
     }
   }, [currentEditId])
@@ -142,7 +144,7 @@ export function VocabularyFormPage({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!basicData.word.trim()) {
-      toast.error('Vui lòng nhập từ vựng')
+      toast.error(tUi('Vui lòng nhập từ vựng'))
       return
     }
 
@@ -192,13 +194,13 @@ export function VocabularyFormPage({
 
       toast.success(
         isEditing
-          ? 'Cập nhật từ vựng thành công!'
-          : 'Thêm từ vựng mới vào từ điển thành công!'
+          ? tUi('Cập nhật từ vựng thành công!')
+          : tUi('Thêm từ vựng mới vào từ điển thành công!')
       )
       await queryClient.invalidateQueries({ queryKey: vocabAdminKeys.all })
       navigate('/vocabulary')
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Có lỗi xảy ra khi lưu từ vựng'
+      const msg = err instanceof Error ? err.message : tUi('Có lỗi xảy ra khi lưu từ vựng')
       toast.error(msg)
     } finally {
       setIsSubmitting(false)
@@ -218,12 +220,12 @@ export function VocabularyFormPage({
           </button>
           <div>
             <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">
-              {isEditing ? 'Chỉnh Sửa Từ Vựng' : 'Soạn Thảo Từ Vựng Mới'}
+              {isEditing ? tUi('Chỉnh Sửa Từ Vựng') : tUi('Soạn Thảo Từ Vựng Mới')}
             </h1>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
               {isEditing
-                ? 'Cập nhật định nghĩa, phiên âm và ví dụ ngữ cảnh'
-                : 'Thêm mục từ vựng mới kèm định nghĩa song ngữ và phát âm'}
+                ? tUi('Cập nhật định nghĩa, phiên âm và ví dụ ngữ cảnh')
+                : tUi('Thêm mục từ vựng mới kèm định nghĩa song ngữ và phát âm')}
             </p>
           </div>
         </div>
@@ -237,7 +239,7 @@ export function VocabularyFormPage({
           isGenerating={false}
         />
 
-        {isEditing && <p className="text-sm text-slate-500">Nghĩa đã có thẻ hoặc lịch sử học được giữ nguyên định nghĩa, loại từ và vị trí. Bạn vẫn có thể sửa ví dụ, thông tin bổ sung hoặc thêm nghĩa mới ở cuối.</p>}
+        {isEditing && <p className="text-sm text-slate-500">{tUi('Nghĩa đã có thẻ hoặc lịch sử học được giữ nguyên định nghĩa, loại từ và vị trí. Bạn vẫn có thể sửa ví dụ, thông tin bổ sung hoặc thêm nghĩa mới ở cuối.')}</p>}
         <VocabularyMeaningsForm
           meanings={meanings}
           onAddMeaning={addMeaning}
@@ -249,8 +251,8 @@ export function VocabularyFormPage({
         />
 
         <StickyFormActionBar
-          title={basicData.word || 'Mục từ mới'}
-          saveText={isEditing ? 'Cập Nhật Từ Vựng' : 'Lưu Từ Vựng'}
+          title={basicData.word || tUi('Mục từ mới')}
+          saveText={isEditing ? tUi('Cập Nhật Từ Vựng') : tUi('Lưu Từ Vựng')}
           isSubmitting={isSubmitting}
           onCancel={() => navigate('/vocabulary')}
         />

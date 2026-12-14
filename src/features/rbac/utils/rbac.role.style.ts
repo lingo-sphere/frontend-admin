@@ -1,3 +1,4 @@
+import { tUi } from '@/i18n/ui.text'
 // Tiện ích định kiểu màu sắc huy hiệu vai trò và chữ viết tắt đại diện cho thành viên RBAC.
 
 export interface RoleVisualStyle {
@@ -20,7 +21,7 @@ const ADMIN_STYLE: RoleVisualStyle = {
     'bg-rose-50 dark:bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-200/70 dark:border-rose-500/30',
   accentDot: 'bg-rose-500',
   selectedBorder: 'border-rose-500 bg-rose-50/60 dark:bg-rose-500/10 ring-rose-500/15',
-  label: 'Quản trị hệ thống',
+  get label() { return tUi('Quản trị hệ thống') },
 }
 
 const INSTRUCTOR_STYLE: RoleVisualStyle = {
@@ -33,7 +34,7 @@ const INSTRUCTOR_STYLE: RoleVisualStyle = {
     'bg-indigo-50 dark:bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 border-indigo-200/70 dark:border-indigo-500/30',
   accentDot: 'bg-indigo-500',
   selectedBorder: 'border-indigo-500 bg-indigo-50/70 dark:bg-indigo-500/15 ring-indigo-500/15',
-  label: 'Giảng viên',
+  get label() { return tUi('Giảng viên') },
 }
 
 const STUDENT_STYLE: RoleVisualStyle = {
@@ -46,7 +47,7 @@ const STUDENT_STYLE: RoleVisualStyle = {
     'bg-emerald-50 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-200/70 dark:border-emerald-500/30',
   accentDot: 'bg-emerald-500',
   selectedBorder: 'border-emerald-500 bg-emerald-50/60 dark:bg-emerald-500/10 ring-emerald-500/15',
-  label: 'Học viên',
+  get label() { return tUi('Học viên') },
 }
 
 const CUSTOM_ROLE_STYLE: RoleVisualStyle = {
@@ -59,7 +60,7 @@ const CUSTOM_ROLE_STYLE: RoleVisualStyle = {
     'bg-violet-50 dark:bg-violet-500/15 text-violet-600 dark:text-violet-400 border-violet-200/70 dark:border-violet-500/30',
   accentDot: 'bg-violet-500',
   selectedBorder: 'border-violet-500 bg-violet-50/70 dark:bg-violet-500/15 ring-violet-500/15',
-  label: 'Vai trò tùy chỉnh',
+  get label() { return tUi('Vai trò tùy chỉnh') },
 }
 
 export function getRoleVisualStyle(role?: string | null): RoleVisualStyle {

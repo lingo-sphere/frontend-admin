@@ -17,6 +17,7 @@ import { DataTable, type DataTableColumn } from '@/components/data.table'
 import { TableRowActions } from '@/components/table.row.actions'
 import { CustomSelect, type SelectOption } from '@/components/custom.select'
 import { TableStatusSwitch } from '@/components/table.status.switch'
+import { tUi, useUiLanguage } from '@/i18n/ui.text'
 
 interface PlacementExamsTableProps {
   exams: ToeicExamItem[]
@@ -40,6 +41,7 @@ export function PlacementExamsTable({
   active2SkillsExamId,
   active4SkillsExamId,
 }: PlacementExamsTableProps) {
+  useUiLanguage()
   const [searchQuery, setSearchQuery] = useState('')
   const [selectedSkills, setSelectedSkills] = useState<string[]>([])
   const [selectedStatuses, setSelectedStatuses] = useState<string[]>([])
@@ -246,9 +248,9 @@ export function PlacementExamsTable({
             checked={Boolean(exam.is_published)}
             disabled={isMutatingPublish || !onTogglePublish}
             loading={isMutatingPublish}
-            checkedChildren="Bật"
-            unCheckedChildren="Ẩn"
-            ariaLabel={`Xuất bản ${exam.title}`}
+            checkedChildren={tUi('Bật')}
+            unCheckedChildren={tUi('Ẩn')}
+            ariaLabel={tUi('Xuất bản {{v0}}', { v0: exam.title })}
             onChange={(checked) => onTogglePublish?.(exam, checked)}
           />
         ),

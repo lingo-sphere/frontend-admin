@@ -10,6 +10,7 @@ import { getCategoryBadgeClass } from '@/features/courses/helpers/course.helper'
 import { formatCurrency, formatNumber } from '@/lib/format'
 import { resolveMediaUrl } from '@/lib/media.utils'
 import { stripHtmlTags } from '@/lib/html.utils'
+import { tUi } from '@/i18n/ui.text'
 
 interface GetCourseColumnsOptions {
   isVi: boolean
@@ -95,7 +96,7 @@ export function getCourseColumns({
       render: (course) => (
         <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold border whitespace-nowrap shadow-2xs bg-teal-50 dark:bg-teal-950/50 text-teal-700 dark:text-teal-300 border-teal-200/60 dark:border-teal-800/60">
           <Target className="w-3.5 h-3.5 text-teal-500 shrink-0" />
-          <span>{course.target_score ? `${course.target_score}+ Điểm` : 'Chưa đặt'}</span>
+          <span>{course.target_score ? tUi('{{v0}}+ Điểm', { v0: course.target_score }) : tUi('Chưa đặt')}</span>
         </span>
       ),
     },

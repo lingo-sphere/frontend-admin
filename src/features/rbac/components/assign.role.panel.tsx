@@ -18,6 +18,7 @@ import {
 import type { Role, UserProfile } from '@/types/api.types'
 import { SYSTEM_ROLE_NAMES } from '@/features/rbac/utils/rbac.access'
 import { getMemberInitials, getRoleVisualStyle } from '@/features/rbac/utils/rbac.role.style'
+import { tUi, useUiLanguage } from '@/i18n/ui.text'
 
 interface AssignRolePanelProps {
   selectedUser: UserProfile | null
@@ -73,6 +74,7 @@ export function AssignRolePanel({
   isAssigning,
   isRolesLoading = false,
 }: AssignRolePanelProps) {
+  useUiLanguage()
   const activeRoles = roles.filter((r) => r.is_active !== false)
   const currentRoleUpper = (selectedUser?.role ?? '').trim().toUpperCase()
   const nextRoleUpper = assignRoleName.trim().toUpperCase()
@@ -92,10 +94,10 @@ export function AssignRolePanel({
             </div>
             <div>
               <h3 className="text-base font-extrabold text-slate-900 dark:text-slate-100 leading-tight">
-                Gán vai trò mới
+                {tUi('Gán vai trò mới')}
               </h3>
               <p className="text-[11.5px] text-slate-500 dark:text-slate-400 mt-0.5">
-                Thay đổi nhóm quyền kế thừa cho thành viên
+                {tUi('Thay đổi nhóm quyền kế thừa cho thành viên')}
               </p>
             </div>
           </div>
@@ -106,8 +108,8 @@ export function AssignRolePanel({
               onClick={onClearSelection}
               disabled={isAssigning}
               className="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer disabled:opacity-50"
-              title="Bỏ chọn thành viên"
-              aria-label="Bỏ chọn thành viên"
+              title={tUi('Bỏ chọn thành viên')}
+              aria-label={tUi('Bỏ chọn thành viên')}
             >
               <X className="w-4 h-4" />
             </button>
@@ -131,7 +133,7 @@ export function AssignRolePanel({
 
               <div className="pt-3 border-t border-slate-200/70 dark:border-slate-800/80 flex flex-wrap items-center gap-2">
                 <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-                  Vai trò:
+                  {tUi('Vai trò:')}
                 </span>
                 <span
                   className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10.5px] font-extrabold border ${currentRoleStyle.badge}`}
@@ -157,10 +159,10 @@ export function AssignRolePanel({
             <div className="space-y-2.5">
               <div className="flex items-center justify-between gap-2">
                 <label className="text-[11px] font-extrabold uppercase tracking-wider text-slate-600 dark:text-slate-300">
-                  Chọn vai trò cần cấp
+                  {tUi('Chọn vai trò cần cấp')}
                 </label>
                 <span className="text-[11px] font-semibold text-slate-400 dark:text-slate-500">
-                  {activeRoles.length} vai trò khả dụng
+                  {activeRoles.length} {tUi('vai trò khả dụng')}
                 </span>
               </div>
 
@@ -176,7 +178,7 @@ export function AssignRolePanel({
               ) : (
                 <div
                   role="radiogroup"
-                  aria-label="Danh sách vai trò khả dụng"
+                  aria-label={tUi('Danh sách vai trò khả dụng')}
                   className="space-y-2 max-h-[290px] overflow-y-auto pr-1"
                 >
                   {activeRoles.map((r) => {
@@ -213,19 +215,19 @@ export function AssignRolePanel({
                               </span>
                               {isSystemRole && (
                                 <span className="px-1.5 py-0.5 rounded-md text-[9.5px] font-bold bg-amber-50 dark:bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-200/80 dark:border-amber-500/30">
-                                  Hệ thống
+                                  {tUi('Hệ thống')}
                                 </span>
                               )}
                               {isCurrentUserRole && (
                                 <span className="px-1.5 py-0.5 rounded-md text-[9.5px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
-                                  Hiện tại
+                                  {tUi('Hiện tại')}
                                 </span>
                               )}
                             </div>
 
                             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 shrink-0">
                               <KeyRound className="w-2.5 h-2.5" />
-                              {permCount} quyền
+                              {permCount} {tUi('quyền')}
                             </span>
                           </div>
 
@@ -253,7 +255,7 @@ export function AssignRolePanel({
             <div className="p-3 rounded-2xl bg-indigo-50/70 dark:bg-indigo-500/10 border border-indigo-200/60 dark:border-indigo-500/20 flex items-start gap-2.5">
               <ShieldCheck className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0 mt-0.5" />
               <p className="text-[11px] text-indigo-900/85 dark:text-indigo-200/90 leading-relaxed">
-                Tài khoản sẽ tự động kế thừa toàn bộ quyền hạn của vai trò được chọn và áp dụng ngay trong phiên làm việc.
+                {tUi('Tài khoản sẽ tự động kế thừa toàn bộ quyền hạn của vai trò được chọn và áp dụng ngay trong phiên làm việc.')}
               </p>
             </div>
 
@@ -266,14 +268,14 @@ export function AssignRolePanel({
                 {isAssigning ? (
                   <>
                     <Loader2 className="w-4 h-4 animate-spin" />
-                    <span>Đang cập nhật...</span>
+                    <span>{tUi('Đang cập nhật...')}</span>
                   </>
                 ) : isSameAsCurrent ? (
-                  <span>Tài khoản đang giữ vai trò này</span>
+                  <span>{tUi('Tài khoản đang giữ vai trò này')}</span>
                 ) : (
                   <>
                     <UserCheck className="w-4 h-4" />
-                    <span>Xác nhận gán vai trò</span>
+                    <span>{tUi('Xác nhận gán vai trò')}</span>
                   </>
                 )}
               </button>
@@ -284,7 +286,7 @@ export function AssignRolePanel({
                 disabled={isAssigning}
                 className="h-11 px-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 hover:bg-slate-100 dark:bg-slate-800/70 dark:hover:bg-slate-800 text-xs font-bold text-slate-600 dark:text-slate-300 transition-colors cursor-pointer disabled:opacity-50"
               >
-                Hủy
+                {tUi('Hủy')}
               </button>
             </div>
           </form>
@@ -296,10 +298,10 @@ export function AssignRolePanel({
               </div>
               <div className="space-y-1">
                 <p className="text-sm font-bold text-slate-800 dark:text-slate-100">
-                  Chưa chọn tài khoản thành viên
+                  {tUi('Chưa chọn tài khoản thành viên')}
                 </p>
                 <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed max-w-xs mx-auto">
-                  Nhấp vào một thành viên ở danh sách bên trái để xem vai trò hiện tại và phân quyền mới.
+                  {tUi('Nhấp vào một thành viên ở danh sách bên trái để xem vai trò hiện tại và phân quyền mới.')}
                 </p>
               </div>
             </div>
@@ -309,10 +311,10 @@ export function AssignRolePanel({
                 <div className="flex items-center justify-between">
                   <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
                     <Shield className="w-3.5 h-3.5 text-indigo-500" />
-                    Vai trò đang hoạt động
+                    {tUi('Vai trò đang hoạt động')}
                   </span>
                   <span className="text-[11px] font-bold text-slate-400 dark:text-slate-500">
-                    {activeRoles.length} vai trò
+                    {activeRoles.length} {tUi('vai trò')}
                   </span>
                 </div>
 
@@ -343,7 +345,7 @@ export function AssignRolePanel({
 
                         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-slate-700 shrink-0">
                           <KeyRound className="w-2.5 h-2.5 text-indigo-500" />
-                          {permCount} quyền
+                          {permCount} {tUi('quyền')}
                         </span>
                       </div>
                     )

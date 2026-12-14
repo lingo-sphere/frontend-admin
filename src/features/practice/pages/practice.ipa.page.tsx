@@ -22,6 +22,7 @@ import { ipaAdminService } from '@/features/practice/services/ipa-admin.service'
 import { exercisePayload, ipaError, symbolPayload } from '@/features/practice/helpers/ipa-admin.helper'
 import { ipaAudioFields, ipaLevels, ipaTypes, ipaTypeLabels, type IpaExerciseRecord, type IpaSymbolRecord } from '@/features/practice/types/ipa-admin.types'
 import { usePermission } from '@/features/rbac/hooks/use.permission'
+import { tUi, useUiLanguage } from '@/i18n/ui.text'
 
 const ipaEnTypes: Record<string, string> = {
   MINIMAL_PAIR_LISTEN: 'Minimal Pairs (Listen)',
@@ -33,6 +34,7 @@ const levels = ipaLevels.map(value => ({ value, label: value }))
 const date = (value?: string) => value ? <div className="font-mono text-xs leading-tight text-slate-600 dark:text-slate-400"><div className="whitespace-nowrap font-medium">{dayjs(value).format('DD/MM/YYYY')}</div><div className="text-[10px] text-slate-400 dark:text-slate-500 whitespace-nowrap">{dayjs(value).format('HH:mm')}</div></div> : '—'
 
 function SymbolsTable() {
+  useUiLanguage()
   const { i18n } = useTranslation()
   const isVi = i18n.language === 'vi'
   const { can } = usePermission()
@@ -87,7 +89,7 @@ function SymbolsTable() {
     { key: 'related_symbols', label: isVi ? 'Âm liên quan' : 'Related Symbols', width: 120, filterKind: 'text', initiallyHidden: true, render: values => ((values || []) as string[]).map(value => `/${value}/`).join(', ') },
     { key: 'cefr_min_level', label: 'CEFR', width: 90, filterKind: 'enum', filterOptions: levels },
     ...ipaAudioFields.map((field, index): IpaColumn<IpaSymbolRecord> => ({ key: field, label: isVi ? audioLabelsVi[index] : audioLabelsEn[index], width: 155, filterKind: 'media', render: value => audio(value), initiallyHidden: index !== 0 })),
-    { key: 'status', label: isVi ? 'Trạng thái' : 'Status', width: 110, align: 'center', filterKind: 'enum', filterOptions: symbolStatuses, render: (_, record) => <TableStatusSwitch checked={record.status === 'ACTIVE'} loading={working === record.id} disabled={Boolean(working) || !canUpdateSymbol} checkedChildren="Bật" unCheckedChildren="Ẩn" ariaLabel={`Trạng thái âm /${record.symbol}/`} onChange={active => { if (canUpdateSymbol) void toggle(record, active) }} /> },
+    { key: 'status', label: isVi ? 'Trạng thái' : 'Status', width: 110, align: 'center', filterKind: 'enum', filterOptions: symbolStatuses, render: (_, record) => <TableStatusSwitch checked={record.status === 'ACTIVE'} loading={working === record.id} disabled={Boolean(working) || !canUpdateSymbol} checkedChildren={tUi('Bật')} unCheckedChildren={tUi('Ẩn')} ariaLabel={tUi('Trạng thái âm /{{v0}}/', { v0: record.symbol })} onChange={active => { if (canUpdateSymbol) void toggle(record, active) }} /> },
     { key: 'created_at', label: isVi ? 'Ngày tạo' : 'Created At', width: 105, filterKind: 'date', render: date, initiallyHidden: true },
     { key: 'updated_at', label: isVi ? 'Cập nhật' : 'Updated At', width: 105, filterKind: 'date', render: date, initiallyHidden: true },
     { key: 'actions', label: isVi ? 'Thao tác' : 'Actions', width: 95, render: (_, record) => <IpaRowActions onView={() => setEditor({ id: record.id, readOnly: true })} onEdit={canUpdateSymbol ? () => setEditor({ id: record.id, readOnly: false }) : undefined} isVi={isVi} /> },
@@ -100,7 +102,7 @@ function SymbolsTable() {
     </div>
     <DataTable columns={columns} items={result.data?.items || []} total={result.data?.pagination.total || 0} loading={result.isFetching} error={result.error} retry={result.refetch} state={state} extraFilters={<>
       <CustomSelect mode="multiple" aria-label={isVi ? "Lọc loại âm" : "Filter type"} placeholder={isVi ? "Loại âm" : "Type"} className="w-40" allowClear options={types} value={state.filters.symbol_type || []} onChange={values => state.setFilter('symbol_type', values)} />
-      <CustomSelect mode="multiple" aria-label="Lọc CEFR" placeholder="CEFR" className="w-28" allowClear options={levels} value={state.filters.cefr_min_level || []} onChange={values => state.setFilter('cefr_min_level', values)} />
+      <CustomSelect mode="multiple" aria-label={tUi('Lọc CEFR')} placeholder="CEFR" className="w-28" allowClear options={levels} value={state.filters.cefr_min_level || []} onChange={values => state.setFilter('cefr_min_level', values)} />
       <CustomSelect mode="multiple" aria-label={isVi ? "Lọc trạng thái" : "Filter status"} placeholder={isVi ? "Trạng thái" : "Status"} className="w-36" allowClear options={symbolStatuses} value={state.filters.status || []} onChange={values => state.setFilter('status', values)} />
     </>} />
     {editor && <IpaSymbolEditor key={editor.id} {...editor} onClose={() => setEditor(null)} />}
@@ -108,6 +110,7 @@ function SymbolsTable() {
 }
 
 function ExercisesTable() {
+  useUiLanguage()
   const { i18n } = useTranslation()
   const isVi = i18n.language === 'vi'
   const { can } = usePermission()
@@ -186,7 +189,7 @@ function ExercisesTable() {
     { key: 'context_id', label: isVi ? 'Chủ đề' : 'Context', width: 120, filterOptions: contextOptions, filterKind: 'enum', render: value => contextOptions.find(item => item.value === value)?.label || (isVi ? 'Chưa gán' : 'None') },
     { key: 'cefr_level', label: 'CEFR', width: 55, filterKind: 'enum', filterOptions: levels },
     { key: 'difficulty_level', label: isVi ? 'Độ khó' : 'Difficulty', width: 65, filterKind: 'enum', filterOptions: difficulties, render: value => difficulties.find(item => item.value === value)?.label || value },
-    { key: 'status', label: isVi ? 'Trạng thái' : 'Status', width: 100, align: 'center', filterKind: 'enum', filterOptions: exerciseStatuses, render: (_, record) => trash ? <Tag>{isVi ? 'Đã xóa' : 'Deleted'}</Tag> : <TableStatusSwitch checked={record.status === 'PUBLISHED'} loading={working === record._id} disabled={Boolean(working) || !canUpdate} checkedChildren="Bật" unCheckedChildren="Ẩn" ariaLabel={`Xuất bản bài tập ${record.title}`} onChange={checked => { if (canUpdate) void toggle(record, checked) }} /> },
+    { key: 'status', label: isVi ? 'Trạng thái' : 'Status', width: 100, align: 'center', filterKind: 'enum', filterOptions: exerciseStatuses, render: (_, record) => trash ? <Tag>{isVi ? 'Đã xóa' : 'Deleted'}</Tag> : <TableStatusSwitch checked={record.status === 'PUBLISHED'} loading={working === record._id} disabled={Boolean(working) || !canUpdate} checkedChildren={tUi('Bật')} unCheckedChildren={tUi('Ẩn')} ariaLabel={tUi('Xuất bản bài tập {{v0}}', { v0: record.title })} onChange={checked => { if (canUpdate) void toggle(record, checked) }} /> },
     { key: 'created_at', label: isVi ? 'Ngày tạo' : 'Created At', width: 105, filterKind: 'date', render: date, initiallyHidden: true },
     { key: 'updated_at', label: isVi ? 'Cập nhật' : 'Updated At', width: 105, filterKind: 'date', render: date, initiallyHidden: true },
     { key: 'actions', label: isVi ? 'Thao tác' : 'Actions', width: 85, render: (_, record) => <IpaRowActions onView={() => setEditor({ id: record._id, readOnly: true })} onEdit={!trash && canUpdate ? () => setEditor({ id: record._id, readOnly: false }) : undefined} onDeleteOrRestore={(trash ? canRestore : canDelete) ? () => removeOrRestore(record) : undefined} trash={trash} loading={working === record._id} disabled={Boolean(working)} isVi={isVi} deleteTitle={trash ? (isVi ? 'Khôi phục bài tập về nháp?' : 'Restore exercise to draft?') : (isVi ? 'Chuyển bài tập vào thùng rác?' : 'Move exercise to trash?')} /> },

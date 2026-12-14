@@ -6,6 +6,7 @@ import { TableTextCell } from '@/components/table.text.cell'
 import { TableRowActions } from '@/components/table.row.actions'
 import type { ToeicExamItem } from '@/features/exams/services/exam.service'
 import { getExamTypeBadge } from '@/features/courses/components/course.exam.grid.card'
+import { tUi } from '@/i18n/ui.text'
 
 interface GetCourseExamColumnsProps {
   isVi: boolean
@@ -46,7 +47,7 @@ export function getCourseExamColumns({
         exam.is_system_placement || exam.type === 'DIAGNOSTIC_TEST' || (!exam.course_id && !exam.course_title) ? (
           <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-bold bg-violet-50 dark:bg-violet-950/60 text-violet-700 dark:text-violet-300 border border-violet-200 dark:border-violet-800 whitespace-nowrap">
             <Sparkles className="w-3.5 h-3.5 text-violet-500 shrink-0" />
-            <span>Toàn Hệ Thống ({exam.skills_enabled === 'ALL' || exam.placement_type === '4SKILLS' ? '4 Kỹ năng' : '2 Kỹ năng'})</span>
+            <span>{tUi('Toàn Hệ Thống (')}{exam.skills_enabled === 'ALL' || exam.placement_type === '4SKILLS' ? tUi('4 Kỹ năng') : tUi('2 Kỹ năng')})</span>
           </span>
         ) : exam.course_title ? (
           <span
@@ -57,7 +58,7 @@ export function getCourseExamColumns({
             <span className="truncate min-w-0">{exam.course_title}</span>
           </span>
         ) : (
-          <span className="text-slate-400 text-xs italic whitespace-nowrap">Toàn hệ thống</span>
+          <span className="text-slate-400 text-xs italic whitespace-nowrap">{tUi('Toàn hệ thống')}</span>
         ),
     },
     {
@@ -111,11 +112,11 @@ export function getCourseExamColumns({
             {isZero ? (
               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
                 <AlertCircle className="w-3 h-3 text-amber-500 shrink-0" />
-                <span>0 câu</span>
+                <span>{tUi('0 câu')}</span>
               </span>
             ) : (
               <span className="font-bold text-indigo-600 dark:text-indigo-400 block whitespace-nowrap">
-                {qCount} câu
+                {qCount} {tUi('câu')}
               </span>
             )}
             {isPlacement ? (
@@ -124,7 +125,7 @@ export function getCourseExamColumns({
               </span>
             ) : (
               <span className="text-[10px] text-slate-400 block whitespace-nowrap">
-                Đạt: ≥ {exam.passing_score ?? 70}%
+                {tUi('Đạt: ≥')} {exam.passing_score ?? 70}%
               </span>
             )}
           </div>
@@ -173,8 +174,8 @@ export function getCourseExamColumns({
             checked={isPublished}
             loading={isUpdating}
             disabled={!onTogglePublish || isOtherUpdating}
-            checkedChildren="Bật"
-            unCheckedChildren="Ẩn"
+            checkedChildren={tUi('Bật')}
+            unCheckedChildren={tUi('Ẩn')}
             ariaLabel={isPublished ? (isVi ? 'Đã xuất bản' : 'Published') : (isVi ? 'Bản nháp' : 'Draft')}
             onChange={() => onTogglePublish?.(exam)}
           />

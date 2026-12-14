@@ -2,6 +2,7 @@
 import { useEffect, useState, useCallback } from 'react'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { API_CONFIG } from '@/config/api.config'
+import { tUi } from '@/i18n/ui.text'
 
 export type SessionKickoutReason = 'ACCOUNT_BLOCKED' | 'OTHER_DEVICE'
 
@@ -34,8 +35,8 @@ export function useSessionSync() {
       resolvedReason === 'ACCOUNT_BLOCKED'
         ? msg && msg.toLowerCase().includes('khóa')
           ? msg
-          : 'Tài khoản của bạn đã bị tạm khóa bởi Quản trị viên. Bạn đã bị đăng xuất.'
-        : msg || 'Tài khoản Quản trị vừa được đăng nhập trên một thiết bị khác. Bạn đã bị đăng xuất.',
+          : tUi('Tài khoản của bạn đã bị tạm khóa bởi Quản trị viên. Bạn đã bị đăng xuất.')
+        : msg || tUi('Tài khoản Quản trị vừa được đăng nhập trên một thiết bị khác. Bạn đã bị đăng xuất.'),
     )
   }, [clearLocalSession])
 

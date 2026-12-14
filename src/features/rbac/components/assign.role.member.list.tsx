@@ -17,6 +17,7 @@ import {
 } from 'lucide-react'
 import type { Role, UserProfile } from '@/types/api.types'
 import { getMemberInitials, getRoleVisualStyle } from '@/features/rbac/utils/rbac.role.style'
+import { tUi, useUiLanguage } from '@/i18n/ui.text'
 
 interface AssignRoleMemberListProps {
   users: UserProfile[]
@@ -37,6 +38,7 @@ function RoleIcon({ role, className = 'w-3 h-3' }: { role?: string | null; class
 }
 
 function MemberAvatar({ user }: { user: UserProfile }) {
+  useUiLanguage()
   const [imgFailed, setImgFailed] = useState(false)
   const roleStyle = getRoleVisualStyle(user.role)
   const showImage = Boolean(user.avatar_url && !imgFailed)
@@ -59,7 +61,7 @@ function MemberAvatar({ user }: { user: UserProfile }) {
         </div>
       )}
       <span
-        title={isActive ? 'Đang hoạt động' : `Trạng thái: ${user.status}`}
+        title={isActive ? tUi('Đang hoạt động') : tUi('Trạng thái: {{v0}}', { v0: user.status })}
         className={`absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full border-2 border-white dark:border-slate-900 ${
           isActive ? 'bg-emerald-500' : 'bg-rose-500'
         }`}
@@ -77,6 +79,7 @@ export function AssignRoleMemberList({
   onSelectUser,
   isLoading = false,
 }: AssignRoleMemberListProps) {
+  useUiLanguage()
   const [roleFilter, setRoleFilter] = useState<string>('ALL')
 
   const roleFilterOptions = useMemo(() => {
@@ -136,10 +139,10 @@ export function AssignRoleMemberList({
             </div>
             <div>
               <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100 leading-tight">
-                Danh sách thành viên
+                {tUi('Danh sách thành viên')}
               </h2>
               <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                Chọn một tài khoản để xem và thay đổi vai trò kế thừa
+                {tUi('Chọn một tài khoản để xem và thay đổi vai trò kế thừa')}
               </p>
             </div>
           </div>
@@ -147,7 +150,7 @@ export function AssignRoleMemberList({
           <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200/80 dark:border-slate-700">
             <span className="w-1.5 h-1.5 rounded-full bg-indigo-500" />
             {filteredUsers.length}
-            {filteredUsers.length !== users.length ? ` / ${users.length}` : ''} tài khoản
+            {filteredUsers.length !== users.length ? ` / ${users.length}` : ''} {tUi('tài khoản')}
           </span>
         </div>
 
@@ -157,7 +160,7 @@ export function AssignRoleMemberList({
             type="text"
             value={userSearch}
             onChange={(e) => onUserSearchChange(e.target.value)}
-            placeholder="Tìm kiếm theo họ tên hoặc địa chỉ email..."
+            placeholder={tUi('Tìm kiếm theo họ tên hoặc địa chỉ email...')}
             className="w-full bg-transparent border-0 outline-none placeholder:text-slate-400 dark:placeholder:text-slate-500 p-0 text-xs font-medium text-slate-900 dark:text-slate-100 focus:ring-0"
           />
           {isLoading && (
@@ -168,7 +171,7 @@ export function AssignRoleMemberList({
               type="button"
               onClick={() => onUserSearchChange('')}
               className="p-1 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-200/60 dark:hover:bg-slate-800 transition-colors cursor-pointer"
-              aria-label="Xóa từ khóa tìm kiếm"
+              aria-label={tUi('Xóa từ khóa tìm kiếm')}
             >
               <X className="w-3.5 h-3.5" />
             </button>
@@ -186,7 +189,7 @@ export function AssignRoleMemberList({
                   : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 border-slate-200/80 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 hover:text-slate-900 dark:hover:text-slate-200'
               }`}
             >
-              <span>Tất cả</span>
+              <span>{tUi('Tất cả')}</span>
               <span
                 className={`px-1.5 py-0.5 rounded-md text-[10px] leading-none ${
                   roleFilter === 'ALL'
@@ -260,10 +263,10 @@ export function AssignRoleMemberList({
             </div>
             <div className="space-y-1">
               <p className="text-sm font-bold text-slate-800 dark:text-slate-200">
-                Không tìm thấy tài khoản phù hợp
+                {tUi('Không tìm thấy tài khoản phù hợp')}
               </p>
               <p className="text-xs text-slate-500 dark:text-slate-400 max-w-xs mx-auto">
-                Thử đổi từ khóa tìm kiếm hoặc chuyển sang bộ lọc vai trò khác.
+                {tUi('Thử đổi từ khóa tìm kiếm hoặc chuyển sang bộ lọc vai trò khác.')}
               </p>
             </div>
             {hasActiveFilters && (
@@ -276,7 +279,7 @@ export function AssignRoleMemberList({
                 className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200/80 dark:bg-slate-800 dark:hover:bg-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer"
               >
                 <X className="w-3.5 h-3.5" />
-                <span>Đặt lại bộ lọc</span>
+                <span>{tUi('Đặt lại bộ lọc')}</span>
               </button>
             )}
           </div>

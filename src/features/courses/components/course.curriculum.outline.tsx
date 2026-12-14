@@ -5,6 +5,7 @@
 
 import { Compass } from 'lucide-react'
 import type { CourseModule } from '@/features/courses/components/course.basic.info.tab'
+import { tUi, useUiLanguage } from '@/i18n/ui.text'
 
 interface CourseCurriculumOutlineProps {
   isVi: boolean
@@ -19,6 +20,7 @@ export function CourseCurriculumOutline({
   expandedModules,
   onScrollToChapter,
 }: CourseCurriculumOutlineProps) {
+  useUiLanguage()
   if (modules.length < 2) return null
 
   return (
@@ -41,7 +43,7 @@ export function CourseCurriculumOutline({
                   : 'bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
               }`}
             >
-              <span>Chương {idx + 1}</span>
+              <span>{tUi('Chương')} {idx + 1}</span>
               {mod.title && (
                 <span className="max-w-[120px] truncate font-medium text-[11px] opacity-90">
                   : {mod.title}

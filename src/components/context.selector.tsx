@@ -4,6 +4,7 @@ import { useState, useMemo, useRef, useEffect, useCallback } from 'react'
 import { ChevronDown, X, Search, Check } from 'lucide-react'
 import { matchesSelectSearch } from '@/components/custom.select.helpers'
 import { usePracticeContexts } from '@/features/practice/hooks/use.practice.contexts'
+import { tUi, useUiLanguage } from '@/i18n/ui.text'
 
 interface ContextSelectorProps {
   value?: string | null;
@@ -18,8 +19,9 @@ export function ContextSelector({
   onChange,
   disabled = false,
   className = "",
-  placeholder = "Chọn ngữ cảnh...",
+  placeholder = tUi('Chọn ngữ cảnh...'),
 }: ContextSelectorProps) {
+  useUiLanguage()
   const { contexts, isLoading } = usePracticeContexts();
   const [isOpen, setIsOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
@@ -187,7 +189,7 @@ export function ContextSelector({
             <span
               role="button"
               tabIndex={0}
-              aria-label="Xóa ngữ cảnh"
+              aria-label={tUi('Xóa ngữ cảnh')}
               onClick={handleClear}
               className="rounded-full p-0.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800"
             >
@@ -210,7 +212,7 @@ export function ContextSelector({
               type="text"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder="Tìm kiếm ngữ cảnh..."
+              placeholder={tUi('Tìm kiếm ngữ cảnh...')}
               className="h-9 w-full rounded-[12px] border border-slate-200 bg-slate-50/75 pl-9 pr-8 text-[13px] text-slate-800 placeholder:text-slate-400 focus:border-blue-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800/75 dark:text-slate-100 dark:focus:border-indigo-400"
               autoFocus
             />
@@ -218,7 +220,7 @@ export function ContextSelector({
 
           <div className="mb-2 flex items-center justify-between border-b border-slate-100 px-1 pb-2 text-xs dark:border-slate-800">
             <span className="font-medium text-slate-500 dark:text-slate-400 tabular-nums">
-              Đã chọn: <strong className="font-bold text-slate-700 dark:text-slate-200">{selectedContext ? 1 : 0}</strong>
+              {tUi('Đã chọn:')} <strong className="font-bold text-slate-700 dark:text-slate-200">{selectedContext ? 1 : 0}</strong>
             </span>
             {selectedContext && (
               <button
@@ -226,7 +228,7 @@ export function ContextSelector({
                 onClick={handleClear}
                 className="font-semibold text-rose-500 hover:text-rose-600 hover:underline dark:text-rose-400 cursor-pointer"
               >
-                Bỏ chọn
+                {tUi('Bỏ chọn')}
               </button>
             )}
           </div>
@@ -347,7 +349,7 @@ export function ContextSelector({
 
             {filteredLevel0.length === 0 && (
               <div className="py-5 text-center text-xs font-medium text-slate-400">
-                Không tìm thấy ngữ cảnh phù hợp
+                {tUi('Không tìm thấy ngữ cảnh phù hợp')}
               </div>
             )}
           </div>

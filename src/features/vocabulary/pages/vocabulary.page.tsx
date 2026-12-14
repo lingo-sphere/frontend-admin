@@ -32,10 +32,12 @@ import {
   useRejectContributionMutation,
 } from '@/features/vocabulary/hooks/use.vocabulary.admin.query'
 import { usePermission } from '@/features/rbac/hooks/use.permission'
+import { tUi, useUiLanguage } from '@/i18n/ui.text'
 
 type VocabularyTabType = 'words' | 'contributions' | 'topics' | 'decks' | 'user_decks'
 
 export function VocabularyPage() {
+  useUiLanguage()
   const { i18n } = useTranslation()
   const isVi = i18n.language === 'vi'
   const navigate = useNavigate()
@@ -159,9 +161,9 @@ export function VocabularyPage() {
   const handleDeleteWord = useCallback(async (wordId: string) => {
     try {
       await deleteWordMutateRef.current(wordId)
-      toast.success('Đã xóa từ vựng thành công!')
+      toast.success(tUi('Đã xóa từ vựng thành công!'))
     } catch {
-      toast.error('Xóa từ vựng thất bại')
+      toast.error(tUi('Xóa từ vựng thất bại'))
     }
   }, [])
 
@@ -182,9 +184,9 @@ export function VocabularyPage() {
   const handleDeleteTopic = async (topicId: string) => {
     try {
       await deleteTopicMutate(topicId)
-      toast.success('Đã xóa chủ đề thành công!')
+      toast.success(tUi('Đã xóa chủ đề thành công!'))
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Không thể xóa chủ đề này'
+      const msg = err instanceof Error ? err.message : tUi('Không thể xóa chủ đề này')
       toast.error(msg)
     }
   }
@@ -208,9 +210,9 @@ export function VocabularyPage() {
   const handleDeleteDeck = async (deckId: string) => {
     try {
       await deleteDeckMutate(deckId)
-      toast.success('Đã xóa bộ thẻ thành công!')
+      toast.success(tUi('Đã xóa bộ thẻ thành công!'))
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Không thể xóa bộ thẻ'
+      const msg = err instanceof Error ? err.message : tUi('Không thể xóa bộ thẻ')
       toast.error(msg)
     }
   }
@@ -476,9 +478,9 @@ export function VocabularyPage() {
               ? async (id, word) => {
                   try {
                     await approveContributionMutate(id)
-                    toast.success(`Đã duyệt từ "${word}" vào kho từ vựng chính thức!`)
+                    toast.success(tUi('Đã duyệt từ "{{v0}}" vào kho từ vựng chính thức!', { v0: word }))
                   } catch {
-                    toast.error(`Duyệt từ "${word}" thất bại`)
+                    toast.error(tUi('Duyệt từ "{{v0}}" thất bại', { v0: word }))
                   }
                 }
               : undefined
@@ -486,12 +488,12 @@ export function VocabularyPage() {
           onReject={
             canRejectContribution
               ? async (id, word) => {
-                  if (!window.confirm(`Từ chối đưa "${word}" vào từ điển chung? (Từ vẫn được giữ riêng trong sổ tay của người tạo để họ tự học)`)) return
+                  if (!window.confirm(tUi('Từ chối đưa "{{v0}}" vào từ điển chung? (Từ vẫn được giữ riêng trong sổ tay của người tạo để họ tự học)', { v0: word }))) return
                   try {
                     await rejectContributionMutate(id)
-                    toast.success(`Đã từ chối đưa "${word}" vào từ điển chung`)
+                    toast.success(tUi('Đã từ chối đưa "{{v0}}" vào từ điển chung', { v0: word }))
                   } catch {
-                    toast.error(`Từ chối từ "${word}" thất bại`)
+                    toast.error(tUi('Từ chối từ "{{v0}}" thất bại', { v0: word }))
                   }
                 }
               : undefined

@@ -22,6 +22,7 @@ import {
   getCourseTestMissingMessage,
   resolveCourseTestQuestionSkill,
 } from '@/features/courses/data/course.test.limits'
+import { tUi } from '@/i18n/ui.text'
 
 export type { ExamQuestionItem, RawExamQuestion, UseExamQuestionEditorParams }
 
@@ -229,10 +230,10 @@ export function useExamQuestionEditor({
           isVi ? `Đã tải file nghe đề thi: ${file.name}` : `Uploaded exam audio: ${file.name}`
         )
       } else {
-        toast.error('Không nhận được đường dẫn file âm thanh từ máy chủ.')
+        toast.error(tUi('Không nhận được đường dẫn file âm thanh từ máy chủ.'))
       }
     } catch {
-      toast.error('Lỗi khi tải file nghe lên hệ thống.')
+      toast.error(tUi('Lỗi khi tải file nghe lên hệ thống.'))
     } finally {
       setUploadingGlobalAudio(false)
       if (globalAudioInputRef.current) globalAudioInputRef.current.value = ''
@@ -260,7 +261,7 @@ export function useExamQuestionEditor({
     const cloned: ExamQuestionItem = {
       ...target,
       id: `q_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
-      question_text: `${target.question_text} (Bản sao)`,
+      question_text: tUi('{{v0}} (Bản sao)', { v0: target.question_text }),
       options: [...target.options],
     }
     setQuestions((prev) => {
@@ -350,7 +351,7 @@ export function useExamQuestionEditor({
         )
       }
     } catch {
-      toast.error('Lỗi khi tải file nghe của câu hỏi.')
+      toast.error(tUi('Lỗi khi tải file nghe của câu hỏi.'))
     } finally {
       setUploadingQuestionAudioIdx(null)
       activeQuestionIdxRef.current = null
@@ -381,7 +382,7 @@ export function useExamQuestionEditor({
         )
       }
     } catch {
-      toast.error('Lỗi khi tải ảnh minh họa.')
+      toast.error(tUi('Lỗi khi tải ảnh minh họa.'))
     } finally {
       setUploadingQuestionImageIdx(null)
       activeQuestionIdxRef.current = null
@@ -414,7 +415,7 @@ export function useExamQuestionEditor({
     if (!exam) return
     const examId = exam._id
     if (!examId) {
-      toast.error('Mã đề thi không hợp lệ.')
+      toast.error(tUi('Mã đề thi không hợp lệ.'))
       return
     }
 

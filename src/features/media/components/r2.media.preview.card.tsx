@@ -3,6 +3,7 @@
 import { Image } from 'antd'
 import { Play, CheckCircle2, Eye, RefreshCw, ExternalLink, Trash2, FileText } from 'lucide-react'
 import { resolveStreamUrl } from '@/features/media/hooks/use.r2.uploader'
+import { tUi, useUiLanguage } from '@/i18n/ui.text'
 
 interface R2MediaPreviewCardProps {
   value: string
@@ -29,6 +30,7 @@ export function R2MediaPreviewCard({
   onChangeFile,
   onRemove,
 }: R2MediaPreviewCardProps) {
+  useUiLanguage()
   const displayName = fileName || value.split('/').pop() || (isVi ? 'Tệp tin' : 'File')
   const resolvedUrl = resolveStreamUrl(value) || value
 
@@ -141,7 +143,7 @@ export function R2MediaPreviewCard({
           type="button"
           onClick={onChangeFile}
           className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:hover:bg-slate-800 text-[11px] font-semibold text-slate-700 dark:text-slate-300 transition-colors cursor-pointer"
-          title="Thay thế file khác"
+          title={tUi('Thay thế file khác')}
         >
           <RefreshCw className="w-3 h-3" />
           <span>{isVi ? 'Đổi' : 'Change'}</span>
@@ -152,7 +154,7 @@ export function R2MediaPreviewCard({
           target="_blank"
           rel="noreferrer"
           className="p-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-400 transition-colors"
-          title="Mở trong tab mới"
+          title={tUi('Mở trong tab mới')}
         >
           <ExternalLink className="w-3.5 h-3.5" />
         </a>
@@ -161,7 +163,7 @@ export function R2MediaPreviewCard({
           type="button"
           onClick={onRemove}
           className="p-1.5 rounded-lg border border-rose-200 text-rose-500 hover:bg-rose-50 dark:border-rose-900/40 dark:hover:bg-rose-900/20 transition-colors cursor-pointer"
-          title="Xóa file"
+          title={tUi('Xóa file')}
         >
           <Trash2 className="w-3.5 h-3.5" />
         </button>

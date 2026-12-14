@@ -18,6 +18,7 @@ import {
 import { Dropdown, Checkbox } from 'antd'
 import type { PostHogLiveEventItem } from '@/types/api.types'
 import { Pagination } from '@/components/pagination'
+import { tUi, useUiLanguage } from '@/i18n/ui.text'
 
 interface PostHogLiveEventsTableProps {
   liveEvents: PostHogLiveEventItem[]
@@ -36,9 +37,9 @@ interface PostHogLiveEventsTableProps {
 }
 
 const DENSITY_LABELS: Record<'compact' | 'normal' | 'comfortable', string> = {
-  compact: 'Gọn',
-  normal: 'Vừa',
-  comfortable: 'Rộng',
+  get compact() { return tUi('Gọn') },
+  get normal() { return tUi('Vừa') },
+  get comfortable() { return tUi('Rộng') },
 }
 
 const DENSITY_PADDING: Record<'compact' | 'normal' | 'comfortable', string> = {
@@ -62,6 +63,7 @@ export function PostHogLiveEventsTable({
   onPageSizeChange,
   isVi,
 }: PostHogLiveEventsTableProps) {
+  useUiLanguage()
   const [density, setDensity] = useState<'compact' | 'normal' | 'comfortable'>('normal')
   const [visibleColumns, setVisibleColumns] = useState<string[]>([
     'event',
@@ -145,9 +147,9 @@ export function PostHogLiveEventsTable({
             trigger={['click']}
             menu={{
               items: [
-                { key: 'compact', label: 'Gọn' },
-                { key: 'normal', label: 'Vừa' },
-                { key: 'comfortable', label: 'Rộng' },
+                { key: 'compact', label: tUi('Gọn') },
+                { key: 'normal', label: tUi('Vừa') },
+                { key: 'comfortable', label: tUi('Rộng') },
               ],
               selectedKeys: [density],
               onClick: ({ key }) => setDensity(key as 'compact' | 'normal' | 'comfortable'),

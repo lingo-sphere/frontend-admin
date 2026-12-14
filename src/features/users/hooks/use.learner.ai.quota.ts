@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from 'react'
 import { aiAdminService, type UserAiQuotaStatus } from '@/features/settings/services/ai.service'
 import { toast } from '@/store/toast.store'
 import type { User } from '@/features/users/types/learner.types'
+import { tUi } from '@/i18n/ui.text'
 
 interface UseLearnerAiQuotaOptions {
   user: User | null
@@ -35,7 +36,7 @@ export function useLearnerAiQuota({ user, isOpen, onSuccess }: UseLearnerAiQuota
         setCustomContextTokens(res.status.context_token_limit || 1000)
       }
     } catch {
-      toast.error('Không thể tải dữ liệu hạn mức AI của học viên', 'Lỗi')
+      toast.error(tUi('Không thể tải dữ liệu hạn mức AI của học viên'), tUi('Lỗi'))
     } finally {
       setIsLoading(false)
     }
@@ -55,11 +56,11 @@ export function useLearnerAiQuota({ user, isOpen, onSuccess }: UseLearnerAiQuota
       if (res?.quota) {
         setQuotaStatus(res.quota)
       }
-      toast.success(`Đã reset lượt dùng AI cho học viên ${user.full_name} về 0 thành công!`, 'Reset Thành Công')
+      toast.success(tUi('Đã reset lượt dùng AI cho học viên {{v0}} về 0 thành công!', { v0: user.full_name }), tUi('Reset Thành Công'))
       if (onSuccess) onSuccess()
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Không thể reset hạn mức AI.'
-      toast.error(msg, 'Lỗi Reset')
+      const msg = err instanceof Error ? err.message : tUi('Không thể reset hạn mức AI.')
+      toast.error(msg, tUi('Lỗi Reset'))
     } finally {
       setIsResetting(false)
     }
@@ -79,11 +80,11 @@ export function useLearnerAiQuota({ user, isOpen, onSuccess }: UseLearnerAiQuota
       if (res?.status) {
         setQuotaStatus(res.status)
       }
-      toast.success(`Đã cập nhật hạn mức AI riêng cho học viên ${user.full_name}!`, 'Thành Công')
+      toast.success(tUi('Đã cập nhật hạn mức AI riêng cho học viên {{v0}}!', { v0: user.full_name }), tUi('Thành Công'))
       if (onSuccess) onSuccess()
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Không thể cập nhật hạn mức.'
-      toast.error(msg, 'Lỗi cập nhật')
+      const msg = err instanceof Error ? err.message : tUi('Không thể cập nhật hạn mức.')
+      toast.error(msg, tUi('Lỗi cập nhật'))
     } finally {
       setIsSavingCustom(false)
     }

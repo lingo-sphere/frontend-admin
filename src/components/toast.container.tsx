@@ -5,6 +5,7 @@
 
 import { useToastStore, type ToastType } from '@/store/toast.store'
 import { CheckCircle2, AlertCircle, AlertTriangle, Info, X } from 'lucide-react'
+import { tUi, useUiLanguage } from '@/i18n/ui.text'
 
 function ToastIcon({ type }: { type: ToastType }) {
   switch (type) {
@@ -28,6 +29,7 @@ const typeStyles: Record<ToastType, string> = {
 }
 
 export function ToastContainer() {
+  useUiLanguage()
   const toasts = useToastStore((state) => state.toasts)
   const removeToast = useToastStore((state) => state.removeToast)
 
@@ -51,7 +53,7 @@ export function ToastContainer() {
           <button
             onClick={() => removeToast(item.id)}
             className="text-white/60 hover:text-white p-1 rounded-lg hover:bg-white/10 transition-colors"
-            aria-label="Đóng thông báo"
+            aria-label={tUi('Đóng thông báo')}
           >
             <X className="w-4 h-4" />
           </button>

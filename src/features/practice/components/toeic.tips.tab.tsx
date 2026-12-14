@@ -28,22 +28,23 @@ import type {
   ToeicTipPayload,
 } from '@/features/practice/types/grammar-handbook-admin.types'
 import { usePermission } from '@/features/rbac/hooks/use.permission'
+import { tUi, useUiLanguage } from '@/i18n/ui.text'
 
 const SKILL_OPTIONS = [
   { value: 'LISTENING', label: 'Listening (Nghe)' },
-  { value: 'READING', label: 'Reading (Đọc)' },
-  { value: 'SPEAKING', label: 'Speaking (Nói)' },
-  { value: 'WRITING', label: 'Writing (Viết)' },
+  { value: 'READING', get label() { return tUi('Reading (Đọc)') } },
+  { value: 'SPEAKING', get label() { return tUi('Speaking (Nói)') } },
+  { value: 'WRITING', get label() { return tUi('Writing (Viết)') } },
 ]
 
 const PART_OPTIONS = [
-  { value: 'PART_1', label: 'Part 1: Tranh ảnh' },
-  { value: 'PART_2', label: 'Part 2: Hỏi & Đáp' },
-  { value: 'PART_3', label: 'Part 3: Hội thoại' },
-  { value: 'PART_4', label: 'Part 4: Bài nói ngắn' },
-  { value: 'PART_5', label: 'Part 5: Hoàn thành câu' },
-  { value: 'PART_6', label: 'Part 6: Hoàn thành đoạn' },
-  { value: 'PART_7', label: 'Part 7: Đọc hiểu' },
+  { value: 'PART_1', get label() { return tUi('Part 1: Tranh ảnh') } },
+  { value: 'PART_2', get label() { return tUi('Part 2: Hỏi & Đáp') } },
+  { value: 'PART_3', get label() { return tUi('Part 3: Hội thoại') } },
+  { value: 'PART_4', get label() { return tUi('Part 4: Bài nói ngắn') } },
+  { value: 'PART_5', get label() { return tUi('Part 5: Hoàn thành câu') } },
+  { value: 'PART_6', get label() { return tUi('Part 6: Hoàn thành đoạn') } },
+  { value: 'PART_7', get label() { return tUi('Part 7: Đọc hiểu') } },
 ]
 
 const SKILL_COLORS: Record<string, string> = {
@@ -62,6 +63,7 @@ function getImageUrl(url?: string): string {
 }
 
 export function ToeicTipsTab() {
+  useUiLanguage()
   const { can } = usePermission()
   const canCreate = can('POST', '/vocabulary/admin/toeic-tips')
   const canUpdate = can('PUT', '/vocabulary/admin/toeic-tips/:id')
@@ -118,9 +120,9 @@ export function ToeicTipsTab() {
     setWorkingId(row._id)
     try {
       await togglePublish.mutateAsync({ id: row._id, is_published: checked })
-      toast.success(checked ? 'Đã xuất bản mẹo TOEIC' : 'Đã ẩn mẹo TOEIC')
+      toast.success(checked ? tUi('Đã xuất bản mẹo TOEIC') : tUi('Đã ẩn mẹo TOEIC'))
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Không thể đổi trạng thái'
+      const msg = err instanceof Error ? err.message : tUi('Không thể đổi trạng thái')
       toast.error(msg)
     } finally {
       setWorkingId(null)
@@ -131,9 +133,9 @@ export function ToeicTipsTab() {
     setWorkingId(row._id)
     try {
       await remove.mutateAsync(row._id)
-      toast.success(`Đã xóa mẹo TOEIC: ${row.title}`)
+      toast.success(tUi('Đã xóa mẹo TOEIC: {{v0}}', { v0: row.title }))
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Không thể xóa mẹo'
+      const msg = err instanceof Error ? err.message : tUi('Không thể xóa mẹo')
       toast.error(msg)
     } finally {
       setWorkingId(null)
@@ -145,7 +147,7 @@ export function ToeicTipsTab() {
       id: selectedTip ? selectedTip._id : null,
       payload,
     })
-    toast.success(selectedTip ? 'Đã cập nhật mẹo TOEIC thành công' : 'Đã tạo mẹo TOEIC mới thành công')
+    toast.success(selectedTip ? tUi('Đã cập nhật mẹo TOEIC thành công') : tUi('Đã tạo mẹo TOEIC mới thành công'))
   }
 
   const handleUploadImage = async (id: string, file: File) => {
@@ -154,7 +156,7 @@ export function ToeicTipsTab() {
 
   const columns: DataTableColumn<ToeicTipItem>[] = [
     {
-      title: 'Ảnh R2',
+      title: tUi('Ảnh R2'),
       key: 'image',
       width: 80,
       align: 'center',
@@ -177,7 +179,7 @@ export function ToeicTipsTab() {
         ),
     },
     {
-      title: 'Thứ tự',
+      title: tUi('Thứ tự'),
       key: 'order',
       sortable: true,
       dataIndex: 'order',
@@ -186,7 +188,7 @@ export function ToeicTipsTab() {
       render: (row) => <span className="font-bold text-slate-600 dark:text-slate-400">#{row.order || 0}</span>,
     },
     {
-      title: 'Tiêu đề & Tóm tắt chiến thuật',
+      title: tUi('Tiêu đề & Tóm tắt chiến thuật'),
       key: 'title',
       sortable: true,
       dataIndex: 'title',
@@ -215,7 +217,7 @@ export function ToeicTipsTab() {
       ),
     },
     {
-      title: 'Kỹ năng & Part',
+      title: tUi('Kỹ năng & Part'),
       key: 'skill_part',
       sortable: true,
       dataIndex: 'skill',
@@ -229,29 +231,29 @@ export function ToeicTipsTab() {
           {row.part ? (
             <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-400">{row.part}</span>
           ) : (
-            <span className="text-[11px] text-slate-400 italic">Tổng quan</span>
+            <span className="text-[11px] text-slate-400 italic">{tUi('Tổng quan')}</span>
           )}
         </Space>
       ),
     },
     {
-      title: 'Bẫy & Chiến thuật',
+      title: tUi('Bẫy & Chiến thuật'),
       key: 'traps_takeaways',
       width: 170,
       align: 'center',
       render: (row) => (
         <div className="flex flex-col items-center gap-1">
           <span className="text-xs text-amber-700 dark:text-amber-400 font-medium">
-            ⚠️ {row.traps?.length || 0} bẫy đề thi
+            ⚠️ {row.traps?.length || 0} {tUi('bẫy đề thi')}
           </span>
           <span className="text-xs text-emerald-700 dark:text-emerald-400 font-medium">
-            💡 {row.key_takeaways?.length || 0} chiến thuật
+            💡 {row.key_takeaways?.length || 0} {tUi('chiến thuật')}
           </span>
         </div>
       ),
     },
     {
-      title: 'Xuất bản',
+      title: tUi('Xuất bản'),
       key: 'publish',
       sortable: true,
       dataIndex: 'is_published',
@@ -262,9 +264,9 @@ export function ToeicTipsTab() {
           checked={row.is_published}
           loading={workingId === row._id}
           disabled={Boolean(workingId) || !canPublish}
-          checkedChildren="Bật"
-          unCheckedChildren="Ẩn"
-          ariaLabel={`Xuất bản mẹo ${row.title}`}
+          checkedChildren={tUi('Bật')}
+          unCheckedChildren={tUi('Ẩn')}
+          ariaLabel={tUi('Xuất bản mẹo {{v0}}', { v0: row.title })}
           onChange={(checked) => {
             if (canPublish) void handleTogglePublish(row, checked)
           }}
@@ -272,7 +274,7 @@ export function ToeicTipsTab() {
       ),
     },
     {
-      title: 'Cập nhật',
+      title: tUi('Cập nhật'),
       key: 'updated_at',
       sortable: true,
       dataIndex: 'updated_at',
@@ -291,7 +293,7 @@ export function ToeicTipsTab() {
         ),
     },
     {
-      title: 'Ngày tạo',
+      title: tUi('Ngày tạo'),
       key: 'created_at',
       sortable: true,
       dataIndex: 'created_at',
@@ -311,7 +313,7 @@ export function ToeicTipsTab() {
         ),
     },
     {
-      title: 'Thao tác',
+      title: tUi('Thao tác'),
       key: 'actions',
       width: 120,
       align: 'center',
@@ -326,8 +328,8 @@ export function ToeicTipsTab() {
               : undefined
           }
           onDelete={canDelete ? () => handleDelete(row) : undefined}
-          deleteTitle="Xóa mẹo làm bài này?"
-          deleteDescription="Mẹo sẽ được chuyển vào trạng thái xóa mềm."
+          deleteTitle={tUi('Xóa mẹo làm bài này?')}
+          deleteDescription={tUi('Mẹo sẽ được chuyển vào trạng thái xóa mềm.')}
         />
       ),
     },
@@ -352,14 +354,14 @@ export function ToeicTipsTab() {
               className="h-10 px-4 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white shadow-xs shadow-indigo-500/20 flex items-center gap-1.5 transition-all cursor-pointer"
             >
               <Plus className="w-4 h-4" />
-              <span>Thêm mẹo TOEIC mới</span>
+              <span>{tUi('Thêm mẹo TOEIC mới')}</span>
             </button>
           ) : undefined
         }
         search={query.search}
         onSearchChange={handleSearchChange}
-        searchLabel="Tìm kiếm mẹo TOEIC"
-        searchPlaceholder="Tìm theo tiêu đề, tóm tắt..."
+        searchLabel={tUi('Tìm kiếm mẹo TOEIC')}
+        searchPlaceholder={tUi('Tìm theo tiêu đề, tóm tắt...')}
         extraFilters={
           <>
             <CustomSelect<string[]>
@@ -373,7 +375,7 @@ export function ToeicTipsTab() {
               onChange={handleSkillChange}
               options={SKILL_OPTIONS}
               style={{ width: 180 }}
-              placeholder="Kỹ năng"
+              placeholder={tUi('Kỹ năng')}
             />
 
             <CustomSelect<string[]>
@@ -387,7 +389,7 @@ export function ToeicTipsTab() {
               onChange={handlePartChange}
               options={PART_OPTIONS}
               style={{ width: 190 }}
-              placeholder="Phần thi (Part)"
+              placeholder={tUi('Phần thi (Part)')}
             />
           </>
         }

@@ -4,6 +4,7 @@ import type { Topic } from '@/features/vocabulary/data/vocabulary.data'
 import { useCreateTopicMutation, useUpdateTopicMutation } from '@/features/vocabulary/hooks/use.vocabulary.admin.query'
 import { CustomSelect } from '@/components/custom.select'
 import { toast } from '@/store/toast.store'
+import { tUi, useUiLanguage } from '@/i18n/ui.text'
 
 interface TopicFormModalProps {
   isOpen: boolean
@@ -18,6 +19,7 @@ export function TopicFormModal({
   topic,
   onSuccess,
 }: TopicFormModalProps) {
+  useUiLanguage()
   const isEditing = Boolean(topic?.id || topic?._id)
   const createMutation = useCreateTopicMutation()
   const updateMutation = useUpdateTopicMutation()
@@ -72,7 +74,7 @@ export function TopicFormModal({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!nameVi.trim() || !nameEn.trim()) {
-      toast.error('Vui lòng nhập tên chủ đề bằng cả tiếng Việt và tiếng Anh')
+      toast.error(tUi('Vui lòng nhập tên chủ đề bằng cả tiếng Việt và tiếng Anh'))
       return
     }
 
@@ -94,16 +96,16 @@ export function TopicFormModal({
       if (isEditing && (topic?.id || topic?._id)) {
         const id = topic.id || topic._id || ''
         await updateMutation.mutateAsync({ id, payload })
-        toast.success('Cập nhật chủ đề thành công!')
+        toast.success(tUi('Cập nhật chủ đề thành công!'))
       } else {
         await createMutation.mutateAsync(payload)
-        toast.success('Tạo chủ đề mới thành công!')
+        toast.success(tUi('Tạo chủ đề mới thành công!'))
       }
       onSuccess?.()
       onClose()
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Có lỗi xảy ra'
-      toast.error(`Thao tác thất bại: ${msg}`)
+      const msg = err instanceof Error ? err.message : tUi('Có lỗi xảy ra')
+      toast.error(tUi('Thao tác thất bại: {{v0}}', { v0: msg }))
     }
   }
 
@@ -124,10 +126,10 @@ export function TopicFormModal({
             </div>
             <div>
               <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
-                {isEditing ? 'Chỉnh Sửa Chủ Đề Từ Vựng' : 'Tạo Chủ Đề Từ Vựng Mới'}
+                {isEditing ? tUi('Chỉnh Sửa Chủ Đề Từ Vựng') : tUi('Tạo Chủ Đề Từ Vựng Mới')}
               </h3>
               <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                {isEditing ? `ID: ${topic?.id || topic?._id}` : 'Nhập thông tin phân loại chủ đề từ vựng'}
+                {isEditing ? `ID: ${topic?.id || topic?._id}` : tUi('Nhập thông tin phân loại chủ đề từ vựng')}
               </p>
             </div>
           </div>
@@ -143,21 +145,21 @@ export function TopicFormModal({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1">
               <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                Tên chủ đề (Việt) <span className="text-rose-500">*</span>
+                {tUi('Tên chủ đề (Việt)')} <span className="text-rose-500">*</span>
               </label>
               <input
                 type="text"
                 required
                 value={nameVi}
                 onChange={(e) => setNameVi(e.target.value)}
-                placeholder="VD: Kinh doanh & Thương mại"
+                placeholder={tUi('VD: Kinh doanh & Thương mại')}
                 className="w-full h-9 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:border-indigo-500"
               />
             </div>
 
             <div className="space-y-1">
               <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                Tên tiếng Anh <span className="text-rose-500">*</span>
+                {tUi('Tên tiếng Anh')} <span className="text-rose-500">*</span>
               </label>
               <input
                 type="text"
@@ -173,7 +175,7 @@ export function TopicFormModal({
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div className="space-y-1">
               <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                Slug (Định danh)
+                {tUi('Slug (Định danh)')}
               </label>
               <input
                 type="text"
@@ -193,13 +195,13 @@ export function TopicFormModal({
                 value={cefrLevel}
                 onChange={setCefrLevel}
                 options={[
-                  { value: 'A1', label: 'A1 - Sơ cấp' },
-                  { value: 'A2', label: 'A2 - Tiền trung cấp' },
-                  { value: 'B1', label: 'B1 - Trung cấp' },
-                  { value: 'B1-B2', label: 'B1-B2 - Trung & Trên trung cấp' },
-                  { value: 'B2', label: 'B2 - Trên trung cấp' },
-                  { value: 'C1', label: 'C1 - Cao cấp' },
-                  { value: 'C2', label: 'C2 - Thành thạo' },
+                  { value: 'A1', label: tUi('A1 - Sơ cấp') },
+                  { value: 'A2', label: tUi('A2 - Tiền trung cấp') },
+                  { value: 'B1', label: tUi('B1 - Trung cấp') },
+                  { value: 'B1-B2', label: tUi('B1-B2 - Trung & Trên trung cấp') },
+                  { value: 'B2', label: tUi('B2 - Trên trung cấp') },
+                  { value: 'C1', label: tUi('C1 - Cao cấp') },
+                  { value: 'C2', label: tUi('C2 - Thành thạo') },
                 ]}
                 className="w-full"
               />
@@ -207,13 +209,13 @@ export function TopicFormModal({
 
             <div className="space-y-1">
               <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                Biểu tượng / Icon
+                {tUi('Biểu tượng / Icon')}
               </label>
               <input
                 type="text"
                 value={iconUrl}
                 onChange={(e) => setIconUrl(e.target.value)}
-                placeholder="Emoji hoặc link ảnh"
+                placeholder={tUi('Emoji hoặc link ảnh')}
                 className="w-full h-9 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:border-indigo-500"
               />
             </div>
@@ -221,20 +223,20 @@ export function TopicFormModal({
 
           <div className="space-y-1">
             <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-              Mô tả tiếng Việt
+              {tUi('Mô tả tiếng Việt')}
             </label>
             <textarea
               rows={2}
               value={descriptionVi}
               onChange={(e) => setDescriptionVi(e.target.value)}
-              placeholder="Mô tả phạm vi từ vựng theo chủ đề này..."
+              placeholder={tUi('Mô tả phạm vi từ vựng theo chủ đề này...')}
               className="w-full p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:border-indigo-500"
             />
           </div>
 
           <div className="space-y-1">
             <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-              Mô tả tiếng Anh
+              {tUi('Mô tả tiếng Anh')}
             </label>
             <textarea
               rows={2}
@@ -249,8 +251,8 @@ export function TopicFormModal({
             <div className="flex items-center gap-2">
               <Sparkles className="w-4 h-4 text-amber-500" />
               <div>
-                <div className="text-xs font-semibold text-slate-800 dark:text-slate-200">Chủ đề nổi bật</div>
-                <div className="text-[10px] text-slate-400">Hiển thị ưu tiên trên trang chủ và danh mục</div>
+                <div className="text-xs font-semibold text-slate-800 dark:text-slate-200">{tUi('Chủ đề nổi bật')}</div>
+                <div className="text-[10px] text-slate-400">{tUi('Hiển thị ưu tiên trên trang chủ và danh mục')}</div>
               </div>
             </div>
             <label className="relative inline-flex items-center cursor-pointer">
@@ -271,14 +273,14 @@ export function TopicFormModal({
               disabled={isSubmitting}
               className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
             >
-              Hủy
+              {tUi('Hủy')}
             </button>
             <button
               type="submit"
               disabled={isSubmitting}
               className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-60 text-white text-xs font-bold shadow-xs transition-all cursor-pointer"
             >
-              {isSubmitting ? 'Đang lưu...' : isEditing ? 'Cập nhật chủ đề' : 'Tạo chủ đề'}
+              {isSubmitting ? tUi('Đang lưu...') : isEditing ? tUi('Cập nhật chủ đề') : tUi('Tạo chủ đề')}
             </button>
           </div>
         </form>

@@ -5,8 +5,10 @@ import { progressService } from '@/features/progress/services/progress.service'
 import { BetterStackMonitoringTab } from '@/features/progress/components/better.stack.monitoring.tab'
 import type { BetterStackMonitoringData } from '@/types/api.types'
 import { toast } from '@/store/toast.store'
+import { tUi, useUiLanguage } from '@/i18n/ui.text'
 
 export function BetterStackMonitoringPage() {
+  useUiLanguage()
   const [data, setData] = useState<BetterStackMonitoringData | null>(null)
   const [isLoading, setIsLoading] = useState<boolean>(true)
   const [autoRefreshInterval, setAutoRefreshInterval] = useState<number>(3)
@@ -36,7 +38,7 @@ export function BetterStackMonitoringPage() {
     } catch (err) {
       console.warn('Error loading BetterStack monitoring:', err)
       if (!isSilent) {
-        toast.error('Không thể tải dữ liệu BetterStack Monitoring')
+        toast.error(tUi('Không thể tải dữ liệu BetterStack Monitoring'))
       }
     } finally {
       if (!isSilent) setIsLoading(false)

@@ -7,6 +7,7 @@ import { StatCard } from '@/components/stat.card'
 import { isStaffRole } from '@/features/rbac/utils/rbac.access'
 import { AssignRoleMemberList } from '@/features/rbac/components/assign.role.member.list'
 import { AssignRolePanel } from '@/features/rbac/components/assign.role.panel'
+import { tUi, useUiLanguage } from '@/i18n/ui.text'
 
 interface AssignRoleTabProps {
   users: UserProfile[]
@@ -39,6 +40,7 @@ export function AssignRoleTab({
   isUsersLoading = false,
   isRolesLoading = false,
 }: AssignRoleTabProps) {
+  useUiLanguage()
   const stats = useMemo(() => {
     const staffCount = users.filter((u) => isStaffRole(u.role)).length
     const activeRolesCount = roles.filter((r) => r.is_active !== false).length
@@ -56,12 +58,12 @@ export function AssignRoleTab({
     <div className="space-y-6">
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <StatCard
-          title="Thành viên hiển thị"
+          title={tUi('Thành viên hiển thị')}
           value={stats.totalUsers}
           subtitle={
             userSearch.trim()
-              ? `Khớp với từ khóa "${userSearch.trim()}"`
-              : `${stats.learnerCount} học viên · ${stats.staffCount} nhân sự`
+              ? tUi('Khớp với từ khóa "{{v0}}"', { v0: userSearch.trim() })
+              : tUi('{{v0}} học viên · {{v1}} nhân sự', { v0: stats.learnerCount, v1: stats.staffCount })
           }
           icon={Users}
           color="indigo"
@@ -69,18 +71,18 @@ export function AssignRoleTab({
         />
 
         <StatCard
-          title="Nhân sự quản trị & giảng dạy"
+          title={tUi('Nhân sự quản trị & giảng dạy')}
           value={stats.staffCount}
-          subtitle="Tài khoản giữ vai trò nội bộ & giảng viên"
+          subtitle={tUi('Tài khoản giữ vai trò nội bộ & giảng viên')}
           icon={ShieldCheck}
           color="blue"
           loading={isUsersLoading && users.length === 0}
         />
 
         <StatCard
-          title="Vai trò đang hoạt động"
+          title={tUi('Vai trò đang hoạt động')}
           value={stats.activeRolesCount}
-          subtitle={`Trên tổng số ${stats.totalRolesCount} vai trò đã cấu hình`}
+          subtitle={tUi('Trên tổng số {{v0}} vai trò đã cấu hình', { v0: stats.totalRolesCount })}
           icon={KeyRound}
           color="emerald"
           loading={isRolesLoading && roles.length === 0}

@@ -21,6 +21,7 @@ import type {
   ScorePolicy,
 } from '@/features/submissions/helpers/teacher.grading'
 import type { DiscrepantArea } from '@/features/submissions/helpers/grading.comparison'
+import { tUi, useUiLanguage } from '@/i18n/ui.text'
 
 export function TeacherRubricEditor({
   rubric,
@@ -43,6 +44,7 @@ export function TeacherRubricEditor({
   flaggedAreas?: DiscrepantArea[]
   fieldIdPrefix?: string
 }) {
+  useUiLanguage()
   const criteria = Array.isArray(rubric.criteria) ? rubric.criteria : []
   const speaking =
     rubric.skill === 'SPEAKING' || Boolean(rubric.task_policy?.version?.startsWith('speaking-task-gate-'))
@@ -52,7 +54,7 @@ export function TeacherRubricEditor({
       disabled={disabled}
       className={`min-w-0 space-y-5 border-0 p-0 ${disabled ? 'select-none opacity-75' : ''}`}
     >
-      <legend className="sr-only">Phiếu chấm của giáo viên</legend>
+      <legend className="sr-only">{tUi('Phiếu chấm của giáo viên')}</legend>
       <div className="space-y-3 rounded-xl bg-slate-50 p-4 dark:bg-slate-950/30">
         <div className="flex items-start gap-2.5">
           <Info aria-hidden="true" className="mt-1 size-4 shrink-0 text-indigo-500" />
@@ -62,22 +64,22 @@ export function TeacherRubricEditor({
         </div>
         <details className="text-xs text-slate-500 dark:text-slate-400">
           <summary className="w-fit cursor-pointer rounded font-medium outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">
-            Thông tin rubric
+            {tUi('Thông tin rubric')}
           </summary>
-          <p className="mt-2 break-all">Rubric đã lưu: {rubric.version}</p>
+          <p className="mt-2 break-all">{tUi('Rubric đã lưu:')} {rubric.version}</p>
         </details>
       </div>
       {!!Object.keys(value.aiFeedback || {}).length && (
         <GradingFormSection
           icon={Sparkles}
-          title="Kiểm duyệt nhận xét AI"
-          description="Đã điền theo kết quả AI. Đối chiếu bài gốc, bỏ chọn nhận xét sai hoặc sửa nội dung trước khi lưu. Điểm và dẫn chứng bên dưới cũng có thể chỉnh lại."
+          title={tUi('Kiểm duyệt nhận xét AI')}
+          description={tUi('Đã điền theo kết quả AI. Đối chiếu bài gốc, bỏ chọn nhận xét sai hoặc sửa nội dung trước khi lưu. Điểm và dẫn chứng bên dưới cũng có thể chỉnh lại.')}
         >
           <div className="grid min-w-0 gap-4 md:grid-cols-2">
             {Object.entries(value.aiFeedback || {}).map(([key, comment]) => (
               <div key={key} className="min-w-0 space-y-3">
                 <GradingCheckbox
-                  label={`${criteria.find((c) => c.key === key)?.label || key} · AI đề xuất`}
+                  label={tUi('{{v0}} · AI đề xuất', { v0: criteria.find((c) => c.key === key)?.label || key })}
                   checked={value.selectedAiFeedback?.includes(key) || false}
                   onChange={(e) =>
                     onChange({
@@ -90,9 +92,7 @@ export function TeacherRubricEditor({
                 />
                 {value.selectedAiFeedback?.includes(key) && (
                   <GradingTextArea
-                    label={`Sửa nhận xét AI: ${
-                      criteria.find((c) => c.key === key)?.label || key
-                    }`}
+                    label={tUi('Sửa nhận xét AI: {{v0}}', { v0: criteria.find((c) => c.key === key)?.label || key })}
                     maxLength={3000}
                     rows={3}
                     value={comment}
@@ -121,8 +121,8 @@ export function TeacherRubricEditor({
       {!!rubric.quick_feedback?.length && (
         <GradingFormSection
           icon={ListChecks}
-          title="Nhận định chọn nhanh"
-          description="Chọn các lỗi đã xác nhận từ bài gốc. Các lựa chọn tạo nhận xét, không tự trừ điểm."
+          title={tUi('Nhận định chọn nhanh')}
+          description={tUi('Chọn các lỗi đã xác nhận từ bài gốc. Các lựa chọn tạo nhận xét, không tự trừ điểm.')}
         >
           <div className="grid min-w-0 gap-2.5 sm:grid-cols-2 xl:grid-cols-3">
             {rubric.quick_feedback.map((item) => (
@@ -162,24 +162,24 @@ export function TeacherRubricEditor({
             </span>
             <div>
               <h3 className="text-sm font-semibold text-indigo-950 dark:text-indigo-100">
-                Kết quả chấm của giáo viên
+                {tUi('Kết quả chấm của giáo viên')}
               </h3>
               <p
                 aria-live="polite"
                 className="mt-1 text-xs leading-5 text-slate-500 dark:text-slate-400"
               >
                 {pending
-                  ? 'Đang kiểm tra điểm trên máy chủ…'
+                  ? tUi('Đang kiểm tra điểm trên máy chủ…')
                   : calculated
-                  ? 'Điểm tổng đã được tính theo rubric.'
-                  : 'Nhập đủ phiếu chấm để tính điểm.'}
+                  ? tUi('Điểm tổng đã được tính theo rubric.')
+                  : tUi('Nhập đủ phiếu chấm để tính điểm.')}
               </p>
             </div>
           </div>
           {calculated && !pending && (
             <p
               className="text-3xl font-bold tabular-nums tracking-tight text-indigo-700 dark:text-indigo-300"
-              aria-label={`Điểm giáo viên: ${calculated.raw}/${rubric.max_score}`}
+              aria-label={tUi('Điểm giáo viên: {{v0}}/{{v1}}', { v0: calculated.raw, v1: rubric.max_score })}
               aria-live="polite"
               aria-atomic="true"
             >
@@ -192,7 +192,7 @@ export function TeacherRubricEditor({
         </div>
         {calculated && !pending && rubric.standard === 'TOEIC' && (
           <p className="text-xs text-slate-500 dark:text-slate-400">
-            Tỷ lệ nội bộ {calculated.overall}/100
+            {tUi('Tỷ lệ nội bộ')} {calculated.overall}/100
           </p>
         )}
         {error && (
@@ -206,21 +206,18 @@ export function TeacherRubricEditor({
         )}
         {calculated?.score_policy?.applied_cap === 0 && (
           <p className="text-sm leading-6 text-slate-600 dark:text-slate-300">
-            Điểm trước điều kiện: {calculated.score_policy.pre_policy_score}; điểm cuối: 0 do không
-            thực hiện nhiệm vụ.
+            {tUi('Điểm trước điều kiện:')} {calculated.score_policy.pre_policy_score}{tUi('; điểm cuối: 0 do không thực hiện nhiệm vụ.')}
           </p>
         )}
         {calculated?.score_policy?.applied_cap != null &&
           calculated.score_policy.applied_cap > 0 && (
             <p className="text-sm leading-6 text-slate-600 dark:text-slate-300">
-              Điểm trước điều kiện: {calculated.score_policy.pre_policy_score}; trần theo mức thực
-              hiện nhiệm vụ: {calculated.score_policy.applied_cap}; điểm cuối: {calculated.raw}.
+              {tUi('Điểm trước điều kiện:')} {calculated.score_policy.pre_policy_score}{tUi('; trần theo mức thực hiện nhiệm vụ:')} {calculated.score_policy.applied_cap}{tUi('; điểm cuối:')} {calculated.raw}.
             </p>
           )}
         <p className="flex items-start gap-2 border-t border-indigo-100 pt-3 text-xs leading-5 text-slate-500 dark:border-indigo-900 dark:text-slate-400">
           <ShieldCheck aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-          Điểm tổng được kiểm tra và tính lại trên máy chủ. Nhận xét phải giải thích căn cứ chấm từ
-          bài làm gốc.
+          {tUi('Điểm tổng được kiểm tra và tính lại trên máy chủ. Nhận xét phải giải thích căn cứ chấm từ bài làm gốc.')}
         </p>
       </div>
     </fieldset>

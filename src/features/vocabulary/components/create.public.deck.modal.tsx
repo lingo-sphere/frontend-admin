@@ -1,6 +1,7 @@
 // Modal tạo mới bộ thẻ từ vựng công khai trong hệ thống từ vựng.
 
 import { X } from 'lucide-react'
+import { tUi, useUiLanguage } from '@/i18n/ui.text'
 
 interface CreatePublicDeckModalProps {
   isOpen: boolean
@@ -21,6 +22,7 @@ export function CreatePublicDeckModal({
   onClose,
   onSubmit,
 }: CreatePublicDeckModalProps) {
+  useUiLanguage()
   if (!isOpen) return null
 
   return (
@@ -31,7 +33,7 @@ export function CreatePublicDeckModal({
       >
         <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
           <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
-            Tạo Bộ Thẻ Công Khai Mới
+            {tUi('Tạo Bộ Thẻ Công Khai Mới')}
           </h3>
           <button onClick={onClose} className="text-slate-400 hover:text-slate-600">
             <X className="w-4 h-4" />
@@ -41,27 +43,27 @@ export function CreatePublicDeckModal({
         <form onSubmit={onSubmit} className="space-y-4">
           <div className="space-y-1">
             <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-              Tên bộ thẻ <span className="text-rose-500">*</span>
+              {tUi('Tên bộ thẻ')} <span className="text-rose-500">*</span>
             </label>
             <input
               type="text"
               required
               value={title}
               onChange={(e) => onTitleChange(e.target.value)}
-              placeholder="VD: 300 Từ vựng TOEIC Part 1 - Picture Description"
+              placeholder={tUi('VD: 300 Từ vựng TOEIC Part 1 - Picture Description')}
               className="w-full h-10 px-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:border-indigo-500"
             />
           </div>
 
           <div className="space-y-1">
             <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-              Mô tả ngắn
+              {tUi('Mô tả ngắn')}
             </label>
             <textarea
               rows={3}
               value={description}
               onChange={(e) => onDescriptionChange(e.target.value)}
-              placeholder="Mô tả mục tiêu học tập và đối tượng phù hợp..."
+              placeholder={tUi('Mô tả mục tiêu học tập và đối tượng phù hợp...')}
               className="w-full p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:border-indigo-500"
             />
           </div>
@@ -72,13 +74,13 @@ export function CreatePublicDeckModal({
               onClick={onClose}
               className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
             >
-              Hủy
+              {tUi('Hủy')}
             </button>
             <button
               type="submit"
               className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shadow-xs cursor-pointer"
             >
-              Tạo bộ thẻ
+              {tUi('Tạo bộ thẻ')}
             </button>
           </div>
         </form>
