@@ -161,6 +161,15 @@ export const CourseTestSessionSchema = z.object({
     feedback: z.string().optional(),
   }).passthrough()).default([]),
   result: z.record(z.string(), z.unknown()).nullish(),
+  toeic_estimate: z.object({
+    scoring_version: z.string(),
+    listening_scaled_score: z.number().nullable(),
+    reading_scaled_score: z.number().nullable(),
+    speaking_scaled_score: z.number().nullable(),
+    writing_scaled_score: z.number().nullable(),
+    total_scaled_score: z.number().nullable(),
+    sw_total_scaled_score: z.number().nullable(),
+  }).nullish(),
 }).passthrough()
 
 export const CourseTestSessionListSchema = z.array(CourseTestSessionSchema)

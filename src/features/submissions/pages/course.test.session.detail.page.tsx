@@ -32,6 +32,7 @@ import { toast } from '@/store/toast.store'
 import { GradingWorkspace } from '@/features/submissions/components/grading.workspace'
 import { usePermission } from '@/features/rbac/hooks/use.permission'
 import { tUi } from '@/i18n/ui.text'
+import { ToeicEstimateCard } from '@/components/toeic.estimate'
 
 const getTestTypeName = (type: string, isVi: boolean) => {
   if (type === 'challenge') return isVi ? 'Thử thách đầu chương' : 'Chapter Challenge'
@@ -516,6 +517,8 @@ function CourseAiSessionDetailPage({
               </p>
             </div>
           </div>
+
+          <ToeicEstimateCard estimate={session.toeic_estimate} />
 
           {!comparisonOnly && <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xs space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-slate-100 dark:border-slate-800/80 pb-3.5">
