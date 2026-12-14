@@ -12,8 +12,6 @@ export default defineConfig({
   },
   optimizeDeps: {
     include: [
-      '@tanstack/react-table',
-      '@tanstack/react-form',
       '@tanstack/react-query',
     ],
   },

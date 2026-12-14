@@ -1,7 +1,7 @@
 // Modal nhắc nhở học tập dành cho học viên trong quản trị với hỗ trợ chọn kênh phát thông báo.
 
 import { useState, useEffect } from 'react'
-import { Bell, Send, X, Smartphone, Sparkles, Flame, Target, BookOpen, Mail, CheckCircle2, Globe } from 'lucide-react'
+import { Bell, Send, X, Smartphone, Sparkles, Flame, Target, BookOpen, Mail, CheckCircle2 } from 'lucide-react'
 import type { User } from '@/features/users/types/learner.types'
 import { notificationService } from '@/features/notifications/services/notification.service'
 import { toast } from '@/store/toast.store'

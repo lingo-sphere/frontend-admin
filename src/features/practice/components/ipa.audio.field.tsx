@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { AlertCircle, Loader2, Pause, Play } from 'lucide-react'
-import { Button, Input, Space, Tooltip, Upload } from 'antd'
+import { Button, Space, Tooltip, Upload } from 'antd'
 import { mediaService } from '@/features/media/services/media.service'
 import { resolveMediaUrl } from '@/lib/media.utils'
 import { toast } from '@/store/toast.store'

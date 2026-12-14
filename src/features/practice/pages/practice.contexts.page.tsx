@@ -1,6 +1,6 @@
 // Trang quản lý ngữ cảnh luyện tập (Practice Contexts) dành cho quản trị viên hỗ trợ song ngữ Anh - Việt.
 
-import React, { useCallback, useDeferredValue, useEffect, useMemo, useState } from 'react'
+import { useCallback, useDeferredValue, useEffect, useMemo, useState } from 'react'
 import {
   Alert,
   Badge,
