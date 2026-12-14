@@ -10,7 +10,9 @@ import {
   ChevronDown,
   ChevronUp,
   Plus,
+  Clock,
 } from 'lucide-react'
+import { NumberInput } from '@/components/number.input'
 import { ExamQuestionStudioEditor } from '@/features/courses/components/exam.question.studio.editor'
 import type { CourseFormData } from '@/features/courses/components/course.basic.info.tab'
 import { CourseFinalTestSkillsSection } from '@/features/courses/components/course.final.test.skills.section'
@@ -101,6 +103,24 @@ export function CourseFinalTestCard({
 
       {isExpanded && (
         <div className="p-5 sm:p-6 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-indigo-200/80 bg-indigo-50/40 p-4 dark:border-indigo-800 dark:bg-indigo-950/20">
+            <div className="flex items-center gap-3">
+              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-100 text-indigo-600 dark:bg-indigo-950 dark:text-indigo-300"><Clock size={20} /></span>
+              <div>
+                <label htmlFor="final-test-duration" className="text-sm font-bold text-slate-900 dark:text-slate-100">{isVi ? 'Thời gian làm bài cuối khóa' : 'Final test duration'}</label>
+                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{isVi ? 'Thời gian tổng cho toàn bộ bài thi, từ 1 đến 240 phút.' : 'Total time for the entire exam, from 1 to 240 minutes.'}</p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2">
+              <NumberInput id="final-test-duration" min={1} max={240} step={1} fallbackValue={60}
+                value={formData.assessment_config?.duration_minutes ?? formData.final_test_duration_minutes ?? 60}
+                onChange={value => onChange({ final_test_duration_minutes: value,
+                  ...(formData.assessment_config?.duration_minutes !== undefined ? { assessment_config: { ...formData.assessment_config, duration_minutes: value } } : {}),
+                })}
+                className="h-11 w-24 rounded-full border border-indigo-200 bg-white px-3 text-center text-base font-bold text-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 dark:border-indigo-700 dark:bg-slate-900 dark:text-indigo-300" />
+              <span className="text-xs font-semibold text-indigo-600 dark:text-indigo-300">{isVi ? 'phút' : 'minutes'}</span>
+            </div>
+          </div>
           <div className="rounded-xl border border-slate-200/80 bg-white/90 p-4 sm:p-5 dark:border-slate-800 dark:bg-slate-900/90 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="space-y-1.5">
               <div className="flex items-center gap-2">

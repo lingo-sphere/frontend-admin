@@ -188,6 +188,7 @@ export interface Lesson {
 }
 
 export interface CourseModule {
+  assessment_config?: Record<string, unknown> | null
   _id: string
   id?: string
   course_id: string

@@ -10,6 +10,7 @@ import { tUi, useUiLanguage } from '@/i18n/ui.text'
 const { TextArea } = Input
 
 export interface CourseAssessmentConfig {
+  duration_minutes?: number
   comparison_group?: string
   measurement_profile_id?: string
   speaking?: {

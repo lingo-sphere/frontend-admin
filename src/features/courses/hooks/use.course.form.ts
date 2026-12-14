@@ -73,6 +73,7 @@ export function useCourseForm(editCourseId?: string, isVi: boolean = true) {
       author_title: resolvedTitle,
       author_bio: resolvedBio,
       final_test_passing_score: 70,
+      final_test_duration_minutes: 60,
       final_test_questions: [],
       final_test_audio_url: '',
       final_test_speaking_prompt: '',
@@ -145,6 +146,7 @@ export function useCourseForm(editCourseId?: string, isVi: boolean = true) {
                 : mIdx + 1,
             is_free_preview: Boolean(m.is_free_preview),
             challenge_test_exam_id: m.challenge_test_exam_id as string | undefined,
+            challenge_duration_minutes: typeof m.assessment_config?.duration_minutes === 'number' ? m.assessment_config.duration_minutes : m.challenge_duration_minutes ?? 15,
             challenge_passing_score:
               typeof m.challenge_passing_score === 'number' ? m.challenge_passing_score : 80,
             challenge_questions: (m.challenge_questions ||
@@ -246,6 +248,7 @@ export function useCourseForm(editCourseId?: string, isVi: boolean = true) {
           author_bio: (authorProfile?.bio || course.author_bio || '') as string,
           pre_test_exam_id: course.pre_test_exam_id as string | undefined,
           final_test_exam_id: course.final_test_exam_id as string | undefined,
+          final_test_duration_minutes: typeof course.assessment_config?.duration_minutes === 'number' ? course.assessment_config.duration_minutes : course.final_test_duration_minutes ?? 60,
           final_test_passing_score:
             typeof course.final_test_passing_score === 'number'
               ? course.final_test_passing_score
@@ -311,6 +314,7 @@ export function useCourseForm(editCourseId?: string, isVi: boolean = true) {
         author_bio: finalCourseInfo.author_bio || formData.author_bio || '',
         pre_test_exam_id: finalCourseInfo.pre_test_exam_id || formData.pre_test_exam_id || undefined,
         final_test_exam_id: finalCourseInfo.final_test_exam_id || formData.final_test_exam_id || undefined,
+        final_test_duration_minutes: finalCourseInfo.final_test_duration_minutes ?? formData.final_test_duration_minutes ?? 60,
         final_test_passing_score: Number(finalCourseInfo.final_test_passing_score ?? formData.final_test_passing_score) || 70,
         final_test_questions: finalCourseInfo.final_test_questions || formData.final_test_questions || [],
         final_test_audio_url: finalCourseInfo.final_test_audio_url || formData.final_test_audio_url || '',
@@ -347,6 +351,7 @@ export function useCourseForm(editCourseId?: string, isVi: boolean = true) {
             m.test_questions || m.post_mini_questions || m.challenge_questions || [],
           test_audio_url: m.test_audio_url || m.challenge_audio_url || m.audio_url || '',
           challenge_test_exam_id: m.challenge_test_exam_id,
+          challenge_duration_minutes: m.assessment_config?.duration_minutes ?? m.challenge_duration_minutes ?? m.duration_minutes ?? 15,
           challenge_passing_score:
             Number(m.passing_score) || Number(m.challenge_passing_score) || 70,
           challenge_questions: m.test_questions || m.challenge_questions || [],
