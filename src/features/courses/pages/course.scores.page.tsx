@@ -29,7 +29,7 @@ interface CourseScoresPageProps {
 
 export function CourseScoresPage({ courseId }: CourseScoresPageProps) {
   const navigate = useNavigate()
-  const { t, i18n } = useTranslation()
+  const { i18n } = useTranslation()
   const isVi = i18n.language === 'vi'
 
   const { data: courseInfo = null } = useAdminCourseDetailQuery(courseId)
@@ -395,7 +395,7 @@ export function CourseScoresPage({ courseId }: CourseScoresPageProps) {
                 setSearchTerm(e.target.value)
                 setCurrentPage(1)
               }}
-              placeholder={isVi ? 'Tìm theo tên học viên, email hoặc ID...' : 'Search by learner name, email, or ID...'}
+              placeholder={isVi ? 'Tìm theo tên học viên hoặc email...' : 'Search by learner name or email...'}
               className="w-full bg-transparent border-0 outline-none placeholder:text-slate-400 dark:placeholder:text-slate-500 p-0 text-xs focus:ring-0"
             />
             {searchTerm && (

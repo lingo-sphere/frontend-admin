@@ -99,7 +99,7 @@ export function IpaExerciseEditor({ id, type, readOnly, trash, onClose }: { id: 
           <Form.Item name={['minimal_pair', 'phoneme_contrast']} label={p("Cặp âm đối chiếu")}><Input placeholder={p("/ɪ/ – /iː/")} /></Form.Item>
         </> : <Form.Item name="options" label={p("Các lựa chọn (ít nhất 2 khi xuất bản)")}><Select mode="tags" placeholder={p("Nhập lựa chọn, nhấn Enter")} /></Form.Item>}
         <Form.Item name="correct_answer" label={p("Đáp án đúng")}><CustomSelect allowClear options={choices.map(value => ({ value }))} /></Form.Item>
-        <Form.Item name="audio_id" label={p("Audio mẫu (key hoặc media ID)")} rules={[mediaKeyRule]}><IpaAudioField onBusy={onBusy} /></Form.Item>
+        <Form.Item name="audio_id" label={p("Audio mẫu")} rules={[mediaKeyRule]}><IpaAudioField onBusy={onBusy} /></Form.Item>
       </Form>
     </>}
   </Drawer>

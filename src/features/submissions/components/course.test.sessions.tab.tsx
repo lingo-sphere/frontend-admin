@@ -33,7 +33,7 @@ import { progressService, type CourseTestSession } from '@/features/progress/ser
 import { evaluateDiscrepancy } from '@/features/submissions/helpers/grading.comparison'
 import { userService } from '@/features/users/services/user.service'
 import { meaningfulReviewerName, useReviewerNames } from '@/features/submissions/hooks/use.reviewer.names'
-import { uiLocale } from '@/i18n/ui.text'
+import { tUi, uiLocale, useUiLanguage } from '@/i18n/ui.text'
 
 const { RangePicker } = DatePicker
 
@@ -138,6 +138,7 @@ export function CourseTestSessionsTab({
   isLoadingCourses: boolean
   coursesError: Error | null
 }) {
+  useUiLanguage()
   const navigate = useNavigate()
   const client = useQueryClient()
   const reviewer = useAuthStore((s) => s.user?.user_id || s.profile?.user_id)
@@ -247,7 +248,7 @@ export function CourseTestSessionsTab({
       width: SUBMISSION_COLUMN_WIDTHS.student,
       render: (row) => (
         <SubmissionStudentCell
-          displayName={row.user_full_name || row.user_email || row.user_id || 'Học viên'}
+          displayName={row.user_full_name || row.user_email || tUi('Học viên')}
           email={row.user_email}
           userId={row.user_id}
           avatarSrc={row.user_avatar}
@@ -499,7 +500,7 @@ export function CourseTestSessionsTab({
           setSearch(value)
           setPage(1)
         }}
-        searchPlaceholder="Tìm email, mã học viên, khóa học..."
+        searchPlaceholder={tUi('Tìm theo tên học viên, email hoặc khóa học...')}
         filterSlot={
           <div className="flex flex-wrap items-center gap-2.5">
             <div className="w-56">

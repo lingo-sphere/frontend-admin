@@ -9,11 +9,13 @@ import { Download, RefreshCw } from 'lucide-react'
 import { api } from '@/services/api.client'
 import { CustomSelect } from '@/components/custom.select'
 import { azureLogsCsv, azureLogTime, type AzureSpeechLog, type AzureSpeechLogsResponse } from '@/features/settings/helpers/azure.speech.logs'
+import { useCachedUserLabels } from '@/hooks/use.cached.user.labels'
+import { tUi } from '@/i18n/ui.text'
 
 const today = () => dayjs(new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date()))
-const id = (value?: string) => <span className="break-all font-mono text-xs">{value || '—'}</span>
 
 export function AzureSpeechLogsCard() {
+  const userLabels = useCachedUserLabels()
   const { i18n } = useTranslation(), vi = (i18n.resolvedLanguage || i18n.language).startsWith('vi'), locale = vi ? 'vi-VN' : 'en-US'
   const [dates, setDates] = useState<[string, string]>([today().subtract(6, 'day').format('YYYY-MM-DD'), today().format('YYYY-MM-DD')])
   const [search, setSearch] = useState(''), [modes, setModes] = useState<string[]>([]), [selectedStatuses, setSelectedStatuses] = useState<string[]>([])
@@ -34,9 +36,8 @@ export function AzureSpeechLogsCard() {
   const timestamp = (value?: string) => azureLogTime(value, locale)
   const columns: ColumnsType<AzureSpeechLog> = [
     { title: vi ? 'Thời điểm (UTC+7)' : 'Time (UTC+7)', width: 175, render: (_, row) => <div className="whitespace-nowrap tabular-nums">{timestamp(row.created_at)}</div> },
-    { title: vi ? 'Người học' : 'Learner', dataIndex: 'user_id', width: 170, render: id },
-    { title: vi ? 'Bài / lượt thoại' : 'Exercise / turn', width: 240, render: (_, row) => <div><p className="font-medium">{row.exercise_title || row.exercise_type}</p>{id(row.exercise_id)}<p className="mt-1 text-xs text-slate-500">{row.turn_number ? `${vi ? 'Lượt' : 'Turn'} ${row.turn_number}` : vi ? 'Bài đơn' : 'Single recording'} · {vi ? 'Lần gọi' : 'Call'} {row.call_index}</p></div> },
-    { title: vi ? 'Mã lượt nộp' : 'Submission request', width: 190, dataIndex: 'request_id', render: id },
+    { title: vi ? 'Người học' : 'Learner', dataIndex: 'user_id', width: 170, render: value => userLabels.get(value) || tUi('Không có thông tin') },
+    { title: vi ? 'Bài / lượt thoại' : 'Exercise / turn', width: 240, render: (_, row) => <div><p className="font-medium">{row.exercise_title || row.exercise_type}</p><p className="mt-1 text-xs text-slate-500">{row.turn_number ? `${vi ? 'Lượt' : 'Turn'} ${row.turn_number}` : vi ? 'Bài đơn' : 'Single recording'} · {vi ? 'Lần gọi' : 'Call'} {row.call_index}</p></div> },
     { title: vi ? 'Cấu hình chấm' : 'Assessment', width: 160, render: (_, row) => <div><Tag>{row.mode === 'SCRIPTED' ? (vi ? 'Theo mẫu' : 'Scripted') : (vi ? 'Nói tự do' : 'Unscripted')}</Tag><p className="mt-1 text-xs">{row.region} · {row.locale}</p></div> },
     { title: vi ? 'Audio đã gửi' : 'Audio submitted', width: 140, render: (_, row) => <div className="tabular-nums">{number(row.audio_seconds_submitted)} s{row.provider_dispatched && row.audio_seconds_submitted == null && <div className="text-xs text-amber-600">{vi ? 'Chưa rõ thời lượng' : 'Duration unknown'}</div>}</div> },
     { title: vi ? 'Chi phí ước tính' : 'Estimated cost', width: 150, render: (_, row) => row.cost_usd_estimate == null ? <span>{vi ? 'Chưa có đơn giá' : 'Rate unavailable'}</span> : <span className="tabular-nums">${row.cost_usd_estimate.toFixed(6)}</span> },
@@ -58,7 +59,7 @@ export function AzureSpeechLogsCard() {
     {data && <p className="mb-4 text-xs text-slate-500">{vi ? 'Cấu hình backend:' : 'Backend configuration:'} {data.credentials_configured ? (vi ? 'đã có key và region' : 'key and region present') : (vi ? 'chưa đủ key/region' : 'key/region missing')} · {data.azure_enabled ? (vi ? 'cờ Azure đang bật' : 'Azure flag enabled') : (vi ? 'cờ Azure đang tắt' : 'Azure flag disabled')}</p>}
     <form className="mb-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-5" onSubmit={event => { event.preventDefault(); setPage(1); setFilters({ dates, q: search.trim(), mode: modes.join(','), status: selectedStatuses.join(',') }) }}>
       <label className="flex min-w-0 flex-col gap-1 text-sm">{vi ? 'Khoảng ngày (UTC+7)' : 'Date range (UTC+7)'}<DatePicker.RangePicker value={[dayjs(dates[0]), dayjs(dates[1])]} format="DD/MM/YYYY" allowClear={false} onChange={value => { if (value?.[0] && value[1]) setDates([value[0].format('YYYY-MM-DD'), value[1].format('YYYY-MM-DD')]) }} /></label>
-      <label className="flex min-w-0 flex-col gap-1 text-sm">{vi ? 'Người học / bài / mã lượt nộp' : 'Learner / exercise / request'}<Input value={search} maxLength={200} onChange={event => setSearch(event.target.value)} placeholder={vi ? 'Nhập tên hoặc mã' : 'Enter name or ID'} /></label>
+      <label className="flex min-w-0 flex-col gap-1 text-sm">{vi ? 'Người học / bài tập' : 'Learner / exercise'}<Input value={search} maxLength={200} onChange={event => setSearch(event.target.value)} placeholder={vi ? 'Nhập tên người học hoặc bài tập' : 'Enter learner or exercise name'} /></label>
       <div className="flex flex-col gap-1 text-sm"><span>{vi ? 'Chế độ' : 'Mode'}</span><CustomSelect<string[]> mode="multiple" allowClear size="sm" placeholder={vi ? 'Tất cả chế độ' : 'All modes'} value={modes} onChange={setModes} options={[{ value: 'SCRIPTED', label: vi ? 'Theo mẫu' : 'Scripted' }, { value: 'UNSCRIPTED', label: vi ? 'Nói tự do' : 'Unscripted' }]} /></div>
       <div className="flex flex-col gap-1 text-sm"><span>{vi ? 'Trạng thái' : 'Status'}</span><CustomSelect<string[]> mode="multiple" allowClear size="sm" placeholder={vi ? 'Tất cả trạng thái' : 'All statuses'} value={selectedStatuses} onChange={setSelectedStatuses} options={Object.entries(statuses).map(([value, label]) => ({ value, label }))} /></div>
       <Button className="self-end" type="primary" htmlType="submit" loading={isFetching}>{vi ? 'Áp dụng bộ lọc' : 'Apply filters'}</Button>
@@ -71,8 +72,7 @@ export function AzureSpeechLogsCard() {
       <Table<AzureSpeechLog> rowKey="_id" columns={columns} dataSource={data?.items || []} loading={isFetching} scroll={{ x: 1480 }} locale={{ emptyText: vi ? 'Chưa có nhật ký Azure trong bộ lọc đã chọn.' : 'No Azure usage logs match these filters.' }}
         pagination={{ current: page, pageSize, total: data?.total || 0, showSizeChanger: true, pageSizeOptions: [10, 20, 50, 100], showTotal: total => `${number(total, 0)} ${vi ? 'nhật ký' : 'records'}`, onChange: (next, size) => { setPage(size === pageSize ? next : 1); setPageSize(size) } }}
         expandable={{ expandedRowRender: row => <dl className="grid gap-3 text-sm sm:grid-cols-2 xl:grid-cols-3">{[
-          [vi ? 'Mã thực thi' : 'Execution ID', row._id], [vi ? 'Mã kết quả bài' : 'Attempt ID', row.attempt_id], [vi ? 'Log quota người học' : 'Learner quota log', row.learner_quota_log_id],
-          [vi ? 'Mã kết quả Azure' : 'Azure result ID', row.provider_result_id], [vi ? 'Gửi lúc (UTC+7)' : 'Dispatched (UTC+7)', timestamp(row.dispatched_at)], [vi ? 'Kết thúc (UTC+7)' : 'Completed (UTC+7)', timestamp(row.completed_at)],
+          [vi ? 'Gửi lúc (UTC+7)' : 'Dispatched (UTC+7)', timestamp(row.dispatched_at)], [vi ? 'Kết thúc (UTC+7)' : 'Completed (UTC+7)', timestamp(row.completed_at)],
           [vi ? 'Audio gốc (giây)' : 'Source audio seconds', number(row.audio_duration_seconds)], [vi ? 'Đơn giá ước tính USD/giờ' : 'Estimated USD/hour', number(row.estimated_rate_usd_per_hour, 6)],
           [vi ? 'Xử lý (ms)' : 'Processing (ms)', number(row.processing_time_ms, 0)], ['Prosody', row.prosody_enabled ? (vi ? 'Bật' : 'Enabled') : (vi ? 'Tắt' : 'Disabled')], [vi ? 'Phiên bản chấm' : 'Assessment version', row.assessment_version],
         ].map(([label, value]) => <div key={label}><dt className="text-xs text-slate-500">{label}</dt><dd className="mt-1 break-all">{value || '—'}</dd></div>)}</dl> }} />

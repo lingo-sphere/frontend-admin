@@ -74,7 +74,7 @@ export function IpaSymbolEditor({ id, readOnly, onClose }: { id: string; readOnl
         <Divider>{p("Audio từ ví dụ")}</Divider>
         {ipaAudioFields.slice(3).map((field, index) => <Form.Item key={field} name={field} label={[p("Audio ví dụ chung"), p("Ví dụ giọng Mỹ (US)"), p("Ví dụ giọng Anh (UK)")][index]} rules={[mediaKeyRule]}><IpaAudioField onBusy={onBusy} /></Form.Item>)}
       </Form>
-      <p className="text-xs text-slate-500">ID: {id} {p("· Phiên bản:")} {data?.revision || 0}</p>
+      <p className="text-xs text-slate-500">{p("· Phiên bản:")} {data?.revision || 0}</p>
     </>}
   </Drawer>
 }

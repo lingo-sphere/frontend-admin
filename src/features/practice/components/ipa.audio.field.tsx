@@ -222,14 +222,7 @@ export function IpaAudioField({
   return (
     <div className="space-y-2">
       <Space.Compact style={{ width: '100%' }}>
-        <Input
-          aria-label="Storage key audio"
-          placeholder={p('Key audio có sẵn hoặc tải file lên')}
-          value={value}
-          disabled={disabled || uploading}
-          allowClear
-          onChange={event => onChange?.(event.target.value)}
-        />
+        {value && <Button disabled={disabled || uploading} onClick={() => onChange?.('')}>{p('Gỡ liên kết')}</Button>}
         <Upload
           showUploadList={false}
           accept="audio/*,.mp3,.wav,.ogg,.m4a"

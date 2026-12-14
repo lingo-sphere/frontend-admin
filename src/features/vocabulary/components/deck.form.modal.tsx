@@ -127,7 +127,7 @@ export function DeckFormModal({
                 {isEditing ? tUi('Chỉnh Sửa Bộ Thẻ Flashcard') : tUi('Tạo Bộ Thẻ Flashcard Mới')}
               </h3>
               <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                {isEditing ? `ID: ${deck?.id || deck?._id}` : tUi('Tạo bộ thẻ luyện tập từ vựng ngắt quãng SRS')}
+                {tUi('Tạo bộ thẻ luyện tập từ vựng ngắt quãng SRS')}
               </p>
             </div>
           </div>

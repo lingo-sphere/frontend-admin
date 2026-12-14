@@ -129,7 +129,7 @@ export function TopicFormModal({
                 {isEditing ? tUi('Chỉnh Sửa Chủ Đề Từ Vựng') : tUi('Tạo Chủ Đề Từ Vựng Mới')}
               </h3>
               <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                {isEditing ? `ID: ${topic?.id || topic?._id}` : tUi('Nhập thông tin phân loại chủ đề từ vựng')}
+                {tUi('Nhập thông tin phân loại chủ đề từ vựng')}
               </p>
             </div>
           </div>

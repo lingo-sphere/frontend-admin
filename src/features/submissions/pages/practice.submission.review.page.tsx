@@ -42,6 +42,7 @@ import { GradingComparison } from '@/features/submissions/components/grading.com
 import { AiCriteriaEvaluationCard } from '@/features/submissions/components/ai.criteria.evaluation.card'
 import { teacherDraftFromAi } from '@/features/submissions/helpers/teacher.ai.draft'
 import { composeTeacherFeedback } from '@/features/submissions/helpers/teacher.quick.feedback'
+import { meaningfulReviewerName, useReviewerNames } from '@/features/submissions/hooks/use.reviewer.names'
 import { tUi, useUiLanguage } from '@/i18n/ui.text'
 
 function PracticeMediaRenderer({
@@ -253,6 +254,11 @@ function PracticeReviewContent({
   const canClaimPerm = can('POST', '/practice/admin/submissions/:skill/:id/claim')
   const canReviewPerm = can('POST', '/practice/admin/submissions/:skill/:id/review')
   const actor = { user_id: authUser?.user_id || authProfile?.user_id, role: authUser?.role || authProfile?.role }
+  const reviewerNames = useReviewerNames([item.review?.claimed_by])
+  const claimedTeacherName =
+    meaningfulReviewerName(item.review?.claimed_name, item.review?.claimed_by) ||
+    (item.review?.claimed_by ? reviewerNames.get(item.review.claimed_by) : undefined) ||
+    tUi('giáo viên khác')
   const ownsClaim = !comparisonOnly && canReviewPerm && item.review?.status === 'CLAIMED' && item.review.claimed_by === actor?.user_id
   const claim = useMutation({ mutationFn: (release: boolean) => practiceReviewService.claim(item.skill, item.id, release, item.revision),
     onSuccess: onDecisionSuccess, onError: (error: Error) => toast.error(error.message) })
@@ -562,9 +568,9 @@ function PracticeReviewContent({
                 <span className="text-slate-500 dark:text-slate-400">{isVi ? 'Học viên' : 'Learner'}</span>
                 <span
                   className="font-semibold text-slate-900 dark:text-slate-100 truncate max-w-[190px]"
-                  title={item.user_email || item.user_id}
+                  title={item.user_email || tUi('Học viên')}
                 >
-                  {item.user_email || item.user_id}
+                  {item.user_email || tUi('Học viên')}
                 </span>
               </div>
               <div className="flex items-center justify-between gap-2 py-2">
@@ -641,7 +647,7 @@ function PracticeReviewContent({
             requestedAt={item.review?.reason && item.review.requested_at ? practiceDateLabel(item.review.requested_at) : undefined}
             status={
               item.review?.status === 'CLAIMED'
-                ? tUi('Đang được {{v0}} xử lý. Đóng trang vẫn giữ quyền nhận chấm.', { v0: item.review.claimed_name || item.review.claimed_by })
+                ? tUi('Đang được {{v0}} xử lý. Đóng trang vẫn giữ quyền nhận chấm.', { v0: claimedTeacherName })
                 : item.review?.status === 'RESOLVED'
                   ? tUi('Lượt xử lý đã hoàn tất. Bạn đang xem kết quả và lịch sử.')
                   : item.review?.status === 'REQUESTED'
@@ -812,7 +818,7 @@ function PracticeReviewContent({
         {!ownsClaim && (
           <div role="status" className="rounded-xl border border-amber-200 bg-amber-50/80 px-4 py-3 text-xs sm:text-sm font-medium text-amber-900 dark:border-amber-800/70 dark:bg-amber-950/30 dark:text-amber-200">
             {item.review?.status === 'CLAIMED'
-              ? (isVi ? `Chế độ chỉ xem — Bài đang được ${item.review.claimed_name || item.review.claimed_by} nhận chấm.` : 'Read-only — This submission is claimed by another teacher.')
+              ? tUi('Chế độ chỉ xem — Bài đang được {{v0}} nhận chấm.', { v0: claimedTeacherName })
               : item.review?.status === 'RESOLVED'
                 ? (isVi ? 'Chế độ chỉ xem — Lượt chấm này đã hoàn tất.' : 'Read-only — This review has already been resolved.')
                 : (isVi ? 'Chế độ chỉ xem — Bấm nút “Nhận chấm” ở phía trên để mở khóa biểu mẫu chấm điểm.' : 'Read-only — Click “Claim” above to unlock the grading form.')}

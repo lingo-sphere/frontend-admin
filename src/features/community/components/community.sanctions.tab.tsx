@@ -101,9 +101,7 @@ export function CommunitySanctionsTab({
             <div className="font-semibold text-xs text-slate-900 dark:text-slate-100">
               {member.user_name}
             </div>
-            <div className="text-[11px] text-slate-400 font-mono">
-              User ID: {member.user_id}
-            </div>
+            
           </div>
         </div>
       ),
@@ -149,11 +147,6 @@ export function CommunitySanctionsTab({
           <p className="text-xs text-slate-700 dark:text-slate-300 break-words">
             {member.banned_reason || t('community.reasonDefault')}
           </p>
-          {member.banned_by && (
-            <span className="text-[10px] text-slate-400">
-              {t('community.byAdminMod', { id: member.banned_by.slice(-6) })}
-            </span>
-          )}
         </div>
       ),
     },

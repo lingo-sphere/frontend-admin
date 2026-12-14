@@ -21,7 +21,6 @@ export function AdminUserPreviewCard({
   role,
   roleDetail,
   status,
-  editUserId,
   isEditing,
 }: AdminUserPreviewCardProps) {
   useUiLanguage()
@@ -68,7 +67,7 @@ export function AdminUserPreviewCard({
             </h3>
           </div>
           <span className="text-[11px] font-semibold text-slate-400 font-mono">
-            {isEditing ? (editUserId ? `ID: ${editUserId.slice(-8)}` : tUi('Đang cập nhật')) : tUi('Hồ sơ mới')}
+            {isEditing ? tUi('Đang cập nhật') : tUi('Hồ sơ mới')}
           </span>
         </div>
 

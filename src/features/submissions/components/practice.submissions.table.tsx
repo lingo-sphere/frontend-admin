@@ -33,7 +33,7 @@ import { practiceExerciseLabels } from '@/features/submissions/helpers/practice.
 import { practiceTeacherAssessment } from '@/features/submissions/helpers/practice.teacher.assessment'
 import { evaluateDiscrepancy } from '@/features/submissions/helpers/grading.comparison'
 import { userService } from '@/features/users/services/user.service'
-import { useReviewerNames } from '@/features/submissions/hooks/use.reviewer.names'
+import { meaningfulReviewerName, useReviewerNames } from '@/features/submissions/hooks/use.reviewer.names'
 import { tUi, useUiLanguage, uiLocale } from '@/i18n/ui.text'
 
 const { RangePicker } = DatePicker
@@ -117,8 +117,9 @@ export function PracticeSubmissionsTable({ skill, onOpenReview }: {
     staleTime: 60000,
   })
   const profilesMap = profilesQuery.data
-  // Tra tên giáo viên đã chấm cho các phiếu chỉ lưu reviewer_id
-  const reviewerNames = useReviewerNames(items.map((it) => practiceTeacherAssessment(it)?.reviewer_id))
+  const reviewerNames = useReviewerNames(
+    items.flatMap((it) => [practiceTeacherAssessment(it)?.reviewer_id, it.review?.claimed_by]),
+  )
 
   const retry = useMutation({
     mutationFn: (id: string) => practiceReviewService.retry(skill, id),
@@ -139,7 +140,7 @@ export function PracticeSubmissionsTable({ skill, onOpenReview }: {
       render: (item) => {
         const profile = profilesMap?.get(item.user_id)
         const displayName =
-          item.user_full_name || profile?.full_name || item.user_email || profile?.email || item.user_id || tUi('Học viên')
+          item.user_full_name || profile?.full_name || item.user_email || profile?.email || tUi('Học viên')
         const email = item.user_email || profile?.email || ''
         const avatarSrc = item.user_avatar || profile?.avatar_url || undefined
         return (
@@ -273,12 +274,16 @@ export function PracticeSubmissionsTable({ skill, onOpenReview }: {
           )
         }
         if (item.review?.status === 'CLAIMED') {
+          const claimedLabel =
+            meaningfulReviewerName(item.review.claimed_name, item.review.claimed_by) ||
+            (item.review.claimed_by ? reviewerNames.get(item.review.claimed_by) : undefined) ||
+            tUi('Giáo viên')
           return (
             <SubmissionStatusBadge
               label={tUi('Đang chấm')}
               tone="indigo"
               icon="clock"
-              tooltip={tUi('Đang chấm: {{v0}}', { v0: item.review.claimed_name || item.review.claimed_by || '' })}
+              tooltip={tUi('Đang chấm: {{v0}}', { v0: claimedLabel })}
             />
           )
         }
@@ -431,7 +436,7 @@ export function PracticeSubmissionsTable({ skill, onOpenReview }: {
           setSearch(value)
           setPage(1)
         }}
-        searchPlaceholder={tUi('Tìm email, mã học viên hoặc tên bài...')}
+        searchPlaceholder={tUi('Tìm theo tên học viên, email hoặc tên bài...')}
         filterSlot={
           <div className="flex flex-wrap items-center gap-2.5">
             <div className="w-52">

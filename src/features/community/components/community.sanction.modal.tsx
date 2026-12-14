@@ -192,9 +192,6 @@ export function CommunitySanctionModal({
                         </span>
                       )}
                     </div>
-                    <span className="text-[11px] text-slate-400 font-mono">
-                      ID: {initialTargetUser.user_id}
-                    </span>
                   </div>
                 </div>
                 <span className="text-[10px] font-semibold px-2 py-1 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-900/50 flex-shrink-0">

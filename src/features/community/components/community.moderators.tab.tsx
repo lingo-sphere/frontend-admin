@@ -121,9 +121,7 @@ export function CommunityModeratorsTab({
             <div className="font-semibold text-xs text-slate-900 dark:text-slate-100">
               {mod.user_name}
             </div>
-            <div className="text-[11px] text-slate-400 font-mono">
-              User ID: {mod.user_id}
-            </div>
+            
           </div>
         </div>
       ),

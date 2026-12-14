@@ -31,6 +31,7 @@ import { resolveMediaUrl, IMAGE_FALLBACK_PLACEHOLDER } from '@/features/media/ut
 import { toast } from '@/store/toast.store'
 import { GradingWorkspace } from '@/features/submissions/components/grading.workspace'
 import { usePermission } from '@/features/rbac/hooks/use.permission'
+import { tUi } from '@/i18n/ui.text'
 
 const getTestTypeName = (type: string, isVi: boolean) => {
   if (type === 'challenge') return isVi ? 'Thử thách đầu chương' : 'Chapter Challenge'
@@ -454,10 +455,10 @@ function CourseAiSessionDetailPage({
               </div>
               <div>
                 <p className="font-bold text-sm text-slate-900 dark:text-white truncate">
-                  {userProfile?.full_name || userProfile?.email || session.user_id}
+                  {userProfile?.full_name || userProfile?.email || tUi('Học viên')}
                 </p>
                 <p className="text-xs text-slate-400 truncate font-mono">
-                  {userProfile?.email || session.user_id}
+                  {userProfile?.email || '—'}
                 </p>
               </div>
             </div>

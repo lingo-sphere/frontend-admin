@@ -228,7 +228,7 @@ export function LearnerReminderTimeline({
                   {item.recipient_email && (
                     <div className="pt-2 border-t border-slate-200/60 dark:border-slate-700/60 flex items-center justify-between text-[11px] text-slate-400">
                       <span>{tUi('Địa chỉ nhận:')} <strong className="text-slate-600 dark:text-slate-300 font-medium">{item.recipient_email}</strong></span>
-                      <span className="font-mono text-[10px] text-slate-400">ID: {item.id.slice(-8)}</span>
+                      
                     </div>
                   )}
                 </div>

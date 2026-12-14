@@ -31,7 +31,12 @@ export function R2MediaPreviewCard({
   onRemove,
 }: R2MediaPreviewCardProps) {
   useUiLanguage()
-  const displayName = fileName || value.split('/').pop() || (isVi ? 'Tệp tin' : 'File')
+  const rawTail = value.split('/').pop()?.trim() || ''
+  const isOpaqueTail =
+    /^[0-9a-fA-F]{24}$/.test(rawTail) ||
+    /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}(?:\.[a-z0-9]+)?$/i.test(rawTail)
+  const displayName =
+    fileName || (!isOpaqueTail && rawTail ? rawTail : tUi('Tệp tin đã tải lên'))
   const resolvedUrl = resolveStreamUrl(value) || value
 
   return (

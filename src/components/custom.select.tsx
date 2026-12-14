@@ -386,11 +386,16 @@ export function CustomSelect<TValue = never>({
       const firstMatch = flatOptions.find(
         (opt) => opt.value !== undefined && String(opt.value) === String(selectedValues[0]),
       )
+      const fallbackSelectedLabel = loading
+        ? isVi
+          ? 'Đang tải...'
+          : 'Loading...'
+        : placeholder || (isVi ? 'Mục đã chọn' : 'Selected items')
       const singleItemLabel = firstMatch
         ? labelRender
           ? labelRender({ value: firstMatch.value, label: firstMatch.label })
-          : firstMatch.label ?? String(firstMatch.value)
-        : String(selectedValues[0])
+          : firstMatch.label ?? fallbackSelectedLabel
+        : fallbackSelectedLabel
 
       const summaryLabel =
         selectedValues.length === 1
@@ -435,7 +440,6 @@ export function CustomSelect<TValue = never>({
     }
 
     if (singleValue !== '' && singleValue !== undefined && singleValue !== null) {
-      const strVal = String(singleValue)
       if (loading) {
         return (
           <span className="truncate font-medium text-slate-400 dark:text-slate-500">
@@ -443,16 +447,9 @@ export function CustomSelect<TValue = never>({
           </span>
         )
       }
-      if (/^[0-9a-fA-F]{24}$/.test(strVal)) {
-        return (
-          <span className="truncate font-medium text-slate-400 dark:text-slate-500">
-            {defaultPlaceholder}
-          </span>
-        )
-      }
       return (
-        <span className="truncate font-semibold text-slate-800 dark:text-slate-100">
-          {strVal}
+        <span className="truncate font-medium text-slate-400 dark:text-slate-500">
+          {defaultPlaceholder}
         </span>
       )
     }

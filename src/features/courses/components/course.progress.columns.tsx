@@ -49,7 +49,7 @@ export function createCourseProgressColumns({
       minWidth: '280px',
       render: (st) => {
         const u = usersMap.get(st.user_id) || usersMap.get(String(st.user_id))
-        const displayName = u?.full_name || st.full_name || u?.email || st.email || st.user_id || tUi('Học viên')
+        const displayName = u?.full_name || st.full_name || u?.email || st.email || tUi('Học viên')
         const email = u?.email || st.email || ''
         const avatarSrc = u?.avatar_url || st.avatar_url || undefined
         const initials = (displayName.charAt(0) || 'H').toUpperCase()
@@ -73,8 +73,8 @@ export function createCourseProgressColumns({
               <div className="font-bold text-slate-900 dark:text-slate-100 truncate text-xs" title={displayName}>
                 {displayName}
               </div>
-              <div className="text-[11px] text-slate-400 truncate" title={email || st.user_id}>
-                {email || `ID: ${st.user_id.slice(-6)}`}
+              <div className="text-[11px] text-slate-400 truncate" title={email || undefined}>
+                {email || '—'}
               </div>
             </div>
           </div>

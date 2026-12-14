@@ -22,6 +22,16 @@ interface DashboardRecentActivityProps {
   isVietnamese: boolean
 }
 
+const TECHNICAL_ID_PATTERN = /^(?:[0-9a-f]{24}|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|usr_[a-z0-9_-]+)$/i
+
+function resolveActivityUserName(log: UserActivityLog, isVietnamese: boolean): string {
+  const rawName = log.userName?.trim() ?? ''
+  if (!rawName || rawName === log.userId || TECHNICAL_ID_PATTERN.test(rawName)) {
+    return log.userEmail?.trim() || (isVietnamese ? 'Học viên' : 'Learner')
+  }
+  return rawName
+}
+
 export function DashboardRecentActivity({
   activities = [],
   onViewAll,
@@ -115,6 +125,7 @@ export function DashboardRecentActivity({
                 activities.slice(0, 6).map((log) => {
                   const EventIcon = getEventIcon(log.actionType)
                   const avatarSrc = resolveMediaUrl(log.userAvatar)
+                  const displayName = resolveActivityUserName(log, isVietnamese)
 
                   return (
                     <tr
@@ -127,11 +138,11 @@ export function DashboardRecentActivity({
                           onClick={() => onSelectUser(log.userId ? log.userId : log.id)}
                         >
                           <div className="relative w-8 h-8 rounded-full bg-gradient-to-tr from-teal-500 to-indigo-600 text-white flex items-center justify-center font-bold text-xs ring-1 ring-black/5 dark:ring-white/10 shrink-0 overflow-hidden">
-                            <span>{(log.userName.trim() || '?').slice(0, 2).toUpperCase()}</span>
+                            <span>{(displayName.trim() || '?').slice(0, 2).toUpperCase()}</span>
                             {avatarSrc ? (
                               <img
                                 src={avatarSrc}
-                                alt={log.userName}
+                                alt={displayName}
                                 className="absolute inset-0 w-full h-full rounded-full object-cover"
                                 onError={(e) => {
                                   e.currentTarget.style.display = 'none'
@@ -141,7 +152,7 @@ export function DashboardRecentActivity({
                           </div>
                           <div className="min-w-0">
                             <p className="font-semibold text-slate-900 dark:text-slate-200 hover:text-teal-600 dark:hover:text-teal-400 transition-colors truncate">
-                              {log.userName}
+                              {displayName}
                             </p>
                             <p className="text-[10.5px] text-slate-400 dark:text-slate-500 truncate">
                               {log.userEmail}

@@ -6,6 +6,7 @@ import type { Notification } from '@/features/notifications/data/notifications.d
 import { formatTimeAgo } from '@/features/notifications/helpers/notification.helper'
 import { Popconfirm } from '@/components/popconfirm'
 import { tUi, useUiLanguage } from '@/i18n/ui.text'
+import { useCachedUserLabels } from '@/hooks/use.cached.user.labels'
 
 interface NotificationListItemProps {
   notification: Notification
@@ -15,7 +16,7 @@ interface NotificationListItemProps {
   onDelete: (id: string) => Promise<void> | void
 }
 
-function renderAudienceBadge(recipientId?: string) {
+function renderAudienceBadge(recipientId?: string, recipientName?: string) {
   if (!recipientId || recipientId === 'ALL' || recipientId === 'ALL_USERS') {
     return (
       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20">
@@ -51,7 +52,7 @@ function renderAudienceBadge(recipientId?: string) {
   return (
     <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
       <User className="w-3 h-3" />
-      <span>{recipientId}</span>
+      <span>{recipientName || tUi('Người nhận cụ thể')}</span>
     </span>
   )
 }
@@ -128,6 +129,7 @@ export function NotificationListItem({
   onDelete,
 }: NotificationListItemProps) {
   useUiLanguage()
+  const userLabels = useCachedUserLabels()
   const isRead = notification.is_read
   const isPinned = notification.is_pinned
 
@@ -170,7 +172,7 @@ export function NotificationListItem({
                 Ghim
               </span>
             )}
-            {renderAudienceBadge(notification.recipient_id)}
+            {renderAudienceBadge(notification.recipient_id, userLabels.get(notification.recipient_id))}
             {renderPriorityBadge(notification.priority)}
             <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400">
               {notification.notification_category}
@@ -192,7 +194,7 @@ export function NotificationListItem({
                 className="inline-flex items-center gap-1 text-[11px] font-semibold text-indigo-600 hover:text-indigo-700 dark:text-indigo-400 dark:hover:text-indigo-300 hover:underline cursor-pointer"
               >
                 <ExternalLink className="w-3 h-3" />
-                <span className="truncate max-w-xs">{notification.action_url}</span>
+                <span className="truncate max-w-xs">{tUi('Mở liên kết')}</span>
               </Link>
             )}
           </div>

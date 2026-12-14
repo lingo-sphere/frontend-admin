@@ -31,7 +31,7 @@ export function PostHogHeroBanner({
           <div className="space-y-2">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 backdrop-blur-md border border-white/20 text-xs font-bold uppercase tracking-wider text-teal-200">
               <span className="w-2 h-2 rounded-full bg-teal-400 animate-ping" />
-              <span>Project: Lingo Sphere Staging (ID: 585141)</span>
+              <span>Project: Lingo Sphere Staging</span>
             </div>
             <h2 className="text-2xl sm:text-3xl font-black tracking-tight">
               {isVi ? 'Phân Tích Trải Nghiệm Học Viên & Session Replay' : 'Learner Experience Analytics & Session Replay'}

@@ -8,6 +8,7 @@ import { Download, RefreshCw } from 'lucide-react'
 import { api } from '@/services/api.client'
 import { CustomSelect } from '@/components/custom.select'
 import { tUi, useUiLanguage, uiLocale } from '@/i18n/ui.text'
+import { useCachedUserLabels } from '@/hooks/use.cached.user.labels'
 
 type Execution = {
   model?: string | null; status?: string; input_tokens?: number | null; output_tokens?: number | null
@@ -34,12 +35,12 @@ const number = (value?: number | null) => value == null ? '—' : value.toLocale
 const status = (row: UsageRow) => !row.access_granted ? 'DENIED' : row.execution?.status || 'UNRESOLVED'
 const statusNames: Record<string, string> = { get DENIED() { return tUi('Bị từ chối') }, get SUCCESS() { return tUi('Thành công') }, get FAILED() { return tUi('Xử lý lỗi') }, get UNRESOLVED() { return tUi('Chưa có kết quả') } }
 const featureNames: Record<string, string> = { get EVALUATION() { return tUi('Chấm bài') }, get TRANSLATION() { return tUi('Dịch thuật') }, get CHAT() { return tUi('Trò chuyện') }, get TUTOR() { return tUi('Gia sư') }, get RAG() { return tUi('Tra cứu') } }
-const identifier = (value?: string) => <span className="break-all font-mono text-xs" title={value}>{value || '—'}</span>
 const hasBalance = (row: UsageRow) => row.audit_version && !['SUSPENDED', 'FEATURE_DISABLED'].includes(row.denial_reason || '')
 const vietnamToday = () => dayjs(new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date()))
 
 export function AiUsageLogsCard() {
   useUiLanguage()
+  const userLabels = useCachedUserLabels()
   const [dates, setDates] = useState<[string, string]>([vietnamToday().subtract(6, 'day').format('YYYY-MM-DD'), vietnamToday().format('YYYY-MM-DD')])
   const [search, setSearch] = useState('')
   const [features, setFeatures] = useState<string[]>([])
@@ -60,8 +61,8 @@ export function AiUsageLogsCard() {
   })
   const columns: ColumnsType<UsageRow> = [
     { title: tUi('Thời điểm (UTC+7)'), dataIndex: 'created_at', width: 175, render: value => <span className="whitespace-nowrap tabular-nums">{formatTime(value)}</span> },
-    { title: tUi('Người dùng'), dataIndex: 'user_id', width: 155, render: (value, row) => <div>{identifier(value)}<div className="mt-1 text-xs text-slate-500">{row.plan_type || tUi('Chưa rõ gói')}</div></div> },
-    { title: tUi('Bài tập / lượt truy cập'), width: 240, render: (_, row) => <div className="space-y-1"><div className="font-medium">{row.exercise_context?.exercise_title || row.exercise_context?.evaluation_type || featureNames[row.feature_type] || row.feature_type}</div><div className="text-xs text-slate-500">{row.source_service || 'DIRECT'} · {row.exercise_context?.exercise_type || row.exercise_context?.source_type || '—'}</div>{identifier(row.exercise_context?.exercise_id || row.source_id)}</div> },
+    { title: tUi('Người dùng'), dataIndex: 'user_id', width: 155, render: (value, row) => <div>{userLabels.get(value) || tUi('Không có thông tin')}<div className="mt-1 text-xs text-slate-500">{row.plan_type || tUi('Chưa rõ gói')}</div></div> },
+    { title: tUi('Bài tập / lượt truy cập'), width: 240, render: (_, row) => <div className="space-y-1"><div className="font-medium">{row.exercise_context?.exercise_title || row.exercise_context?.evaluation_type || featureNames[row.feature_type] || row.feature_type}</div><div className="text-xs text-slate-500">{row.source_service || 'DIRECT'} · {row.exercise_context?.exercise_type || row.exercise_context?.source_type || '—'}</div></div> },
     { title: tUi('Quota thực trừ'), width: 165, render: (_, row) => <div><div className="font-semibold">{row.quota_deducted == null ? tUi('Chưa xác định') : tUi('{{v0}} lượt', { v0: row.quota_deducted })}</div><div className="text-xs text-slate-500">{row.quota_unlimited ? tUi('Không giới hạn') : hasBalance(row) ? tUi('Còn {{v0}} / {{v1}} · {{v2}}', { v0: number(row.quota_remaining), v1: number(row.quota_limit), v2: row.quota_period === 'DAY' ? 'ngày' : 'tháng' }) : row.audit_version ? tUi('Không kiểm tra số dư') : tUi('Log cũ thiếu xác nhận trừ quota')}</div></div> },
     { title: tUi('Model thực dùng'), width: 180, render: (_, row) => <div className="break-all">{row.execution?.cache_hit ? <Tag color="blue">{tUi('Cache · không gọi model')}</Tag> : row.execution?.model || tUi('Chưa ghi nhận')}{row.execution?.cache_hit && row.execution.model && <div className="text-xs text-slate-500">{tUi('Nguồn:')} {row.execution.model}</div>}</div> },
     { title: tUi('Token ước tính'), width: 140, render: (_, row) => <div className="tabular-nums"><div>{tUi('Vào:')} {number(row.execution?.input_tokens)}</div><div>Ra: {number(row.execution?.output_tokens)}</div></div> },
@@ -88,7 +89,7 @@ export function AiUsageLogsCard() {
     </div>
     <form className="mb-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-5" onSubmit={event => { event.preventDefault(); setPage(1); setFilters({ dates, q: search.trim(), feature: features.join(','), status: states.join(',') }) }}>
       <label className="flex min-w-0 flex-col gap-1 text-sm">{tUi('Khoảng ngày (UTC+7)')}<DatePicker.RangePicker value={[dayjs(dates[0]), dayjs(dates[1])]} format="DD/MM/YYYY" allowClear={false} onChange={value => { if (value?.[0] && value[1]) setDates([value[0].format('YYYY-MM-DD'), value[1].format('YYYY-MM-DD')]) }} /></label>
-      <label className="flex min-w-0 flex-col gap-1 text-sm">{tUi('Người dùng / bài / model')}<Input value={search} maxLength={200} onChange={event => setSearch(event.target.value)} placeholder={tUi('Nhập mã hoặc tên bài tập')} /></label>
+      <label className="flex min-w-0 flex-col gap-1 text-sm">{tUi('Người dùng / bài / model')}<Input value={search} maxLength={200} onChange={event => setSearch(event.target.value)} placeholder={tUi('Nhập tên người dùng, bài tập hoặc model')} /></label>
       <div className="flex flex-col gap-1 text-sm"><span>{tUi('Chức năng')}</span><CustomSelect<string[]> mode="multiple" allowClear size="sm" placeholder={tUi('Tất cả chức năng')} value={features} onChange={setFeatures} options={Object.entries(featureNames).map(([value, label]) => ({ value, label }))} /></div>
       <div className="flex flex-col gap-1 text-sm"><span>{tUi('Trạng thái')}</span><CustomSelect<string[]> mode="multiple" allowClear size="sm" placeholder={tUi('Tất cả trạng thái')} value={states} onChange={setStates} options={Object.entries(statusNames).map(([value, label]) => ({ value, label }))} /></div>
       <Button className="self-end" type="primary" htmlType="submit" loading={isFetching}>{tUi('Áp dụng bộ lọc')}</Button>
@@ -101,13 +102,14 @@ export function AiUsageLogsCard() {
         locale={{ emptyText: tUi('Không có lượt truy cập AI trong bộ lọc đã chọn.') }}
         pagination={{ current: page, pageSize, total: data?.total || 0, showSizeChanger: true, pageSizeOptions: [10, 20, 50, 100], showTotal: total => tUi('{{v0}} lượt truy cập', { v0: total }), onChange: (next, size) => { setPage(size !== pageSize ? 1 : next); setPageSize(size) } }}
         expandable={{ expandedRowRender: row => <dl className="grid gap-3 text-sm sm:grid-cols-2 xl:grid-cols-3">
-          {Object.entries({ 'Mã nhật ký': row._id, 'Mã lượt nộp / nguồn': row.source_id, 'Mã bài tập / phiên thi': row.exercise_context?.exercise_id,
-            'Quota trước lượt truy cập': row.quota_unlimited ? 'Không giới hạn' : number(row.quota_before),
-            'Mã kết quả AI': row.execution?.evaluation_id, 'Hoàn tất lúc (UTC+7)': formatTime(row.execution?.completed_at),
-            'Thời gian xử lý': row.execution?.processing_time_ms == null ? 'Chưa ghi nhận' : `${number(row.execution.processing_time_ms)} ms`,
-            'Chi phí ước tính (USD)': row.execution?.cost_usd == null ? 'Chưa ghi nhận' : row.execution.cost_usd.toFixed(6),
-            'Lý do từ chối': row.denial_reason, 'Lỗi xử lý': row.execution?.error,
-          }).map(([label, value]) => <div key={label}><dt className="text-xs text-slate-500">{label}</dt><dd className="mt-1 break-all">{value || '—'}</dd></div>)}
+          {([
+            [tUi('Quota trước lượt truy cập'), row.quota_unlimited ? tUi('Không giới hạn') : number(row.quota_before)],
+            [tUi('Hoàn tất lúc (UTC+7)'), formatTime(row.execution?.completed_at)],
+            [tUi('Thời gian xử lý'), row.execution?.processing_time_ms == null ? tUi('Chưa ghi nhận') : `${number(row.execution.processing_time_ms)} ms`],
+            [tUi('Chi phí ước tính (USD)'), row.execution?.cost_usd == null ? tUi('Chưa ghi nhận') : row.execution.cost_usd.toFixed(6)],
+            [tUi('Lý do từ chối'), row.denial_reason],
+            [tUi('Lỗi xử lý'), row.execution?.error],
+          ] as Array<[string, string | undefined]>).map(([label, value]) => <div key={label}><dt className="text-xs text-slate-500">{label}</dt><dd className="mt-1 break-all">{value || '—'}</dd></div>)}
         </dl> }} />
     </>}
     <p className="mt-4 text-xs leading-5 text-slate-500">{tUi('Quota là số lượt thực trừ; gói không giới hạn có thể dùng AI mà không trừ lượt. Token và chi phí là ước tính của hệ thống. Log cũ thiếu dữ liệu được giữ là “Chưa xác định”; “Chưa có kết quả” không đồng nghĩa đã gọi model thành công. Số liệu tổng áp dụng cho bộ lọc; CSV chỉ xuất trang đang xem.')}{data && tUi(' Dữ liệu lấy lúc {{v0}} (UTC+7).', { v0: formatTime(data.generated_at) })}</p>

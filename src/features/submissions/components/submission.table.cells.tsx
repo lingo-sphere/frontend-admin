@@ -71,7 +71,6 @@ export interface SubmissionStudentCellProps {
 export function SubmissionStudentCell({
   displayName,
   email,
-  userId,
   avatarSrc,
 }: SubmissionStudentCellProps) {
   const initials = (displayName.charAt(0) || 'H').toUpperCase()
@@ -101,8 +100,8 @@ export function SubmissionStudentCell({
             {email}
           </p>
         ) : (
-          <p className="text-[11px] text-slate-400 font-mono truncate block w-full" title={userId}>
-            ID: {userId.slice(-6)}
+          <p className="text-[11px] text-slate-400 truncate block w-full">
+            —
           </p>
         )}
       </div>

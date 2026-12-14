@@ -239,7 +239,7 @@ export function AdminProfileHeader({
                 {' • '}
               </>
             ) : null}
-            {profileData.email} • ID: <span className="font-mono">{profileData.user_id}</span>
+            {profileData.email}
           </p>
 
           <div className="flex flex-wrap items-center justify-center sm:justify-start gap-4 pt-2 text-xs text-slate-600 dark:text-slate-400">

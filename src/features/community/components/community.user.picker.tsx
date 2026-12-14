@@ -26,7 +26,6 @@ export function CommunityUserPicker({
   multiple = false,
   selectedUsers = [],
   onSelectUsers,
-  manualUserId,
   onChangeManualUserId,
   disabledRoles = [],
   allowedRoles,
@@ -34,7 +33,6 @@ export function CommunityUserPicker({
 }: CommunityUserPickerProps) {
   const { t } = useTranslation()
   const [searchQuery, setSearchQuery] = useState('')
-  const [isManualInput, setIsManualInput] = useState(false)
 
   const { data: users = [], isLoading } = useQuery<UserProfile[]>({
     queryKey: ['community', 'picker-users'],
@@ -189,7 +187,7 @@ export function CommunityUserPicker({
               </span>
             </div>
             <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
-              {selectedUser.email} • <span className="font-mono">ID: {selectedUser.user_id}</span>
+              {selectedUser.email}
             </p>
           </div>
         </div>
@@ -215,28 +213,10 @@ export function CommunityUserPicker({
         <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
           {multiple ? t('community.userPickerTitleMultiple') : t('community.userPickerTitleSingle')}
         </span>
-        <button
-          type="button"
-          onClick={() => {
-            setIsManualInput(!isManualInput)
-            if (isManualInput) onChangeManualUserId('')
-          }}
-          className="text-[11px] font-medium text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer"
-        >
-          {isManualInput ? t('community.pickFromList') : t('community.enterManualId')}
-        </button>
+        
       </div>
 
-      {isManualInput ? (
-        <input
-          type="text"
-          required
-          value={manualUserId}
-          onChange={(e) => onChangeManualUserId(e.target.value)}
-          placeholder={multiple ? t('community.manualIdPlaceholderMultiple') : t('community.manualIdPlaceholderSingle')}
-          className={`w-full px-3.5 py-2 text-xs rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 ${activeBorderColor} font-mono`}
-        />
-      ) : (
+      {(
         <div className="space-y-2">
           {multiple && (
             <div className="flex items-center justify-between gap-2 px-1">
@@ -365,7 +345,7 @@ export function CommunityUserPicker({
                           </span>
                         </div>
                         <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
-                          {u.email} • <span className="font-mono">ID: {u.user_id.slice(-6)}</span>
+                          {u.email}
                         </p>
                       </div>
                     </div>

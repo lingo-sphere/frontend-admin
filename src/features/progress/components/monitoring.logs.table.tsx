@@ -301,11 +301,6 @@ export function MonitoringLogsTable({
                         <td className={`${paddingClass} text-slate-800 dark:text-slate-200`}>
                           <div className="flex items-center gap-2 flex-wrap">
                             <span className="text-[12px] font-medium">{log.message}</span>
-                            {log.correlation_id && (
-                              <span className="text-[10px] text-slate-400 bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded font-mono">
-                                {log.correlation_id}
-                              </span>
-                            )}
                           </div>
                         </td>
                       )}

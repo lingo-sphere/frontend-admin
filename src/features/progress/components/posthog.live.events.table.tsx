@@ -48,6 +48,38 @@ const DENSITY_PADDING: Record<'compact' | 'normal' | 'comfortable', string> = {
   comfortable: 'py-4 px-3.5',
 }
 
+function isTechnicalPropertyKey(key: string): boolean {
+  const k = key.trim().toLowerCase()
+  return (
+    k.startsWith('$') ||
+    k === 'id' ||
+    k === '_id' ||
+    k.endsWith('_id') ||
+    k.endsWith('id') ||
+    k === 'uuid' ||
+    k === 'token' ||
+    k === 'distinct_id'
+  )
+}
+
+function isTechnicalIdValue(value: unknown): boolean {
+  if (typeof value !== 'string') return false
+  const v = value.trim()
+  return (
+    /^[0-9a-fA-F]{24}$/.test(v) ||
+    /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(v)
+  )
+}
+
+function formatEventProperties(properties?: Record<string, unknown>): string {
+  if (!properties || typeof properties !== 'object') return '—'
+  const entries = Object.entries(properties)
+    .filter(([key, val]) => !isTechnicalPropertyKey(key) && val !== null && val !== undefined && val !== '' && !isTechnicalIdValue(val))
+    .slice(0, 4)
+    .map(([key, val]) => `${key}: ${typeof val === 'object' ? JSON.stringify(val) : String(val)}`)
+  return entries.length > 0 ? entries.join(' · ') : '—'
+}
+
 export function PostHogLiveEventsTable({
   liveEvents,
   isLoading,
@@ -250,8 +282,8 @@ export function PostHogLiveEventsTable({
                         </td>
                       )}
                       {visibleColumns.includes('properties') && (
-                        <td className={`${paddingClass} font-mono text-[11px] text-slate-600 dark:text-slate-300 max-w-md truncate`}>
-                          {JSON.stringify(item.properties)}
+                        <td className={`${paddingClass} text-[11px] text-slate-600 dark:text-slate-300 max-w-md truncate`}>
+                          {formatEventProperties(item.properties)}
                         </td>
                       )}
                       {visibleColumns.includes('timestamp') && (

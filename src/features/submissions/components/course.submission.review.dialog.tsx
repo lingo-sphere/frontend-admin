@@ -185,12 +185,12 @@ function CourseAiSubmissionReviewDialog({
 
         {!!submission.task_snapshot && <section className="rounded-xl border border-slate-200 p-3 text-sm space-y-2"><h4 className="font-semibold">{tUi('Đề bài gốc')}</h4>{Boolean((submission.task_snapshot as Record<string, unknown>).prompt_file_url) && <a className="block text-indigo-600 underline" href={resolveMediaUrl(String((submission.task_snapshot as Record<string, unknown>).prompt_file_url))} target="_blank" rel="noopener noreferrer">{tUi('Mở hình ảnh / tư liệu đề bài')}</a>}<RichTextContent html={String((submission.task_snapshot as Record<string, unknown>).task_prompt || '')} className="text-sm" />{['instruction', 'source_text', 'reference_text', 'task_requirements'].map(key => {
           const value = (submission.task_snapshot as Record<string, unknown>)[key];
-          return value ? <p key={key} className="whitespace-pre-wrap">{Array.isArray(value) ? value.map(item => typeof item === 'object' ? JSON.stringify(item) : String(item)).join('\n') : String(value)}</p> : null;
+          return value ? <p key={key} className="whitespace-pre-wrap">{Array.isArray(value) ? value.map(item => typeof item === 'object' && item ? String(item.description || item.text || item.label || '') : String(item)).filter(Boolean).join('\n') : String(value)}</p> : null;
         })}</section>}
         <SubmissionReviewSummary
           title={tUi('Trạng thái chấm bài')}
           status={ownedByAnother
-            ? tUi('Bài đang thuộc quyền chấm của giáo viên {{v0}}. Bạn chỉ được xem.', { v0: String(submission.teacher_claimed_name || submission.teacher_name || ownerId) })
+            ? tUi('Bài đang thuộc quyền chấm của giáo viên {{v0}}. Bạn chỉ được xem.', { v0: String(submission.teacher_claimed_name || submission.teacher_name || tUi('Giáo viên')) })
             : submission.status === 'TEACHER_GRADING'
               ? tUi('Bạn đã nhận chấm bài này. Đóng phiếu vẫn giữ quyền nhận chấm.')
               : submission.status === 'TEACHER_REVIEWED'
@@ -431,7 +431,7 @@ function CourseAiSubmissionReviewDialog({
           const toeic = entry.grading_standard === 'TOEIC';
           const before = toeic ? entry.previous_raw_score : entry.previous_score;
           const after = toeic ? entry.raw_score : entry.score;
-          return <div key={i} className="mt-2 border-t border-slate-100 pt-2"><p>{String(entry.reviewer_name || entry.teacher_id || tUi('Giáo viên'))} · {entry.reviewed_at ? new Date(String(entry.reviewed_at)).toLocaleString(uiLocale(), { timeZone: 'Asia/Ho_Chi_Minh', hour12: false }) : '—'} (UTC+7)</p><p>{entry.history_version === 1 ? `${typeof before === 'number' ? before : tUi('Chưa có điểm')} → ${typeof after === 'number' ? after : tUi('Chưa có điểm')}/${Number(entry.max_score || 100)}` : tUi('Bản ghi cũ: {{v0}}/100 (nội bộ)', { v0: String(entry.score ?? 'Chưa có điểm') })}</p><p>{String(entry.feedback || '')}</p></div>
+          return <div key={i} className="mt-2 border-t border-slate-100 pt-2"><p>{String(entry.reviewer_name || tUi('Giáo viên'))} · {entry.reviewed_at ? new Date(String(entry.reviewed_at)).toLocaleString(uiLocale(), { timeZone: 'Asia/Ho_Chi_Minh', hour12: false }) : '—'} (UTC+7)</p><p>{entry.history_version === 1 ? `${typeof before === 'number' ? before : tUi('Chưa có điểm')} → ${typeof after === 'number' ? after : tUi('Chưa có điểm')}/${Number(entry.max_score || 100)}` : tUi('Bản ghi cũ: {{v0}}/100 (nội bộ)', { v0: String(entry.score ?? 'Chưa có điểm') })}</p><p>{String(entry.feedback || '')}</p></div>
         })}</section>}
         <div className="flex flex-wrap items-center justify-end gap-3 pt-2 border-t border-slate-100 dark:border-slate-800">
           <div className="flex items-center gap-2">

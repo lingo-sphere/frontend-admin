@@ -173,9 +173,7 @@ export function CommunityPinReplaceModal({
                         <span className="text-xs font-bold text-slate-800 dark:text-slate-200 truncate">
                           {msg.sender_name}
                         </span>
-                        <span className="text-[10px] text-slate-400 font-mono">
-                          ID: {msg.sender_id.slice(-6)}
-                        </span>
+                        
                       </div>
                       <span className="text-[10px] text-slate-400 font-mono flex-shrink-0">
                         {new Date(msg.created_at).toLocaleTimeString(isVi ? 'vi-VN' : 'en-US')}

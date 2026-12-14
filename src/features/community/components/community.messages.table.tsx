@@ -209,9 +209,7 @@ export function CommunityMessagesTable({
               >
                 {msg.sender_name}
               </span>
-              <span className="text-[11px] text-slate-400 font-mono block">
-                ID: {msg.sender_id.slice(-6)}
-              </span>
+              
             </div>
           </div>
           <div className="w-20 shrink-0 flex justify-center">
