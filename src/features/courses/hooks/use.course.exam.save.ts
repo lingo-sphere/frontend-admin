@@ -115,6 +115,10 @@ export function useCourseExamSave({
   }
 
   const handleSaveUnifiedExam = async () => {
+    if (!Number.isInteger(formDuration) || formDuration < 1 || formDuration > 240) {
+      toast.error(isVi ? 'Thời gian thi phải là số nguyên từ 1 đến 240 phút.' : 'Exam duration must be a whole number from 1 to 240 minutes.')
+      return
+    }
     if (testLimits && skillCounts && initialSkillCounts) {
       const violation =
         getCourseTestLimitViolation(testLimits, skillCounts, initialSkillCounts, isVi) ||

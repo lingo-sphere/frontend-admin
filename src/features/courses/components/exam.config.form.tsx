@@ -313,7 +313,7 @@ export function ExamConfigForm({
                     </div>
                   </label>
                   <NumberInput
-                    min={5}
+                    min={1}
                     max={240}
                     fallbackValue={60}
                     value={formDuration}

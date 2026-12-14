@@ -163,14 +163,15 @@ export function ChapterAssessmentCard({
             </span>
             <div className="flex items-center gap-1">
               <NumberInput
-                min={5}
-                max={180}
+                min={1}
+                max={240}
                 fallbackValue={15}
-                value={module.challenge_duration_minutes ?? module.duration_minutes ?? 15}
+                value={module.assessment_config?.duration_minutes ?? module.challenge_duration_minutes ?? module.duration_minutes ?? 15}
                 onChange={(val) => {
                   onUpdateModule({
                     challenge_duration_minutes: val,
                     duration_minutes: val,
+                    ...(module.assessment_config?.duration_minutes !== undefined ? { assessment_config: { ...module.assessment_config, duration_minutes: val } } : {}),
                   })
                 }}
                 className="w-12 h-7 text-center rounded-lg border border-indigo-200 bg-indigo-50/50 text-xs font-black text-indigo-700 dark:bg-indigo-950 dark:border-indigo-700 dark:text-indigo-300 focus:outline-none focus:ring-1 focus:ring-indigo-500"

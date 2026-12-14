@@ -116,7 +116,7 @@ export function CourseExamQuestionsPage({ examId }: CourseExamQuestionsPageProps
             course_title: rawCourse.title,
             type: 'FULL_TEST',
             total_questions: rawCourse.final_test_questions?.length || 0,
-            duration_minutes: 60,
+            duration_minutes: typeof rawCourse.assessment_config?.duration_minutes === 'number' ? rawCourse.assessment_config.duration_minutes : rawCourse.final_test_duration_minutes ?? 60,
             passing_score: rawCourse.final_test_passing_score || 70,
             is_published: rawCourse.is_published ?? true,
             questions: rawCourse.final_test_questions || [],
