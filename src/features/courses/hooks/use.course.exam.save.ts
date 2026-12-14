@@ -54,7 +54,6 @@ export function useCourseExamSave({
   currentActiveConflict,
   questions,
   globalAudioUrl,
-  sessionUploadedUrlsRef,
   cleanupSessionMedia,
   isDirty,
   testLimits,

@@ -156,7 +156,7 @@ export function CourseExamQuestionsPage({ examId }: CourseExamQuestionsPageProps
                 type: 'CHALLENGE_TEST',
                 total_questions: qList.length,
                 duration_minutes:
-                  foundMod.challenge_duration_minutes || foundMod.post_mini_duration_minutes || 15,
+                  typeof foundMod.assessment_config?.duration_minutes === 'number' ? foundMod.assessment_config.duration_minutes : foundMod.challenge_duration_minutes ?? foundMod.post_mini_duration_minutes ?? 15,
                 passing_score:
                   foundMod.challenge_passing_score || foundMod.post_mini_passing_score || 80,
                 is_published: true,
@@ -168,7 +168,7 @@ export function CourseExamQuestionsPage({ examId }: CourseExamQuestionsPageProps
               storage.session.set(STORAGE_KEYS.ACTIVE_EXAM, challengeExam)
               return challengeExam
             }
-          } catch {}
+          } catch { continue }
         }
         toast.error(isVi ? 'Không tìm thấy bài thi chương học.' : 'Module exam not found.')
         return null
