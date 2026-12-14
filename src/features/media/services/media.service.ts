@@ -11,7 +11,7 @@ import {
   type PresignedUploadResponse,
   type TtsGenerateResponse,
 } from '@/features/media/schemas/media.schema'
-import { normalizeToRelativePath } from '@/lib/media.utils'
+import { normalizeToRelativePath, isExternalStorageUrl } from '@/lib/media.utils'
 import { tUi } from '@/i18n/ui.text'
 
 export type { StorageQuota, MediaUploadResponse, PresignedUploadResponse, TtsGenerateResponse }
@@ -152,6 +152,9 @@ export const mediaAdminService = {
       xhr.send(file)
     })
 
+    // Media verifies the actual object before its storage key is returned to an editor.
+    if (!presigned.media_id) throw new Error('Upload chưa được media-service đăng ký')
+    await api.post('/media/complete', { media_id: presigned.media_id })
     const cleanStorageKey = normalizeToRelativePath(presigned.storage_key || presigned.file_url)
 
     return {
@@ -177,15 +180,9 @@ export const mediaAdminService = {
   },
 
   async confirmMedia(fileUrls: string[], contentId?: string): Promise<{ modifiedCount?: number }> {
-    if (!fileUrls || fileUrls.length === 0) return { modifiedCount: 0 }
-    try {
-      return await api.post<{ modifiedCount?: number }>('/media/confirm', {
-        file_urls: fileUrls.filter(Boolean),
-        content_id: contentId,
-      })
-    } catch {
-      return { modifiedCount: 0 }
-    }
+    const keys = [...new Set(fileUrls.filter(url => url && !isExternalStorageUrl(url)).map(url => normalizeToRelativePath(url)))]
+    if (!keys.length) return { modifiedCount: 0 }
+    return api.post('/media/confirm', { file_urls: keys, content_id: contentId })
   },
 
   async cleanupTempMedia(fileUrls: string[]): Promise<{ deleted_count?: number }> {

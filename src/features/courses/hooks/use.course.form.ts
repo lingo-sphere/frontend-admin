@@ -6,8 +6,6 @@ import type { CourseFormData, CourseModule } from '@/features/courses/components
 import type { Course } from '@/features/courses/schemas/course.schema'
 import { courseService } from '@/features/courses/services/course.service'
 import { userService } from '@/features/users/services/user.service'
-import { mediaService } from '@/features/media/services/media.service'
-import { collectCourseMediaUrls } from '@/features/courses/helpers/course.media.helper'
 import { pathToNavItem, navItemToPath } from '@/routes/navigation'
 import { authStore, useAuthStore } from '@/features/auth/store/auth.store'
 import { toast } from '@/store/toast.store'
@@ -391,20 +389,11 @@ export function useCourseForm(editCourseId?: string, isVi: boolean = true) {
           })),
         }))
       }
-
-      const allMediaUrls = collectCourseMediaUrls(payload)
-
       if (isEditMode && currentCourseId) {
         await courseService.updateCourse(currentCourseId, payload)
-        if (allMediaUrls.length > 0) {
-          mediaService.confirmMedia(allMediaUrls, currentCourseId).catch(() => {})
-        }
         toast.success(tUi('Đã cập nhật khóa học "{{v0}}" thành công!', { v0: formData.title }))
       } else {
-        const created = await courseService.createCourse(payload)
-        if (allMediaUrls.length > 0) {
-          mediaService.confirmMedia(allMediaUrls, created._id).catch(() => {})
-        }
+        await courseService.createCourse(payload)
         toast.success(tUi('Đã tạo khóa học mới "{{v0}}" thành công!', { v0: formData.title }))
       }
 
