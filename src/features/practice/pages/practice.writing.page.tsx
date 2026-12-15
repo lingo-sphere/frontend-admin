@@ -28,8 +28,7 @@ import { tUi, useUiLanguage } from '@/i18n/ui.text'
 const writingEnLabels: Record<WritingType, string> = {
   DESCRIBE_PICTURE: 'Describe Picture',
   WRITE_EMAIL: 'Write Email',
-  EXPRESS_OPINION: 'Express Opinion',
-  SENTENCE_COMPLETION: 'Sentence Completion'
+  EXPRESS_OPINION: 'Express Opinion'
 }
 
 function WritingTable({ type }: { type: WritingType }) {
