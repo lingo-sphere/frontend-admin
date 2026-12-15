@@ -88,8 +88,9 @@ export function useCourseExams() {
       toast.success(isVi ? 'Đã xóa bài thi thành công!' : 'Exam deleted successfully!')
       queryClient.invalidateQueries({ queryKey: ['course-exams-aggregated'] })
     },
-    onError: () => {
-      toast.error(isVi ? 'Không thể xóa bài thi.' : 'Failed to delete exam.')
+    onError: (err: unknown) => {
+      const msg = err instanceof Error ? err.message : (isVi ? 'Không thể xóa bài thi.' : 'Failed to delete exam.')
+      toast.error(msg)
     },
   })
 

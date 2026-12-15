@@ -72,10 +72,15 @@ class CourseExamAggregatorService {
     ])
 
     const courseIds = allowedCourses.map((c) => c.id).filter(Boolean)
-    const [allModules, examStatsMap] = await Promise.all([
+    const [allModules, examStatsMap, activeLocksRes] = await Promise.all([
       courseService.getModulesBatch(courseIds).catch(() => [] as CourseModule[]),
       progressService.getCoursesExamStats(courseIds).catch(() => ({} as Record<string, CourseExamStatsSummary>)),
+      courseService.getBatchCourseTestLockStatus(courseIds).catch(() => ({ by_course: {} })),
     ])
+    const activeByCourse: Record<
+      string,
+      { total_active: number; final_active: number; modules: Record<string, number> }
+    > = activeLocksRes?.by_course || {}
 
     const rawCourseMap = new Map<string, Course>(rawCourses.map((rc) => [rc._id, rc]))
     const modulesByCourse = new Map<string, CourseModule[]>()
@@ -115,6 +120,7 @@ class CourseExamAggregatorService {
           is_published: rawCourse.is_published ?? true,
           total_attempts: courseStats?.final_test_attempts ?? 0,
           avg_score: courseStats?.final_test_avg_score ?? 0,
+          active_learner_count: activeByCourse[c.id]?.final_active ?? 0,
           questions: rawCourse.final_test_questions,
           audio_url: rawCourse.final_test_audio_url || '',
           author_id: c.author_id,
@@ -154,6 +160,7 @@ class CourseExamAggregatorService {
             is_published: true,
             total_attempts: matchedModStats?.challenge_attempts ?? 0,
             avg_score: matchedModStats?.challenge_avg_score ?? 0,
+            active_learner_count: activeByCourse[c.id]?.modules?.[targetModId] ?? 0,
             questions: qList,
             audio_url: mod.challenge_audio_url || mod.audio_url || '',
             author_id: c.author_id,

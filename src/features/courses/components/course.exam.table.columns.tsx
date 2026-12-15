@@ -31,10 +31,22 @@ export function getCourseExamColumns({
       minWidth: 240,
       sortable: true,
       render: (exam) => (
-        <TableTextCell
-          text={exam.title}
-          className="font-bold text-slate-900 dark:text-slate-100 text-xs sm:text-sm"
-        />
+        <div className="flex flex-col gap-1 min-w-0">
+          <TableTextCell
+            text={exam.title}
+            className="font-bold text-slate-900 dark:text-slate-100 text-xs sm:text-sm"
+          />
+          {(exam.active_learner_count ?? 0) > 0 && (
+            <span className="inline-flex w-fit items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800 whitespace-nowrap">
+              <span className="h-1.5 w-1.5 rounded-full bg-rose-500 animate-pulse" />
+              <span>
+                {isVi
+                  ? `Đang có ${exam.active_learner_count} học viên làm bài`
+                  : `${exam.active_learner_count} learner(s) taking`}
+              </span>
+            </span>
+          )}
+        </div>
       ),
     },
     {

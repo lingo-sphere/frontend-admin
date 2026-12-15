@@ -146,6 +146,24 @@ export function PlacementExamsTable({
                   <span>{isVi ? 'Đang áp dụng' : 'Active Standard'}</span>
                 </span>
               )}
+              {(exam.active_learner_count ?? 0) > 0 && (
+                <Tooltip
+                  title={
+                    isVi
+                      ? `Đang có ${exam.active_learner_count} học viên làm bài — không được chỉnh sửa`
+                      : `${exam.active_learner_count} learner(s) currently taking this exam — editing locked`
+                  }
+                >
+                  <span className="shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800 whitespace-nowrap">
+                    <span className="h-1.5 w-1.5 rounded-full bg-rose-500 animate-pulse" />
+                    <span>
+                      {isVi
+                        ? `Đang có ${exam.active_learner_count} HV làm bài`
+                        : `${exam.active_learner_count} taking`}
+                    </span>
+                  </span>
+                </Tooltip>
+              )}
             </div>
           )
         },

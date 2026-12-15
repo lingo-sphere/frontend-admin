@@ -160,23 +160,35 @@ export function getExamColumns({
       minWidth: 260,
       sortable: true,
       render: (exam) => (
-        <div className="flex items-center gap-2.5 min-w-0 w-full">
-          <FileText size={16} className="text-indigo-500 shrink-0" />
-          <Tooltip title={exam.title} placement="topLeft" mouseEnterDelay={0.3}>
-            {onManageQuestions ? (
-              <button
-                type="button"
-                onClick={() => onManageQuestions(exam)}
-                className="font-semibold text-xs text-indigo-600 dark:text-indigo-400 hover:underline text-left cursor-pointer truncate flex-1 min-w-0"
-              >
-                {exam.title}
-              </button>
-            ) : (
-              <span className="font-semibold text-xs text-slate-900 dark:text-slate-100 text-left truncate flex-1 min-w-0">
-                {exam.title}
+        <div className="flex flex-col gap-1 min-w-0 w-full">
+          <div className="flex items-center gap-2.5 min-w-0 w-full">
+            <FileText size={16} className="text-indigo-500 shrink-0" />
+            <Tooltip title={exam.title} placement="topLeft" mouseEnterDelay={0.3}>
+              {onManageQuestions ? (
+                <button
+                  type="button"
+                  onClick={() => onManageQuestions(exam)}
+                  className="font-semibold text-xs text-indigo-600 dark:text-indigo-400 hover:underline text-left cursor-pointer truncate flex-1 min-w-0"
+                >
+                  {exam.title}
+                </button>
+              ) : (
+                <span className="font-semibold text-xs text-slate-900 dark:text-slate-100 text-left truncate flex-1 min-w-0">
+                  {exam.title}
+                </span>
+              )}
+            </Tooltip>
+          </div>
+          {(exam.active_learner_count ?? 0) > 0 && (
+            <span className="inline-flex w-fit items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800 whitespace-nowrap">
+              <span className="h-1.5 w-1.5 rounded-full bg-rose-500 animate-pulse" />
+              <span>
+                {isVi
+                  ? `Đang có ${exam.active_learner_count} học viên làm bài`
+                  : `${exam.active_learner_count} learner(s) taking`}
               </span>
-            )}
-          </Tooltip>
+            </span>
+          )}
         </div>
       ),
     },

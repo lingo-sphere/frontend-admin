@@ -118,5 +118,58 @@ export const courseService = {
   async deleteLesson(lessonId: string): Promise<{ message: string }> {
     return api.delete<{ message: string }>(API_CONFIG.ENDPOINTS.COURSES.LESSON_BY_ID(lessonId))
   },
+
+  async getCourseTestLockStatus(
+    courseId: string,
+    scope?: string,
+  ): Promise<{
+    course_id: string
+    scope: string
+    is_being_edited: boolean
+    active_learner_count: number
+    can_edit: boolean
+    can_start: boolean
+    edit_lock?: Record<string, unknown> | null
+  }> {
+    return api.get(
+      `/courses/${encodeURIComponent(courseId)}/test-lock-status`,
+      scope ? { scope } : undefined,
+    )
+  },
+
+  async getBatchCourseTestLockStatus(
+    courseIds: string[],
+  ): Promise<{
+    by_course: Record<
+      string,
+      { total_active: number; final_active: number; modules: Record<string, number> }
+    >
+  }> {
+    const cleanIds = Array.from(new Set(courseIds.map((id) => id.trim()).filter(Boolean)))
+    if (cleanIds.length === 0) return { by_course: {} }
+    return api.get('/courses/test-lock-status/batch', { courseIds: cleanIds.join(',') })
+  },
+
+  async acquireCourseTestEditLock(
+    courseId: string,
+    scope: string,
+  ): Promise<{
+    course_id: string
+    scope: string
+    locked: boolean
+    active_learner_count: number
+    edit_lock?: Record<string, unknown> | null
+  }> {
+    return api.post(`/courses/${encodeURIComponent(courseId)}/test-edit-lock`, { scope })
+  },
+
+  async releaseCourseTestEditLock(
+    courseId: string,
+    scope: string,
+  ): Promise<{ released: boolean }> {
+    return api.delete(
+      `/courses/${encodeURIComponent(courseId)}/test-edit-lock?scope=${encodeURIComponent(scope)}`,
+    )
+  },
 }
 

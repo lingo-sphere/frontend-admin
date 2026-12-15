@@ -29,6 +29,9 @@ export const ToeicExamItemSchema = z.object({
   created_at: z.union([z.string(), z.date()]).nullable().optional(),
   questions: z.array(QuizQuestionItemSchema).optional(),
   audio_url: z.string().nullable().optional(),
+  active_learner_count: z.number().nullable().optional(),
+  is_being_edited: z.boolean().nullable().optional(),
+  edit_lock: z.record(z.string(), z.unknown()).nullable().optional(),
 }).passthrough()
 
 export const ToeicExamListSchema = z.array(ToeicExamItemSchema)

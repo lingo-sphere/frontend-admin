@@ -7,6 +7,8 @@ import { VideoPreviewModal } from '@/components/video.preview.modal'
 import { useCourseForm } from '@/features/courses/hooks/use.course.form'
 import { CourseFormHeader } from '@/features/courses/components/course.form.header'
 import { StickyFormActionBar } from '@/components/sticky.form.action.bar'
+import { useAssessmentEditLock } from '@/hooks/use.assessment.edit.lock'
+import { AssessmentEditLockBanner } from '@/components/assessment.edit.lock.banner'
 
 interface CourseFormPageProps {
   editCourseId?: string
@@ -32,6 +34,13 @@ export function CourseFormPage({ editCourseId }: CourseFormPageProps) {
     setActiveNavItem,
   } = useCourseForm(editCourseId, isVi)
 
+  const editLock = useAssessmentEditLock({
+    kind: 'COURSE_TEST',
+    courseId: editCourseId,
+    scope: 'all',
+    enabled: Boolean(isEditMode && editCourseId),
+  })
+
   if (isLoading) {
     return (
       <div className="flex items-center justify-center py-24">
@@ -51,8 +60,26 @@ export function CourseFormPage({ editCourseId }: CourseFormPageProps) {
         onBack={() => setActiveNavItem('courses')}
       />
 
-      <form onSubmit={handleSubmit} className="flex-1 flex flex-col justify-between space-y-6">
-        <div className="space-y-6">
+      <AssessmentEditLockBanner
+        isVi={isVi}
+        isChecking={editLock.isChecking}
+        hasLock={editLock.hasLock}
+        isLockedOut={editLock.isLockedOut}
+        blockMessage={editLock.blockMessage}
+        onRecheck={() => void editLock.recheck()}
+      />
+
+      <form
+        onSubmit={(e) => {
+          if (editLock.isLockedOut) {
+            e.preventDefault()
+            return
+          }
+          void handleSubmit(e)
+        }}
+        className="flex-1 flex flex-col justify-between space-y-6"
+      >
+        <div className={editLock.isLockedOut ? 'space-y-6 pointer-events-none opacity-60 select-none' : 'space-y-6'}>
           <CourseBasicInfoTab
             formData={formData}
             onChange={(updated) => setFormData((prev) => ({ ...prev, ...updated }))}
@@ -84,7 +111,11 @@ export function CourseFormPage({ editCourseId }: CourseFormPageProps) {
           }
           savingText={submitStatusText || (isVi ? 'Đang lưu...' : 'Saving...')}
           isSubmitting={isSubmitting}
-          onCancel={() => setActiveNavItem('courses')}
+          disabled={editLock.isLockedOut}
+          onCancel={() => {
+            void editLock.releaseNow()
+            setActiveNavItem('courses')
+          }}
         />
       </form>
 

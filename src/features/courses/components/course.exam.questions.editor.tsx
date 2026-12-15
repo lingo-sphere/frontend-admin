@@ -12,6 +12,8 @@ import { StickyFormActionBar } from '@/components/sticky.form.action.bar'
 import { ConfirmModal } from '@/components/confirm.modal'
 import { useExamQuestionEditor } from '@/features/courses/hooks/use.exam.question.editor'
 import { useCourseExamSave } from '@/features/courses/hooks/use.course.exam.save'
+import { useAssessmentEditLock } from '@/hooks/use.assessment.edit.lock'
+import { AssessmentEditLockBanner } from '@/components/assessment.edit.lock.banner'
 
 export interface CourseExamQuestionsEditorProps {
   initialExam: ToeicExamItem
@@ -71,6 +73,29 @@ export function CourseExamQuestionsEditor({
     (!isPlacement && !initialExam.course_id && !initialExam.id?.startsWith('course_final_') && !initialExam.id?.startsWith('mod_challenge_'))
   )
   const isSystemPlacement = isPlacement
+
+  const rawExamId = String(initialExam._id || initialExam.id || '')
+  const isCourseFinalExam =
+    rawExamId.startsWith('course_final_') ||
+    (Boolean(initialExam.course_id) && !initialExam.module_id && initialExam.type === 'FULL_TEST')
+  const isCourseModuleExam =
+    rawExamId.startsWith('mod_challenge_') || Boolean(initialExam.module_id)
+  const lockKind: 'EXAM' | 'COURSE_TEST' =
+    isCourseFinalExam || isCourseModuleExam ? 'COURSE_TEST' : 'EXAM'
+  const lockCourseId = initialExam.course_id || (rawExamId.startsWith('course_final_') ? rawExamId.replace('course_final_', '') : undefined)
+  const lockScope = isCourseFinalExam
+    ? 'final'
+    : isCourseModuleExam
+      ? `module:${initialExam.module_id || rawExamId.replace('mod_challenge_', '')}`
+      : 'all'
+
+  const editLock = useAssessmentEditLock({
+    kind: lockKind,
+    examId: lockKind === 'EXAM' ? rawExamId : undefined,
+    courseId: lockKind === 'COURSE_TEST' ? lockCourseId : undefined,
+    scope: lockScope,
+    enabled: !isCreateMode && (lockKind === 'EXAM' ? Boolean(rawExamId && rawExamId !== 'new') : Boolean(lockCourseId)),
+  })
 
   const currentEditingIds = useMemo(() => {
     return new Set([initialExam._id, initialExam.id, initialExam.code].filter(Boolean) as string[])
@@ -231,7 +256,16 @@ export function CourseExamQuestionsEditor({
           onChange={handleUploadQuestionImage}
         />
 
-        <div className="space-y-5">
+        <AssessmentEditLockBanner
+          isVi={isVi}
+          isChecking={editLock.isChecking}
+          hasLock={editLock.hasLock}
+          isLockedOut={editLock.isLockedOut}
+          blockMessage={editLock.blockMessage}
+          onRecheck={() => void editLock.recheck()}
+        />
+
+        <div className={editLock.isLockedOut ? 'space-y-5 pointer-events-none opacity-60 select-none' : 'space-y-5'}>
           <ExamConfigForm
             initialExam={initialExam}
             isCreateMode={isCreateMode}
@@ -328,8 +362,15 @@ export function CourseExamQuestionsEditor({
           }
           savingText={isVi ? 'Đang lưu bài thi...' : 'Saving...'}
           isSubmitting={isSavingAll}
-          onCancel={handleRequestCancel}
-          onSave={handleSaveUnifiedExam}
+          disabled={editLock.isLockedOut}
+          onCancel={() => {
+            void editLock.releaseNow()
+            handleRequestCancel()
+          }}
+          onSave={async () => {
+            if (editLock.isLockedOut) return
+            await handleSaveUnifiedExam()
+          }}
           saveButtonType="button"
         />
       </div>

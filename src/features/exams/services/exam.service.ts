@@ -212,6 +212,30 @@ export const examAdminService = {
       dto
     )
   },
+
+  async getExamLockStatus(id: string): Promise<{
+    exam_id: string
+    is_being_edited: boolean
+    active_learner_count: number
+    can_edit: boolean
+    can_start: boolean
+    edit_lock?: Record<string, unknown> | null
+  }> {
+    return api.get(`/exams/${encodeURIComponent(id)}/lock-status`)
+  },
+
+  async acquireExamEditLock(id: string): Promise<{
+    exam_id: string
+    locked: boolean
+    active_learner_count: number
+    edit_lock?: Record<string, unknown> | null
+  }> {
+    return api.post(`/exams/${encodeURIComponent(id)}/edit-lock`, {})
+  },
+
+  async releaseExamEditLock(id: string): Promise<{ released: boolean }> {
+    return api.delete(`/exams/${encodeURIComponent(id)}/edit-lock`)
+  },
 }
 
 export const examService = examAdminService
