@@ -1,7 +1,7 @@
 import { tUi } from '@/i18n/ui.text'
-export const writingTypes = ['DESCRIBE_PICTURE', 'WRITE_EMAIL', 'EXPRESS_OPINION', 'SENTENCE_COMPLETION'] as const
+export const writingTypes = ['DESCRIBE_PICTURE', 'WRITE_EMAIL', 'EXPRESS_OPINION'] as const
 export type WritingType = typeof writingTypes[number]
-export const writingLabels: Record<WritingType, string> = { get DESCRIBE_PICTURE() { return tUi('Mô tả tranh') }, get WRITE_EMAIL() { return tUi('Viết email') }, get EXPRESS_OPINION() { return tUi('Trình bày ý kiến') }, get SENTENCE_COMPLETION() { return tUi('Hoàn thành câu') } }
+export const writingLabels: Record<WritingType, string> = { get DESCRIBE_PICTURE() { return tUi('Mô tả tranh') }, get WRITE_EMAIL() { return tUi('Viết email') }, get EXPRESS_OPINION() { return tUi('Trình bày ý kiến') } }
 export const rubricFields = ['task_achievement', 'vocabulary', 'grammar', 'coherence_cohesion', 'naturalness', 'register'] as const
 export interface WritingPayload {
   grading_standard: 'PRACTICAL' | 'TOEIC'; task_requirements: string[]; image_description: string

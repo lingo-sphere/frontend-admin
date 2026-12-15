@@ -44,7 +44,6 @@ const WRITING_TYPES = [
   { value: 'EXPRESS_OPINION', get label() { return tUi('Viết bài nêu quan điểm (Write an Opinion Essay)') } },
   { value: 'WRITE_EMAIL', get label() { return tUi('Trả lời email (Respond to an Email)') } },
   { value: 'DESCRIBE_PICTURE', get label() { return tUi('Viết câu theo tranh (Write a Sentence Based on Picture)') } },
-  { value: 'SENTENCE_COMPLETION', get label() { return tUi('Hoàn thành câu (Sentence Completion)') } },
 ]
 
 const CEFR_LEVELS = [
@@ -89,8 +88,6 @@ export function CourseAssessmentConfigFields({
       label: tUi('{{v0}} · Phiên bản: {{v1}}', { v0: p.name, v1: p.version }),
     })) || []),
   ]
-
-  const isWritingSentence = value.writing?.exercise_type === 'SENTENCE_COMPLETION'
 
   return (
     <div className="rounded-2xl border border-slate-200/90 bg-white/90 dark:border-slate-800 dark:bg-slate-900/90 shadow-xs overflow-hidden">
@@ -261,7 +258,6 @@ export function CourseAssessmentConfigFields({
                   writing: {
                     ...value.writing,
                     exercise_type,
-                    ...(exercise_type === 'SENTENCE_COMPLETION' ? { grading_standard: 'PRACTICAL' } : {}),
                   },
                 })
               }
@@ -286,7 +282,6 @@ export function CourseAssessmentConfigFields({
                 {
                   value: 'TOEIC',
                   label: tUi('Tham chiếu Rubric TOEIC theo nhiệm vụ bài thi'),
-                  disabled: isWritingSentence,
                 },
               ]}
               className="w-full"
