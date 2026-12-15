@@ -38,6 +38,7 @@ export function navItemToPath(navItem: string): string {
   }
   if (navItem === 'submissions') return '/submissions/practice/speaking'
   if (navItem === 'course-learners') return '/course-learners'
+  if (navItem === 'course-qna') return '/course-qna'
   if (navItem.startsWith('learner-reminders:')) {
     const parts = navItem.split(':')
     const courseId = parts[1]
@@ -169,6 +170,7 @@ export function pathToNavItem(pathname: string): string {
     return `learner-reminders:${courseId}:${userId}`
   }
   if (cleanPath === '/courses/exams' || cleanPath === '/course-exams') return 'course-exams'
+  if (cleanPath === '/courses/qna' || cleanPath === '/course-qna') return 'course-qna'
   if (cleanPath === '/course-exams/create') return 'course-exam-create'
   if (cleanPath.startsWith('/course-exams/') && cleanPath.endsWith('/questions')) {
     const id = cleanPath.replace('/course-exams/', '').replace('/questions', '')

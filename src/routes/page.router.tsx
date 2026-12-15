@@ -15,6 +15,7 @@ import { LearnersPage } from '@/features/users/pages/learners.page'
 import { AdminUsersPage } from '@/features/users/pages/admin.users.page'
 import { CoursesPage } from '@/features/courses/pages/courses.page'
 import { CourseLearnersPage } from '@/features/courses/pages/course.learners.page'
+import { CourseQnAPage } from '@/features/courses/pages/course.qna.page'
 import { CourseExamsPage } from '@/features/courses/pages/course.exams.page'
 import { CourseExamQuestionsPage } from '@/features/courses/pages/course.exam.questions.page'
 import { VocabularyPage } from '@/features/vocabulary/pages/vocabulary.page'
@@ -77,6 +78,7 @@ const pageMap: Record<string, React.ComponentType> = {
   courses: CoursesPage,
   'courses-list': CoursesPage,
   'course-learners': CourseLearnersPage,
+  'course-qna': CourseQnAPage,
   submissions: () => <Navigate replace to="/submissions/practice/speaking" />,
   'course-submissions': SubmissionsPage,
   'practice-speaking-submissions': PracticeSpeakingSubmissionsPage,

@@ -16,6 +16,7 @@ import {
   AudioWave01Icon,
   Rocket01Icon,
   AiBrain01Icon,
+  BubbleChatQuestionIcon,
 } from '@hugeicons/core-free-icons'
 import {
   LayoutDashboard,
@@ -93,6 +94,7 @@ export const navGroups: NavGroup[] = [
         children: [
           { id: 'courses-list', get label() { return tUi('Quản lý khóa học') }, icon: Book02Icon },
           { id: 'course-learners', get label() { return tUi('Quản lý học viên') }, icon: UserGroupIcon },
+          { id: 'course-qna', get label() { return tUi('Hỏi đáp khóa học') }, icon: BubbleChatQuestionIcon },
           { id: 'course-exams', get label() { return tUi('Quản lý bài thi') }, icon: FileEditIcon },
           { id: 'placement-tests', get label() { return tUi('Đề thi đầu vào') }, icon: Rocket01Icon },
         ],

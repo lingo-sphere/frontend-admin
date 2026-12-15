@@ -64,6 +64,9 @@ export const API_CONFIG = {
       DELETE_MODULE: (moduleId: string) => `/courses/modules/${moduleId}`,
       LESSONS: (courseId: string, moduleId: string) => `/courses/${courseId}/modules/${moduleId}/lessons`,
       LESSON_BY_ID: (lessonId: string) => `/courses/lessons/${lessonId}`,
+      ADMIN_QNA: '/courses/admin/qna',
+      QNA_ANSWERS: (qnaId: string) => `/courses/qna/${qnaId}/answers`,
+      QNA_BY_ID: (qnaId: string) => `/courses/qna/${qnaId}`,
     },
 
     VOCABULARY: {

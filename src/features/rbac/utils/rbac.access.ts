@@ -187,6 +187,13 @@ export function canAccessNavItem(navItem: string, ctx: RbacAccessContext): boole
     return can('GET', '/notifications/admin/learners/:userId/reminders')
   }
 
+  if (navItem === 'course-qna') {
+    return (
+      can('GET', '/courses/admin/qna') ||
+      can('POST', '/courses/qna/:qnaId/answers')
+    )
+  }
+
   if (navItem === 'course-exams' || navItem === 'toeic-tests' || navItem === 'exams') {
     return (
       can('POST', '/exams') ||

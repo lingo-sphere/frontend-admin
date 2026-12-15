@@ -893,6 +893,7 @@
   "học": "study",
   "Học đúng tiến độ": "On schedule",
   "học viên": "learners",
+  "Hỏi đáp khóa học": "Course Q&A",
   "Học viên": "Learner",
   "Học viên chọn": "Learner's choice",
   "Học viên chưa nhận email nhắc nhở nào thuộc phân loại này. Khi hệ thống kích hoạt cron gửi mail nhắc học, các mốc thời gian sẽ hiển thị tại đây.": "The learner hasn't received any reminder emails of this type. When the reminder cron job runs, the timestamps will appear here.",
