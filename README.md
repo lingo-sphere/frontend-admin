@@ -1,178 +1,225 @@
-# 🛡️ LingoSphere — Admin Portal
+# LingoSphere Administration Portal
 
-<div align="center">
+The administration portal is the staff-facing React application for operating LingoSphere. It provides learner/account administration, role and permission management, course and exercise authoring, assessment and teacher-review workflows, vocabulary administration, community moderation, notifications, subscription configuration, and operational analytics. It communicates with the same backend gateway used by the learner web and mobile applications; it does not connect directly to MongoDB or cloud-provider management APIs.
 
-[![React](https://img.shields.io/badge/React-19.2-61DAFB?style=for-the-badge&logo=react&logoColor=black)](https://react.dev/)
-[![Vite](https://img.shields.io/badge/Vite-8.2-646CFF?style=for-the-badge&logo=vite&logoColor=white)](https://vitejs.dev/)
-[![TypeScript](https://img.shields.io/badge/TypeScript-6.0-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
-[![TailwindCSS](https://img.shields.io/badge/Tailwind_CSS-4.3-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge)](LICENSE)
+## Table of contents
 
-**Next-generation, high-performance back-office administration suite for the LingoSphere language learning ecosystem.**
+- [Technology stack](#technology-stack)
+- [Application architecture](#application-architecture)
+- [Administrative modules and routes](#administrative-modules-and-routes)
+- [Access control](#access-control)
+- [Authentication and API integration](#authentication-and-api-integration)
+- [Authoring and review workflows](#authoring-and-review-workflows)
+- [Interface, state and localization](#interface-state-and-localization)
+- [Installation and configuration](#installation-and-configuration)
+- [Commands and production build](#commands-and-production-build)
+- [Deployment](#deployment)
+- [Troubleshooting](#troubleshooting)
+- [Integration and development guidelines](#integration-and-development-guidelines)
+- [License and verification limits](#license-and-verification-limits)
 
-[Live Admin Portal](https://admin.lingosphere.online) • [API Documentation](https://api.lingosphere.online)
+## Technology stack
 
-</div>
+Declared versions are taken from [package.json](package.json); [package-lock.json](package-lock.json) records resolved dependencies.
 
----
+| Area | Technology | Declared version | Use |
+| --- | --- | --- | --- |
+| Rendering | React / React DOM | 19.2.8 | Client-rendered administration SPA |
+| Language | TypeScript | 6.0.2 | Application types and build-time checking |
+| Development/build | Vite / React plugin | 8.2.0 / 6.0.5 | Dev server, transforms and production bundling |
+| Routing | React Router DOM | 7.18.2 | BrowserRouter and location-driven page selection |
+| Styling | Tailwind CSS / Vite plugin | 4.3.3 | Utility styling and theme tokens |
+| UI | Ant Design | 6.6.3 | Tables, forms, dialogs and controls with localized theme configuration |
+| Server state | TanStack React Query | 5.102.8 | Query caching, mutation lifecycle and invalidation |
+| HTTP | Axios | 1.7.7 | Credentialed gateway calls and interceptors |
+| Validation | Zod | 4.5.4 | Runtime validation used by service/form code |
+| Rich content | react-quill-new | 3.8.3 | Rich-text authoring |
+| Localization | i18next / react-i18next | 26.4.0 / 17.0.12 | Vietnamese and English UI |
+| Locale detection | i18next-browser-languagedetector | 8.2.1 | Stored language and browser detection |
+| Dates | dayjs | 1.11.13 | Locale-aware date handling |
+| Animation/icons | Motion / lucide-react | 13.1.0 / 0.468.0 | Transitions and icons; Hugeicons is also used |
+| Spreadsheet import/export | xlsx | 0.18.5 | Vocabulary spreadsheet workflows |
 
-## 📖 Overview
+The authentication store is a project-owned external store built with subscriptions and `useSyncExternalStore`. TanStack Table, TanStack Form, Zustand and Radix UI are not declared dependencies of this application; do not treat them as its architecture based on older documentation.
 
-**LingoSphere Admin Portal** is a purpose-built, responsive administrative application designed to manage every facet of the LingoSphere learning platform. It empowers instructors, academic administrators, and system operators with real-time analytics, course authoring tools, question bank editors, role-based access governance, and cloud media delivery controls.
+## Application architecture
 
-Powered by **React 19**, **Vite 8**, **Tailwind CSS v4**, and **TanStack Query & Table**, this portal offers lightning-fast rendering, fluid data grid interactions, and robust security integration.
+```mermaid
+flowchart TD
+  Main[main.tsx and BrowserRouter] --> Providers[App: layout, Ant Design, QueryClient]
+  Providers --> Guard[AuthGuard]
+  Guard --> Shell[AdminShell and permission-aware navigation]
+  Shell --> Router[PageRouter and route mapping]
+  Router --> Pages[Feature pages and hooks]
+  Pages --> Services[Domain API services]
+  Services --> Client[Axios client and runtime parsing]
+  Client --> Gateway[Backend HTTP gateway]
+  Gateway --> SSE[Session termination SSE]
+  SSE --> Session[Session synchronization and kickout modal]
+```
 
----
-
-## ✨ Key Features
-
-- **👥 Identity & Access Management (RBAC)**: Fine-grained permission matrices, dynamic role assignment (`Admin`, `Instructor`, `Moderator`, `Student`), and active user session monitoring.
-- **📚 Course & Curriculum Studio**: Rich course builder with support for multi-module hierarchies, lecture resources, Cloudflare R2 video uploads, and HLS adaptive streaming settings.
-- **📝 Exam & Question Bank Management**: Comprehensive TOEIC and general English test builder covering Listening (Parts 1–4 with audio cues) and Reading (Parts 5–7 with comprehension passages), scoring keys, and timed attempt limits.
-- **🗂️ Vocabulary & Flashcard Vault**: Curate vocabulary sets, manage phonetic data, attach native audio pronunciations, and inspect spaced repetition parameters.
-- **💬 Community & Moderation Center**: Real-time moderation tools to monitor public study discussions, flag inappropriate content, resolve user reports, and maintain platform integrity.
-- **📊 Operations Dashboard & Telemetry**: Visual metrics for student enrollments, completion rates, daily active learners, revenue trends, and platform health.
-- **🔔 Notification Broadcaster**: Send targeted in-app announcements, system-wide maintenance banners, and event dispatches.
-- **🌐 Dual-Language Support**: Seamless English and Vietnamese localization via `i18next`.
-
----
-
-## 🛠️ Tech Stack & Architecture
-
-| Layer | Technologies |
-| :--- | :--- |
-| **Core Framework** | [React 19](https://react.dev/) + [Vite 8](https://vitejs.dev/) |
-| **Language** | [TypeScript 6](https://www.typescriptlang.org/) |
-| **Styling & Theming** | [Tailwind CSS v4](https://tailwindcss.com/) + [Radix UI Primitives](https://www.radix-ui.com/) + [Ant Design 6](https://ant.design/) |
-| **Data Fetching & Caching** | [TanStack React Query v5](https://tanstack.com/query/latest) + [Axios](https://axios-http.com/) |
-| **Data Grid & Tables** | [TanStack Table v8](https://tanstack.com/table/latest) (Virtual scrolling, sorting, column filters) |
-| **Form Management** | [TanStack Form](https://tanstack.com/form/latest) + [Zod 4](https://zod.dev/) |
-| **Routing** | [React Router DOM v7](https://reactrouter.com/) |
-| **Icons & Motion** | [Lucide React](https://lucide.dev/) + [Motion (Framer)](https://motion.dev/) |
-| **Internationalization** | [i18next](https://www.i18next.com/) + `react-i18next` |
-
----
-
-## 📁 Project Structure
+[main.tsx](src/main.tsx) mounts React StrictMode and BrowserRouter. [App.tsx](src/App.tsx) composes layout context, Ant Design theme/locale, QueryClient, authentication guard, shell, page error boundary, toasts and session feedback. [PageRouter](src/routes/page.router.tsx) selects components through page keys and dynamic prefixes derived by [navigation.ts](src/routes/navigation.ts). This is not a conventional `<Routes>` tree with one route component per URL. Selected practice editors are lazy-loaded behind Suspense and skeletons.
 
 ```text
-frontend-admin/
-├── public/                 # Static assets and icons
-├── src/
-│   ├── components/         # Shared presentation components (Buttons, Modals, Forms, Inputs)
-│   ├── config/             # Environment, API, and runtime configurations
-│   ├── contexts/           # Global React contexts (Auth, Theme, Notifications)
-│   ├── features/           # Domain-driven modular features
-│   │   ├── auth/           # Login, Session verification, Password reset
-│   │   ├── community/      # Forum moderation and comment controls
-│   │   ├── courses/        # Curriculum builder, lecture manager
-│   │   ├── dashboard/      # Platform analytics, summaries, and graphs
-│   │   ├── exams/          # TOEIC test suites, questions, question banks
-│   │   ├── media/          # Cloudflare R2 uploads & asset management
-│   │   ├── notifications/  # Notification center & broadcast tools
-│   │   ├── practice/       # Practice sets & exercise authoring
-│   │   ├── progress/       # Student tracking & completion logs
-│   │   ├── rbac/           # Roles, permissions, access matrices
-│   │   ├── settings/       # System preferences & localization
-│   │   ├── system/         # Healthcheck, logs, and gateway status
-│   │   ├── users/          # User accounts, status, and profile edits
-│   │   └── vocabulary/     # Lexical databases, audio wordbanks
-│   ├── hooks/              # Custom reusable React hooks
-│   ├── i18n/               # Multi-language dictionary files (en / vi)
-│   ├── layouts/            # Dashboard layout, Sidebar, Top Navigation, Auth layout
-│   ├── lib/                # Utility helpers, date formatters, Axios instance
-│   ├── routes/             # App routing tree and Protected Route guards
-│   ├── services/           # HTTP API client services matching Backend Gateway contracts
-│   ├── store/              # Client-side state management
-│   ├── types/              # TypeScript interfaces, DTOs, and schema types
-│   ├── App.tsx             # Root Application component
-│   ├── main.tsx            # Application entrypoint
-│   └── index.css           # Global Tailwind CSS directives and theme variables
-├── .env.example            # Environment variables blueprint
-├── package.json            # Dependencies and npm run scripts
-├── tsconfig.json           # TypeScript configuration
-├── vercel.json             # Vercel deployment rewrites & build triggers
-└── vite.config.ts          # Vite build configuration and path aliases (@/*)
+src/
+  components/   Shared controls, tables, dialogs, rich text, skeletons, error boundaries
+  config/       Gateway endpoint definitions and QueryClient defaults
+  contexts/     Administration layout and appearance state
+  features/     Auth, courses, exams, practice, submissions, users, RBAC and other domains
+  hooks/        Shared session, edit-lock and interaction hooks
+  i18n/         Translation bundles and UI text helpers
+  layouts/      Shell, sidebar, authentication guard and session modal
+  lib/          Browser storage, refresh coordination and utilities
+  routes/       URL/page mappings and permission-aware page resolution
+  services/     Shared Axios client and request error handling
+  store/        Shared application state resources
+  types/        API/domain types
+  App.tsx       Root provider hierarchy
+  main.tsx      Browser entry point
+  index.css     Global styles and tokens
 ```
 
----
+## Administrative modules and routes
 
-## 🚀 Getting Started
+All business pages below require an authenticated staff account and the relevant frontend method/path permission checks. `ADMIN` has a frontend bypass; custom staff and instructors receive a permission-dependent subset. Final authorization is always enforced by the backend. `/login` is the unauthenticated entry; denied/unknown pages use `/403` and `/404`.
 
-### Prerequisites
+| Route or route family | Implemented operations | Backend integration / access considerations |
+| --- | --- | --- |
+| `/dashboard` | Administrative overview and summary cards | User/system and domain analytics; availability depends on role grants. |
+| `/users`, `/users/:id` | Learner listing, profiles, progress and exam-history inspection, account status and plan/data operations where permitted | `/users`, `/progress`, `/exams`; destructive resets and administrative subscription operations are restricted. |
+| `/admins`, `/admins/create`, `/admins/:id/edit` | Staff account listing, creation and editing | `/auth/admin/users` and user/role data; ADMIN-only administration rules. |
+| `/roles`, `/roles/create`, `/roles/:id/edit`, `/permissions` | Role creation/editing, permission matrices and permission synchronization | `/roles`, `/permissions`; essential administration grants and system-role constraints apply. |
+| `/courses`, `/courses/create`, `/courses/:id/edit` | Course metadata, curriculum/modules/lessons, media, teacher-owned data and approval state | `/courses`, `/media`; approval and authoring operations have different grants. |
+| `/course-learners`, `/course-learners/:courseId/reminders/:userId` | Enrollment/progress inspection and learner reminder history | `/progress` and `/notifications`. |
+| `/course-qna` | Inspect questions, add answers and perform allowed moderation | `/courses/admin/qna`, question/answer endpoints. |
+| `/course-exams`, `/course-exams/create`, `/course-exams/:id/questions`, `/courses/:id/scores` | Chapter/final assessment editing, questions and learner score reporting | Course/progress APIs, edit locks and server validation. |
+| `/submissions/courses`, `/submissions/courses/:courseId/sessions/:sessionId` | Course assessment queue, session results, speaking/writing feedback and reviews | `/progress` teacher/session endpoints; claims, grading state and role/ownership checks. |
+| `/submissions/practice/speaking`, `/submissions/practice/writing`, `/submissions/practice/:skill/:id` | Practice review queues, work inspection, feedback, independent assessment and permitted retries | `/practice` submission/review endpoints; not every staff member may retry a grading job. |
+| `/practice/contexts` | Practice context hierarchy and ordering | `/practice/contexts`. |
+| `/practice/listening`, `/practice/reading`, `/practice/speaking`, `/practice/writing`, `/practice/grammar`, `/practice/ipa` | Exercise authoring, question/audio/text content, filtering, deletion and restoration where supported | Skill-specific administrative `/practice/admin/...` endpoints and related taxonomy/media APIs. |
+| `/practice/exams`, `/practice/exams/create`, `/practice/exams/:id/questions` | TOEIC exam/question composition and configuration | `/exams`, including edit locks and server-owned attempt rules. |
+| `/practice/placement-tests`, `/practice/placement-tests/create`, `/practice/placement-tests/:id/questions` | Placement assessment management | Exam APIs with placement-specific configuration. |
+| `/practice/exams/attempts/:id`, `/practice/placement-tests/attempts/:id`, `/users/:userId/attempts/:id` | Attempt answers/results, related score inspection and authorized adjustment | `/exams/admin/...`; source and learner context affect request selection. |
+| `/vocabulary`, `/vocabulary/create`, `/vocabulary/:id/edit`, `/vocabulary/import` | Lexical items, meanings/examples, media/audio, contribution moderation and spreadsheet import | `/vocabulary` and `/media`; import outcomes are displayed rather than assumed successful. |
+| `/public-decks` | Public flashcard deck inspection and allowed management | Flashcard/deck APIs with ownership and staff grants. |
+| `/community` | Room/message moderation, pins, member restrictions and moderators | `/community`; moderator membership is separate from the account role system. |
+| `/notifications` | Notification data and permitted campaign/template operations | `/notifications`; broadcast/template privileges are restricted. |
+| `/analytics/posthog`, `/monitoring/betterstack` | Backend-proxied product analytics and operations telemetry | `/progress/analytics/posthog`, `/progress/monitoring/betterstack`; external credentials stay on the backend. |
+| `/settings/plans` | Subscription plan configuration and payment-related administration | `/users/subscriptions/...`; restricted operations require ADMIN. |
+| `/settings/ai` | Provider/model/prompt and free-tier/quota settings, usage and grading telemetry | `/ai` administrative APIs; provider secrets belong to backend-managed configuration. |
+| `/profile`, `/profile/:id` | Staff profile views and account preferences | Auth/user APIs, with account/permission restrictions. |
 
-Ensure you have the following installed on your local machine:
-- **Node.js**: `v20.x` or `v22.x` (LTS recommended)
-- **Package Manager**: `npm` (v10+), `yarn`, or `pnpm`
+Aliases and dynamic details are defined in [navigation.ts](src/routes/navigation.ts); the route table lists canonical families rather than every alias. The sidebar is configured separately in [sidebar.nav.config.ts](src/layouts/sidebar.nav.config.ts) and filtered by shared RBAC logic.
 
-### 1. Installation
+## Access control
 
-Clone the repository and install the project dependencies:
+[AuthGuard](src/layouts/auth.guard.tsx) initializes authentication, preserves a local return URL and redirects unauthenticated users to login. It rejects learner accounts through [isStaffRole](src/features/rbac/utils/rbac.access.ts): the system roles include `ADMIN`, `INSTRUCTOR`, and `STUDENT`, while additional non-learner staff role names may be assigned. Do not assume a fixed Moderator role or unrestricted instructor access.
+
+[usePermission](src/features/rbac/hooks/use.permission.ts) exposes `can`, `hasAnyPermission`, `hasAllPermissions`, and module checks. [rbac.access.ts](src/features/rbac/utils/rbac.access.ts) centralizes page/menu decisions and ADMIN-only API keys. Components such as [Can](src/components/can.tsx) and page-specific checks control action visibility. The auth store loads and refreshes assigned permissions; method/path templates must match the backend permission model.
+
+Frontend checks improve navigation and prevent presenting unavailable operations. They do not secure the API. The gateway applies its own JWT/current-identity/permission checks and domain services enforce enrollment, ownership, queue claims and other business rules. A visible page or a modified browser store never authorizes a backend operation.
+
+## Authentication and API integration
+
+- [auth.service.ts](src/features/auth/services/auth.service.ts) implements login/current-user/logout calls. [auth.store.ts](src/features/auth/store/auth.store.ts) coordinates account/profile/permission state, initialization and cleanup.
+- Remember-me chooses localStorage or sessionStorage for access/user state. Current login code also stores a returned refresh token in a browser-readable cookie; the gateway separately sets its HTTP-only `admin_refresh_token` cookie using `x-client-app: admin`. This is not an exclusively HTTP-only-token frontend. Treat browser storage and cookies as sensitive, and audit XSS risks accordingly.
+- [api.client.ts](src/services/api.client.ts) creates Axios with credentials, a configured base URL, a 30-second default timeout, bearer access tokens, `x-client-app: admin`, and correlation IDs.
+- On eligible 401 errors it coordinates a token refresh, queues parallel requests and retries once. Login/refresh failures and account-blocked/session-terminated failures have distinct handling. [auth.session.ts](src/features/auth/helpers/auth.session.ts) revisions prevent old-session responses from updating a newer session.
+- API helpers unwrap gateway envelopes and paginated responses; runtime parsing uses Zod where a service supplies a schema. `ApiRequestError` carries HTTP status and field errors for form feedback. Not every endpoint has the same response schema or a Zod parser.
+- [use.session.sync.ts](src/hooks/use.session.sync.ts) uses session SSE and browser events to show the kickout modal and clear local state. Protect token-bearing stream URLs from unnecessary logging.
+- Server data belongs in TanStack Query. Global defaults are stale after 20 seconds, retained for 10 minutes, retry once, do not refetch on focus and do refetch on mount. Individual feature queries may override those defaults.
+
+## Authoring and review workflows
+
+**Course and assessment authoring:** staff selects a course or exam, obtains the relevant editing context/lock where applicable, edits metadata/content/questions and uploads associated media through backend media services. Validation and mutation results update query data. A successful local editor state is not proof that a server save or approval succeeded. Edit-lock banners and renewal/release hooks coordinate competing authors.
+
+**Teacher review:** staff opens a speaking/writing practice queue or course submission/session, inspects the learner's submitted work and existing grading evidence, claims/reviews through the allowed endpoint, then submits feedback or an authorized score change. Grading states, pending provider work and independent review are separate concepts. Display internal course scores out of 100 separately from estimated TOEIC L&R /990 and Speaking/Writing /200; [toeic.estimate.tsx](src/components/toeic.estimate.tsx) handles estimate presentation.
+
+**Role administration:** an authorized administrator edits a role's method/path grants and assigns that role to accounts. Permission refresh/cache behavior affects active staff sessions. Essential ADMIN permissions and restrictions on system roles must be respected rather than bypassed by frontend labels.
+
+**Vocabulary import:** spreadsheet data is parsed, validated and submitted through vocabulary APIs; row-level errors and results belong to the import workflow. Files and AI-generated content still require backend acceptance and moderation/publication where configured.
+
+## Interface, state and localization
+
+Shared components implement data tables, filtering/pagination, confirmation dialogs, sheets, rich-text content, media controls, empty states, skeletons, field errors and toasts. Ant Design and custom Tailwind components coexist. Layout context and CSS tokens support responsive navigation and light/dark appearance; do not replace this with a second unrelated theme system. Page/tab transitions use Motion where configured. There is no verified accessibility conformance or benchmark claim.
+
+Forms use Ant Design/custom controls, local state and Zod/runtime validation where implemented. This is not a TanStack Form application. Lists rely on their own API/query pagination/filter contracts, not a universal TanStack Table grid.
+
+[i18n.ts](src/i18n/i18n.ts) supports Vietnamese and English with Vietnamese fallback. It detects `i18nextLng` from localStorage, then browser language. Namespaces include `translation`, `practiceEditor` and `dashboard`; [ui.text.ts](src/i18n/ui.text.ts) supplies the additional `ui` text namespace. Ant Design and dayjs locales follow the selected language. Update matching Vietnamese/English resources, preserve interpolation placeholders and run `npm run i18n:check` when editing labels.
+
+## Installation and configuration
+
+Use npm and the checked-in lock file. The installed Vite package declares Node `^20.19.0 || >=22.12.0`; the repository CI selects Node 20 without a minor pin. Choose a runtime satisfying the dependency's minimum rather than assuming every Node 20 release works. There is no application-level engines field.
 
 ```bash
-git clone https://github.com/your-org/lingo-sphere.git
-cd lingo-sphere/frontend-admin
-npm install
+npm ci --legacy-peer-deps
 ```
 
-### 2. Configure Environment Variables
+Copy the sample, then configure its public build-time settings:
 
-Create a `.env` file in the root of `frontend-admin` based on `.env.example`:
-
-```bash
-cp .env.example .env
+```powershell
+Copy-Item .env.example .env
 ```
 
-Populate the required configuration variables:
+On macOS/Linux use `cp .env.example .env`.
 
-```env
-# URL pointing to LingoSphere API Gateway
-VITE_API_BASE_URL=https://api.lingosphere.online
+| Variable | Required / default | Purpose |
+| --- | --- | --- |
+| `VITE_API_BASE_URL` | Required for a working gateway integration; no source default | Gateway origin, for example `http://localhost:8080` when that is your configured backend port. Business paths are `/auth`, `/courses`, etc.; do not append `/api` unless an external proxy explicitly maps it. |
+| `VITE_R2_PUBLIC_URL` | Present in the sample and CI; no direct source consumer found in the current `src` tree | Retained deployment/sample media setting. Do not claim it configures all media resolution without checking the actual media helper/service. |
 
-# Public CDN URL for Cloudflare R2 asset storage (audio, video, images)
-VITE_R2_PUBLIC_URL=https://cdn.lingosphere.online
-```
+All `VITE_*` values are public client configuration. Never put R2 access secrets, database credentials, AI provider keys or backend internal secrets here. Vite replaces environment values at build time; restart the dev server or rebuild after changes. The development configuration does not define an API proxy: the gateway must allow the administration origin with credentialed CORS.
 
-### 3. Launch Development Server
-
-Start Vite in development mode with Hot Module Replacement (HMR):
+Start backend infrastructure/services and gateway, then:
 
 ```bash
 npm run dev
 ```
 
-The portal will be accessible at: `http://localhost:5173` (or the port specified by Vite in console output).
+Vite normally uses port 5173, but this configuration does not pin it or enable strictPort. Use the URL printed in the terminal; if another process uses the port, Vite may choose another. Authenticate with a staff account that already has backend permissions. No default administrator credentials or automatic account provisioning are documented.
 
----
+## Commands and production build
 
-## 📦 Scripts & Commands
+| Command | Behavior |
+| --- | --- |
+| `npm run dev` | Vite development server and HMR. |
+| `npm run build` | `tsc -b` followed by `vite build`; produces `dist/`. |
+| `npm run preview` | Preview an existing production build with Vite; not a production hosting service. |
+| `npm run lint` | Run ESLint. |
+| `npm run i18n:check` | Check translation parity/placeholders and UI text coverage. |
 
-| Command | Action |
-| :--- | :--- |
-| `npm run dev` | Runs the development server with HMR. |
-| `npm run build` | Validates TypeScript types (`tsc -b`) and generates optimized production bundle in `/dist`. |
-| `npm run preview` | Spins up a local preview server of the production build. |
-| `npm run lint` | Lints source files using ESLint. |
+There is no package-script automated test command. Query devtools render in development only. Runtime environment/credentials and external service availability must be verified separately from compilation.
 
----
+## Deployment
 
-## 🌐 Deployment
+[vercel.json](vercel.json) rewrites SPA requests to `/index.html` so direct navigation to dynamic client routes works. Its ignore command permits builds for `main` and `develop`; that does not prove a deployment currently exists. On another static host, deploy `dist/` and configure an equivalent history fallback while serving assets normally.
 
-The portal is configured for continuous deployment on **Vercel**:
-- Single-page application (SPA) routing is preserved using the URL rewrite configuration in `vercel.json`:
-  ```json
-  {
-    "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
-  }
-  ```
-- Automated builds on Vercel are triggered when commits land on the `main` branch.
+[.github/workflows/ci.yml](.github/workflows/ci.yml) installs dependencies and builds the application on Node 20. It is a build workflow, not a complete VPS/container deployment. There is no application Dockerfile in this repository. Configure public environment values in the hosting/build environment, rebuild, and use an HTTPS gateway with suitable CORS/cookie/SSE settings. A static bundle cannot read new server environment variables after deployment.
 
----
+## Troubleshooting
 
-## 📄 License
+| Symptom | Check |
+| --- | --- |
+| Dev server fails or dependency engine warnings appear | Use the Node minimum required by the installed Vite version and install from the lock file with the repository's peer-dependency approach. |
+| Network/404 errors | Verify `VITE_API_BASE_URL`, the printed Vite port, gateway process, route prefix and credentialed CORS. |
+| Login succeeds but access is denied | Check staff classification, assigned role permissions, ADMIN-only restrictions and gateway authorization. |
+| Login loops or refresh fails | Check browser persistence, remember-me, both frontend and HTTP-only refresh cookies, `x-client-app`, gateway cookie policy and current session scope. |
+| Edited permissions do not appear immediately | Refresh permissions/session data and inspect backend permission cache invalidation; do not hard-code access in the menu. |
+| A direct `/courses/...` page returns a host 404 | Configure SPA history fallback to `/index.html`. |
+| Uploaded media is unavailable | Inspect the returned media URL, gateway/R2 access, signed URL lifetime and media state; a declared R2 environment value alone does not establish a successful upload. |
+| A grading job stays pending | Inspect its status/retry/review workflow and backend provider/queue state. Do not replace pending grades with zero. |
+| A page crashes or an API returns field errors | Use the page boundary/toast/field-error feedback, inspect the failing endpoint and retain request correlation IDs without exposing credentials. |
 
-This project is licensed under the **MIT License** — see the [LICENSE](LICENSE) file for complete details.
+## Integration and development guidelines
 
-<div align="center">
-  <sub>Built with ❤️ by the LingoSphere Engineering Team.</sub>
-</div>
+The [backend](../backend/README.md) owns identities, permissions, business validation, assessment state, media, payments and external provider integrations. The [web](../frontend-web/README.md) and [mobile](../frontend-mobile/README.md) applications consume the authored content and submit learner work to the same services. Changes become visible through backend data and query refresh/invalidation, not by sharing the administration browser store.
+
+Use feature services and endpoint constants instead of duplicating HTTP/auth logic. Match new pages, sidebar items and action buttons to the same permission rules. Preserve session revisions, edit-lock release, query invalidation and error mapping. Do not expose backend credentials or claim an administrative API is secured only because its button is hidden.
+
+The parent workspace's `npm run dev` opens mobile through Windows `cmd`, then starts backend/web/admin. It is a convenience command rather than this application's portable entry point. Avoid launching a second Vite/backend instance when that command is already running.
+
+## License and verification limits
+
+This application includes an [MIT license](LICENSE). That license file applies to this application; it does not establish the licensing of sibling repositories or external services.
+
+This README reflects source/configuration inspection. Production availability, live role grants, provider credentials, performance and test coverage are not verified by repository contents. No fictional account, deployment status, third-party integration capability or universal action permission is implied by the module inventory.
