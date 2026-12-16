@@ -1,8 +1,9 @@
-// Drawer chỉnh sửa bài tập luyện đọc (ReadingAdminEditor).
+// Trang biên soạn bài luyện đọc và xác nhận bỏ thay đổi khi quay lại.
 
 import { useCallback, useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Alert, Button, Collapse, Drawer, Form, Input, Modal, Select, Space, Spin, Tabs, TreeSelect } from 'antd'
+import { Alert, Button, Collapse, Divider, Form, Input, Modal, Select, Space, Spin, Tabs, TreeSelect } from 'antd'
+import { ArrowLeft, BookOpen } from 'lucide-react'
 import { api } from '@/services/api.client'
 import { toast } from '@/store/toast.store'
 import { CustomSelect } from '@/components/custom.select'
@@ -40,13 +41,39 @@ export function ReadingAdminEditor({ type, id, readOnly, trash, onClose }: { typ
   const mutations = useReadingMutations()
   const onBusy = useCallback((delta: number) => setBusy(count => Math.max(0, count + delta)), [])
   useEffect(() => { if (!dirty && (result.data || !id)) form.setFieldsValue(readingFormValues(type, result.data)) }, [result.data, dirty, form, id, type])
-  const close = () => { if (busy || saving) return; if (dirty) modal.confirm({ title: p("Bỏ thay đổi chưa lưu?"), okText: p("Bỏ thay đổi"), cancelText: p("Tiếp tục sửa"), onOk: onClose }); else onClose() }
+  const close = () => {
+    if (busy || saving) return
+    if (unconfirmed) {
+      setError(p('Bài đã lưu; hãy xác nhận media trước khi quay lại.'))
+      return
+    }
+    if (!dirty) { onClose(); return }
+    modal.confirm({
+      title: p('Bạn có thay đổi chưa lưu'),
+      content: p('Quay lại sẽ bỏ các thay đổi chưa lưu của bài đọc này.'),
+      okText: p('Bỏ thay đổi'),
+      cancelText: p('Tiếp tục chỉnh sửa'),
+      okButtonProps: { danger: true },
+      focusable: { autoFocusButton: 'cancel' },
+      mask: { closable: false },
+      onOk: onClose,
+    })
+  }
+  useEffect(() => {
+    if (!dirty && !busy && !saving && !unconfirmed) return
+    const warnBeforeUnload = (event: BeforeUnloadEvent) => {
+      event.preventDefault()
+      event.returnValue = ''
+    }
+    window.addEventListener('beforeunload', warnBeforeUnload)
+    return () => window.removeEventListener('beforeunload', warnBeforeUnload)
+  }, [dirty, busy, saving, unconfirmed])
   const confirmMedia = async (item: { refs: string[]; id: string }) => {
     if (item.refs.length) {
       const files = await Promise.all(item.refs.map(ref => api.get<{ storage_key: string }>(`/media/files/${ref}`)))
       await api.post('/media/confirm', { file_urls: files.map(file => file.storage_key), content_id: item.id })
     }
-    setUnconfirmed(null); toast.success(p("Đã lưu bài Reading")); onClose()
+    setDirty(false); setUnconfirmed(null); toast.success(p("Đã lưu bài Reading")); onClose()
   }
   const save = async (status?: string) => {
     if (saving || busy || unconfirmed || (id && !result.data)) return
@@ -55,25 +82,39 @@ export function ReadingAdminEditor({ type, id, readOnly, trash, onClose }: { typ
     setSaving(true); setError('')
     try {
       const payload = readingPayload(type, { ...result.data, ...values, _id: id || '', revision: form.getFieldValue('expected_revision') ?? result.data?.revision ?? 0, status: status || values.status })
-      const saved = await mutations.save.mutateAsync({ id, payload }); setDirty(false)
+      const saved = await mutations.save.mutateAsync({ id, payload })
       const item = { id: saved._id, refs: [...new Set([payload.media_id].filter(Boolean))] }
       try { await confirmMedia(item) } catch { setUnconfirmed(item) }
     } catch (cause) { applyPracticeFormError(form, cause); setError(ipaError(cause)) } finally { setSaving(false) }
   }
   const disabled = !editing || trash || busy > 0 || saving || Boolean(unconfirmed)
   const unavailable = disabled || Boolean(id && !result.data)
-  return <Drawer open width="min(1440px, calc(100vw - 16px))" maskClosable={false} title={`${id ? editing ? p("Sửa") : p("Xem") : p("Thêm")} · ${p(readingLabels[type])}`} onClose={close} footer={<Space wrap>
-    <Button disabled={busy > 0 || saving} onClick={close}>{p("Đóng")}</Button>
-    {!editing && !trash && canWrite && <Button type="primary" onClick={() => setEditing(true)}>{p("Chỉnh sửa")}</Button>}
-    {editing && <><Button disabled={unavailable} onClick={() => { void save('DRAFT') }}>{p("Lưu nháp")}</Button><Button aria-label={p("Lưu thay đổi")} aria-busy={saving} loading={saving} disabled={unavailable} onClick={() => { void save() }}>{p("Lưu thay đổi")}</Button><Button type="primary" disabled={unavailable} onClick={() => { void save('PUBLISHED') }}>{p("Lưu & xuất bản")}</Button></>}
-  </Space>}>
+  return <div className="mx-auto w-full max-w-7xl space-y-5 pb-6">
+    <div className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+      <div className="flex min-w-0 items-center gap-3">
+        <Button icon={<ArrowLeft size={16} />} disabled={busy > 0 || saving} onClick={close}>{p('Quay lại')}</Button>
+        <div className="min-w-0">
+          <h1 className="m-0 flex items-center gap-2 text-lg font-semibold text-slate-900 dark:text-slate-100">
+            <BookOpen size={20} className="shrink-0 text-indigo-600" />
+            {`${id ? editing ? p('Sửa') : p('Xem') : p('Thêm')} · ${p(readingLabels[type])}`}
+          </h1>
+          {dirty && <span className="text-xs text-amber-700 dark:text-amber-400">{p('Có thay đổi chưa lưu')}</span>}
+        </div>
+      </div>
+      <Space wrap>
+        {!editing && !trash && canWrite && <Button type="primary" onClick={() => setEditing(true)}>{p('Chỉnh sửa')}</Button>}
+        {editing && <><Button aria-label={p('Lưu thay đổi')} aria-busy={saving} loading={saving} disabled={unavailable} onClick={() => { void save() }}>{p('Lưu thay đổi')}</Button><Button type="primary" disabled={unavailable} onClick={() => { void save('PUBLISHED') }}>{p('Lưu & xuất bản')}</Button></>}
+      </Space>
+    </div>
     {holder}
+    <div className="rounded-xl border border-slate-200 bg-white p-4 sm:p-6 dark:border-slate-800 dark:bg-slate-900">
     {id && result.isPending ? <Spin /> : result.error ? <Alert type="error" title={result.error.message} action={<Button onClick={() => result.refetch()}>{p("Thử lại")}</Button>} /> : <>
       {error && <Alert type="error" showIcon title={error} style={{ marginBottom: 16 }} />}
       {contextError && <Alert type="error" title={p("Không tải được chủ đề; hãy tải lại trước khi xuất bản")} />}
       {unconfirmed && <Alert type="warning" title={p("Bài đã lưu; media upload chưa được xác nhận. Hãy thử lại để giữ tệp lâu dài.")} action={<Button onClick={() => { void confirmMedia(unconfirmed).catch(() => toast.error(p("Chưa xác nhận được media"))) }}>{p("Thử lại")}</Button>} />}
       {id && <Alert type="info" title={p("Bài đã có lịch sử làm chỉ được sửa thông tin quản lý. Hãy tạo bài mới nếu cần đổi nội dung, câu hỏi hoặc đáp án.")} style={{ marginBottom: 16 }} />}
       <Form form={form} layout="vertical" disabled={disabled} onValuesChange={() => setDirty(true)}>
+        <Divider titlePlacement="start">{p('Thông tin chung')}</Divider>
         <div className="grid grid-cols-1 gap-x-4 sm:grid-cols-2">
           <Form.Item name="title" label={p("Tiêu đề")} rules={[{ required: true, whitespace: true, max: 300 }]}><Input /></Form.Item>
           <Form.Item name="title_vi" label={p("Tiêu đề tiếng Việt")}><Input /></Form.Item>
@@ -89,6 +130,7 @@ export function ReadingAdminEditor({ type, id, readOnly, trash, onClose }: { typ
           <Form.Item name="media_type" label={p("Loại media")}><CustomSelect allowClear options={[{ value: 'IMAGE', label: p("Ảnh") }, { value: 'VIDEO', label: 'Video' }]} onChange={() => form.setFieldValue('media_id', '')} /></Form.Item>
           {(mediaType === 'IMAGE' || mediaType === 'VIDEO') && <Form.Item name="media_id" label={p("Tệp đính kèm")}><ReadingMediaField kind={mediaType} disabled={disabled} onBusy={onBusy} /></Form.Item>}
         </> }]} />
+        <Divider titlePlacement="start">{p('Nội dung bài đọc & câu hỏi')}</Divider>
         <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-2">
           <div className="min-w-0"><Tabs defaultActiveKey="content" items={[{ key: 'content', label: p("Nội dung"), forceRender: true, children: <>
             <Form.Item name="content" htmlFor="reading-content" label={type === 'PART_6' ? p("Văn bản và marker [1]...[n]") : p("Nội dung bài đọc")}><Input.TextArea id="reading-content" rows={12} /></Form.Item>
@@ -99,5 +141,6 @@ export function ReadingAdminEditor({ type, id, readOnly, trash, onClose }: { typ
         </div>
       </Form>
     </>}
-  </Drawer>
+    </div>
+  </div>
 }

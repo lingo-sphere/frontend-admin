@@ -1,8 +1,9 @@
-// Drawer chỉnh sửa bài tập luyện nghe (ListeningAdminEditor).
+// Trang biên soạn bài luyện nghe và xác nhận bỏ thay đổi khi quay lại.
 
 import { useCallback, useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Alert, Button, Collapse, Divider, Drawer, Form, Input, InputNumber, Modal, Space, Spin, Switch, TreeSelect } from 'antd'
+import { Alert, Button, Collapse, Divider, Form, Input, InputNumber, Modal, Space, Spin, Switch, TreeSelect } from 'antd'
+import { ArrowLeft, Headphones } from 'lucide-react'
 import { api } from '@/services/api.client'
 import { toast } from '@/store/toast.store'
 import { CustomSelect } from '@/components/custom.select'
@@ -37,7 +38,33 @@ export function ListeningAdminEditor({ type, id, readOnly, trash, onClose }: { t
   const mutations = useListeningMutations(type)
   const onBusy = useCallback((delta: number) => setBusy(count => Math.max(0, count + delta)), [])
   useEffect(() => { if (!dirty && (result.data || !id)) form.setFieldsValue(listeningPayload(type, result.data)) }, [result.data, dirty, form, id, type])
-  const close = () => { if (busy || saving) return; if (dirty) modal.confirm({ title: p("Bỏ thay đổi chưa lưu?"), okText: p("Bỏ thay đổi"), cancelText: p("Tiếp tục sửa"), onOk: onClose }); else onClose() }
+  const close = () => {
+    if (busy || saving) return
+    if (unconfirmed) {
+      setError(p('Bài đã lưu; hãy xác nhận media trước khi quay lại.'))
+      return
+    }
+    if (!dirty) { onClose(); return }
+    modal.confirm({
+      title: p('Bạn có thay đổi chưa lưu'),
+      content: p('Quay lại sẽ bỏ các thay đổi chưa lưu của bài nghe này.'),
+      okText: p('Bỏ thay đổi'),
+      cancelText: p('Tiếp tục chỉnh sửa'),
+      okButtonProps: { danger: true },
+      autoFocusButton: 'cancel',
+      maskClosable: false,
+      onOk: onClose,
+    })
+  }
+  useEffect(() => {
+    if (!dirty && !busy && !saving && !unconfirmed) return
+    const warnBeforeUnload = (event: BeforeUnloadEvent) => {
+      event.preventDefault()
+      event.returnValue = ''
+    }
+    window.addEventListener('beforeunload', warnBeforeUnload)
+    return () => window.removeEventListener('beforeunload', warnBeforeUnload)
+  }, [dirty, busy, saving, unconfirmed])
   const confirmMedia = async (item: { keys: string[]; id: string }) => {
     if (item.keys.length) await api.post('/media/confirm', { file_urls: item.keys, content_id: item.id })
     setUnconfirmed(null); toast.success(p("Đã lưu bài nghe")); onClose()
@@ -64,17 +91,31 @@ export function ListeningAdminEditor({ type, id, readOnly, trash, onClose }: { t
   }
   const subtype = listeningSubtypes[type]
   const disabled = !editing || trash || busy > 0 || saving || Boolean(unconfirmed)
-  return <Drawer open width="min(1000px, calc(100vw - 16px))" maskClosable={false} title={`${id ? editing ? p("Sửa") : p("Xem") : p("Thêm")} · ${p(listeningLabels[type])}`} onClose={close} footer={<Space wrap>
-    <Button onClick={close} disabled={busy > 0 || saving}>{p("Đóng")}</Button>
-    {!editing && !trash && canWrite && <Button type="primary" onClick={() => setEditing(true)}>{p("Chỉnh sửa")}</Button>}
-    {editing && <><Button disabled={disabled || Boolean(id && !result.data)} onClick={() => { void save('DRAFT') }}>{p("Lưu nháp")}</Button><Button loading={saving} disabled={disabled || Boolean(id && !result.data)} onClick={() => { void save() }}>{p("Lưu thay đổi")}</Button><Button type="primary" disabled={disabled || Boolean(id && !result.data)} onClick={() => { void save('PUBLISHED') }}>{p("Lưu & xuất bản")}</Button></>}
-  </Space>}>
+  return <div className="mx-auto w-full max-w-7xl space-y-5 pb-6">
+    <div className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+      <div className="flex min-w-0 items-center gap-3">
+        <Button icon={<ArrowLeft size={16} />} onClick={close} disabled={busy > 0 || saving}>{p('Quay lại')}</Button>
+        <div className="min-w-0">
+          <h1 className="m-0 flex items-center gap-2 text-lg font-semibold text-slate-900 dark:text-slate-100">
+            <Headphones size={20} className="shrink-0 text-indigo-600" />
+            {`${id ? editing ? p('Sửa') : p('Xem') : p('Thêm')} · ${p(listeningLabels[type])}`}
+          </h1>
+          {dirty && <span className="text-xs text-amber-700 dark:text-amber-400">{p('Có thay đổi chưa lưu')}</span>}
+        </div>
+      </div>
+      <Space wrap>
+        {!editing && !trash && canWrite && <Button type="primary" onClick={() => setEditing(true)}>{p('Chỉnh sửa')}</Button>}
+        {editing && <><Button loading={saving} disabled={disabled || Boolean(id && !result.data)} onClick={() => { void save() }}>{p('Lưu thay đổi')}</Button><Button type="primary" disabled={disabled || Boolean(id && !result.data)} onClick={() => { void save('PUBLISHED') }}>{p('Lưu & xuất bản')}</Button></>}
+      </Space>
+    </div>
     {holder}
+    <div className="rounded-xl border border-slate-200 bg-white p-4 sm:p-6 dark:border-slate-800 dark:bg-slate-900">
     {id && result.isPending ? <Spin /> : result.error ? <Alert type="error" title={result.error.message} action={<Button onClick={() => result.refetch()}>{p("Thử lại")}</Button>} /> : <>
       {error && <Alert type="error" showIcon title={error} style={{ marginBottom: 16 }} />}
       {unconfirmed && <Alert type="warning" title={p("Bài đã lưu; media chưa được xác nhận lưu trữ.")} action={<Button onClick={() => { void confirmMedia(unconfirmed).catch(() => toast.error(p("Chưa xác nhận được media"))) }}>{p("Thử lại")}</Button>} />}
       {contextError && <Alert type="error" title={p("Không tải được danh sách chủ đề. Hãy tải lại trước khi xuất bản.")} />}
       <Form form={form} layout="vertical" disabled={disabled} onValuesChange={() => setDirty(true)}>
+        <Divider titlePlacement="start">{p('Thông tin chung')}</Divider>
         <div className="grid grid-cols-1 gap-x-4 sm:grid-cols-2">
           <Form.Item name="title" label={p("Tiêu đề")} rules={[{ required: true, whitespace: true, max: 300 }]}><Input /></Form.Item>
           <Form.Item name="title_vi" label={p("Tiêu đề tiếng Việt")}><Input /></Form.Item>
@@ -86,8 +127,10 @@ export function ListeningAdminEditor({ type, id, readOnly, trash, onClose }: { t
           <Form.Item name="duration_seconds" label={p("Thời lượng audio (giây)")}><InputNumber min={0} max={14400} precision={2} style={{ width: '100%' }} /></Form.Item>
         </div>
         {(type === 'part1' || type === 'dictation') && <><Form.Item name="description" label={p("Mô tả (Anh)")}><Input.TextArea rows={2} /></Form.Item><Form.Item name="description_vi" label={p("Mô tả (Việt)")}><Input.TextArea rows={2} /></Form.Item></>}
+        <Divider titlePlacement="start">{p('Audio & hình ảnh')}</Divider>
         <Form.Item name="audio_url" label={p("Audio bài nghe")} rules={[mediaKeyRule]}><PracticeMediaField kind="audio" disabled={disabled} onBusy={onBusy} onDurationDetected={dur => { if (editing && !trash && dur > 0 && !form.getFieldValue('duration_seconds')) { form.setFieldValue('duration_seconds', dur); setDirty(true) } }} onChange={key => { form.setFieldsValue({ audio_url: key, duration_seconds: 0, media_id: '', audio_media_id: '', ...(type === 'part2' ? { settings: { ...form.getFieldValue('settings'), audio_mode: 'FULL_AUDIO' } } : {}) }); setDirty(true) }} /></Form.Item>
         {type !== 'part2' && type !== 'dictation' && <Form.Item name="image_url" label={type === 'part1' ? p("Ảnh đề bài") : p("Ảnh/biểu đồ (tùy chọn)")} rules={[mediaKeyRule]}><PracticeMediaField kind="image" disabled={disabled} onBusy={onBusy} onChange={key => { form.setFieldsValue({ image_url: key, image_media_id: '' }); setDirty(true) }} /></Form.Item>}
+        <Divider titlePlacement="start">{p('Transcript & nội dung bài tập')}</Divider>
         <Form.Item name="transcript" label={p("Transcript (Anh)")}><Input.TextArea rows={5} /></Form.Item>
         <Form.Item name="transcript_vi" label={p("Transcript (Việt)")}><Input.TextArea rows={4} /></Form.Item>
         {(type === 'part1' || type === 'part2') && <><Divider>{p("Các lựa chọn")}</Divider><ListeningOptionsFields count={type === 'part1' ? 4 : 3} /></>}
@@ -126,5 +169,6 @@ export function ListeningAdminEditor({ type, id, readOnly, trash, onClose }: { t
         </div>
       </Form>
     </>}
-  </Drawer>
+    </div>
+  </div>
 }

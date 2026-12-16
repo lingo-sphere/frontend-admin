@@ -1,8 +1,11 @@
-// Drawer chỉnh sửa ký hiệu âm IPA (IpaSymbolEditor).
+// Trang chỉnh sửa ký hiệu âm IPA (IpaSymbolEditor).
 
 import { useCallback, useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Alert, Button, Divider, Drawer, Form, Input, Modal, Space, Spin } from 'antd'
+import { AudioLines } from 'lucide-react'
+import { PracticeEditorPage } from '@/features/practice/components/practice.editor.page'
+import { usePracticeEditorExit } from '@/features/practice/hooks/use.practice.editor.exit'
+import { Alert, Button, Divider, Form, Input, Spin } from 'antd'
 import { api } from '@/services/api.client'
 import { toast } from '@/store/toast.store'
 import { CustomSelect } from '@/components/custom.select'
@@ -20,7 +23,7 @@ export function IpaSymbolEditor({ id, readOnly, onClose }: { id: string; readOnl
   const { can } = usePermission()
   const canEdit = can('PUT', '/vocabulary/admin/ipa-symbols/:id')
   const [form] = Form.useForm<SaveIpaSymbol>()
-  const [modal, contextHolder] = Modal.useModal()
+
   const [editing, setEditing] = useState(!readOnly && canEdit)
   const [dirty, setDirty] = useState(false)
   const [busy, setBusy] = useState(0)
@@ -32,14 +35,10 @@ export function IpaSymbolEditor({ id, readOnly, onClose }: { id: string; readOnl
   const { updateSymbol } = useIpaMutations()
   const onBusy = useCallback((delta: number) => setBusy(count => Math.max(0, count + delta)), [])
   useEffect(() => { if (data && !dirty) form.setFieldsValue(symbolPayload(data)) }, [data, form, dirty])
-  const close = () => {
-    if (busy || saving) return
-    if (dirty) modal.confirm({ title: p("Bỏ thay đổi chưa lưu?"), okText: p("Bỏ thay đổi"), cancelText: p("Tiếp tục sửa"), onOk: onClose })
-    else onClose()
-  }
+  const { close, holder } = usePracticeEditorExit({ dirty, busy: busy > 0 || saving, unconfirmed: Boolean(unconfirmed), onClose })
   const confirm = async (keys: string[]) => {
     if (keys.length) await api.post('/media/confirm', { file_urls: keys, content_id: id })
-    setUnconfirmed(null); toast.success(p("Đã lưu ký hiệu IPA")); onClose()
+    setDirty(false); setUnconfirmed(null); toast.success(p("Đã lưu ký hiệu IPA")); onClose()
   }
   const save = async (values: SaveIpaSymbol) => {
     if (!data || busy || saving || unconfirmed) return
@@ -47,13 +46,14 @@ export function IpaSymbolEditor({ id, readOnly, onClose }: { id: string; readOnl
     setError('')
     try {
       await updateSymbol.mutateAsync({ id, payload: { ...values, expected_revision: form.getFieldValue('expected_revision') } })
-      setDirty(false)
     } catch (cause) { applyPracticeFormError(form, cause); setError(ipaError(cause)); setSaving(false); return }
     const keys = ipaAudioFields.map(field => values[field]).filter((key): key is string => Boolean(key))
     try { await confirm(keys) } catch { setUnconfirmed(keys) } finally { setSaving(false) }
   }
-  return <Drawer open title={p("{{p0}} ký hiệu /{{p1}}/", { p0: editing ? p("Chỉnh sửa") : p("Chi tiết"), p1: data?.symbol || '…' })} width="min(760px, calc(100vw - 16px))" onClose={close} maskClosable={false} footer={<Space><Button onClick={close} disabled={busy > 0 || saving}>{p("Đóng")}</Button>{!editing ? (canEdit ? <Button type="primary" onClick={() => setEditing(true)}>{p("Chỉnh sửa")}</Button> : null) : <Button type="primary" loading={saving} disabled={busy > 0 || !data || Boolean(unconfirmed)} onClick={() => form.submit()}>{p("Lưu thay đổi")}</Button>}</Space>}>
-    {contextHolder}
+  return <PracticeEditorPage title={p("{{p0}} ký hiệu /{{p1}}/", { p0: editing ? p("Chỉnh sửa") : p("Chi tiết"), p1: data?.symbol || "…" })} icon={AudioLines} dirty={dirty} busy={busy > 0 || saving} onBack={close} actions={<>
+    {!editing ? (canEdit ? <Button type="primary" onClick={() => setEditing(true)}>{p("Chỉnh sửa")}</Button> : null) : <Button aria-label={p('Lưu thay đổi')} aria-busy={saving} type="primary" loading={saving} disabled={busy > 0 || saving || !data || Boolean(unconfirmed)} onClick={() => form.submit()}>{p("Lưu thay đổi")}</Button>}
+  </>}>
+    {holder}
     {isPending ? <Spin /> : loadError ? <Alert type="error" title={loadError.message} action={<Button onClick={() => refetch()}>{p("Thử lại")}</Button>} /> : <>
       <Alert type="info" showIcon title={p("Ký hiệu /{{p0}}/ cố định, không thể thay đổi hoặc xóa.", { p0: data?.symbol })} style={{ marginBottom: 16 }} />
       {error && <Alert type="error" showIcon title={error} style={{ marginBottom: 16 }} />}
@@ -70,11 +70,11 @@ export function IpaSymbolEditor({ id, readOnly, onClose }: { id: string; readOnl
           <Form.Item name="related_symbols" label={p("Âm liên quan")}><CustomSelect mode="multiple" showSearch options={related?.items.filter(item => item.id !== id).map(item => ({ value: item.symbol, label: `/${item.symbol}/` }))} /></Form.Item>
         </div>
         <Divider>{p("Audio âm IPA")}</Divider>
-        {ipaAudioFields.slice(0, 3).map((field, index) => <Form.Item key={field} name={field} label={[p("Audio chung"), p("Giọng Mỹ (US)"), p("Giọng Anh (UK)")][index]} rules={[mediaKeyRule]}><IpaAudioField onBusy={onBusy} /></Form.Item>)}
+        {ipaAudioFields.slice(0, 3).map((field, index) => <Form.Item key={field} name={field} label={[p("Audio chung"), p("Giọng Mỹ (US)"), p("Giọng Anh (UK)")][index]} rules={[mediaKeyRule]}><IpaAudioField disabled={!editing || saving || busy > 0 || Boolean(unconfirmed)} onBusy={onBusy} /></Form.Item>)}
         <Divider>{p("Audio từ ví dụ")}</Divider>
-        {ipaAudioFields.slice(3).map((field, index) => <Form.Item key={field} name={field} label={[p("Audio ví dụ chung"), p("Ví dụ giọng Mỹ (US)"), p("Ví dụ giọng Anh (UK)")][index]} rules={[mediaKeyRule]}><IpaAudioField onBusy={onBusy} /></Form.Item>)}
+        {ipaAudioFields.slice(3).map((field, index) => <Form.Item key={field} name={field} label={[p("Audio ví dụ chung"), p("Ví dụ giọng Mỹ (US)"), p("Ví dụ giọng Anh (UK)")][index]} rules={[mediaKeyRule]}><IpaAudioField disabled={!editing || saving || busy > 0 || Boolean(unconfirmed)} onBusy={onBusy} /></Form.Item>)}
       </Form>
       <p className="text-xs text-slate-500">{p("· Phiên bản:")} {data?.revision || 0}</p>
     </>}
-  </Drawer>
+  </PracticeEditorPage>
 }

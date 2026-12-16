@@ -1,4 +1,5 @@
 // Ánh xạ điều hướng giữa đường dẫn URL và danh mục menu Quản trị Admin.
+import { parsePracticeEditorRoute } from '@/features/practice/helpers/practice-editor-route.helper'
 
 export function navItemToPath(navItem: string): string {
   if (navItem === 'login') return '/login'
@@ -118,6 +119,8 @@ export function navItemToPath(navItem: string): string {
 
 export function pathToNavItem(pathname: string): string {
   const cleanPath = pathname ? pathname.split('?')[0].split('#')[0].replace(/\/+$/, '') || '/' : '/'
+  const editorRoute = parsePracticeEditorRoute(cleanPath)
+  if (editorRoute) return `practice-${editorRoute.feature}`
   if (cleanPath === '/login') return 'login'
   if (cleanPath === '/' || cleanPath === '/dashboard') return 'dashboard'
   if (cleanPath === '/users') return 'users-list'
@@ -199,9 +202,11 @@ export function pathToNavItem(pathname: string): string {
   if (cleanPath === '/practice/contexts') return 'practice-contexts'
   if (cleanPath === '/practice' || cleanPath === '/practice/exercises') return 'practice-listening'
   if (cleanPath === '/practice/listening') return 'practice-listening'
+  if (/^\/practice\/listening\/(part[1-4]|dictation)\/(create|[^/]+\/(edit|view))$/.test(cleanPath)) return 'practice-listening'
   if (cleanPath === '/practice/speaking') return 'practice-speaking'
   if (cleanPath === '/practice/grammar') return 'practice-grammar'
   if (cleanPath === '/practice/reading') return 'practice-reading'
+  if (/^\/practice\/reading\/(PART_6|PART_7|REAL_WORLD_TASK|INFO_MATCHING)\/(create|[^/]+\/(edit|view))$/.test(cleanPath)) return 'practice-reading'
   if (cleanPath === '/practice/writing') return 'practice-writing'
   if (cleanPath === '/practice/ipa') return 'practice-ipa'
   if (cleanPath === '/practice/exams') return 'toeic-tests'
