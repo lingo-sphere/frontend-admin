@@ -39,7 +39,24 @@ export const aiAdminService = {
 
   async updateUserAiQuota(
     userId: string,
-    data: { chat_messages_limit?: number; context_token_limit?: number; translation_quota_monthly?: number; evaluation_quota_monthly?: number; is_suspended?: boolean },
+    data: {
+      chat_quota_daily?: number
+      translation_quota_daily?: number
+      speaking_quota_daily?: number
+      writing_quota_daily?: number
+      listening_quota_daily?: number
+      reading_quota_daily?: number
+      grammar_quota_daily?: number
+      ipa_quota_daily?: number
+      diagnosis_quota_daily?: number
+      owned_decks_limit?: number
+      saved_decks_limit?: number
+      chat_messages_limit?: number
+      context_token_limit?: number
+      translation_quota_monthly?: number
+      evaluation_quota_monthly?: number
+      is_suspended?: boolean
+    },
   ): Promise<{ quota: Record<string, unknown>; status: UserAiQuotaStatus }> {
     return api.put<{ quota: Record<string, unknown>; status: UserAiQuotaStatus }>(`/ai/admin/users/${userId}/quota`, data)
   },
