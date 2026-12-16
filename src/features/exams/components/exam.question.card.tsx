@@ -7,9 +7,27 @@ import { NumberInput } from '@/components/number.input'
 import { Image } from 'antd'
 import { ContextSelector } from '@/components/context.selector'
 import { CustomAudioPlayer } from '@/components/custom.audio.player'
+import { RichTextEditor } from '@/components/rich.text.editor'
 import type { ExamQuestionItem } from '@/features/courses/hooks/use.exam.question.editor'
+import { hasHtmlMarkup } from '@/lib/html.utils'
 import { resolveMediaUrl } from '@/lib/media.utils'
 import { tUi, useUiLanguage } from '@/i18n/ui.text'
+
+function toRichTextEditorValue(value?: string | null): string {
+  if (!value) return ''
+  if (hasHtmlMarkup(value)) return value
+  if (!value.includes('\n')) return value
+  return value
+    .split('\n')
+    .map((line) => {
+      const escaped = line
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+      return `<p>${escaped || '<br>'}</p>`
+    })
+    .join('')
+}
 
 const SKILL_OPTIONS_2: SelectOption[] = [
   { value: 'LISTENING', label: 'Nghe (Listening)' },
@@ -145,21 +163,28 @@ export function ExamQuestionCard({
             ? tUi('Nội dung câu hỏi phần Nghe:')
             : tUi('Nội dung câu hỏi phần Đọc:')}
         </label>
-        <textarea
-          rows={2}
-          value={q.question_text}
-          onChange={(e) => onUpdate({ question_text: e.target.value })}
-          placeholder={
-            isSpeaking
-              ? tUi('Ví dụ: Describe what you see in the photo in as much detail as possible...')
-              : isWriting
-              ? tUi('Ví dụ: You received an email from your manager. Write a response addressing two points...')
-              : isListening
-              ? tUi('Nhập nội dung câu hỏi nghe hoặc câu hỏi dẫn...')
-              : tUi('Nhập câu hỏi (ví dụ: Mr. Henderson requested that the quarterly report _____ by Friday.)...')
-          }
-          className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
-        />
+        {isWriting ? (
+          <RichTextEditor
+            value={toRichTextEditorValue(q.question_text)}
+            onChange={(val) => onUpdate({ question_text: val })}
+            placeholder={tUi('Ví dụ: You received an email from your manager. Write a response addressing two points...')}
+            minHeight={130}
+          />
+        ) : (
+          <textarea
+            rows={2}
+            value={q.question_text}
+            onChange={(e) => onUpdate({ question_text: e.target.value })}
+            placeholder={
+              isSpeaking
+                ? tUi('Ví dụ: Describe what you see in the photo in as much detail as possible...')
+                : isListening
+                ? tUi('Nhập nội dung câu hỏi nghe hoặc câu hỏi dẫn...')
+                : tUi('Nhập câu hỏi (ví dụ: Mr. Henderson requested that the quarterly report _____ by Friday.)...')
+            }
+            className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+          />
+        )}
       </div>
 
       {(() => {
