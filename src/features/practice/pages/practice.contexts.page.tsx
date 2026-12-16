@@ -77,7 +77,7 @@ function ContextLevelBadge({
           ? 'blue'
           : 'green'
       }
-      className="ml-2 font-mono"
+      className="m-0 shrink-0 font-mono"
     >
       Level {calculatedLevel}
     </Tag>
@@ -936,11 +936,12 @@ export function PracticeContextsPage() {
 
             <Form.Item
               name="parent_id"
+              className="[&_.ant-form-item-optional]:whitespace-nowrap"
               label={
-                <div className="flex items-center justify-between w-full">
+                <span className="inline-flex items-center gap-2 whitespace-nowrap">
                   <span>{t('practice.contexts.parent')}</span>
                   <ContextLevelBadge form={form} contextMap={contextMap} />
-                </div>
+                </span>
               }
               tooltip={isVi ? 'Chọn ngữ cảnh cha. Nếu để trống, ngữ cảnh này sẽ là Level 0.' : 'Select parent context. If left blank, this will be Level 0.'}
             >

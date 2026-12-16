@@ -18,11 +18,27 @@ export const AiProviderConfigSchema = z.object({
   updated_by: z.string().optional().nullable(),
 }).passthrough()
 
+const DailyQuotaBucketSchema = z.object({
+  used: z.number(),
+  limit: z.number().nullable().optional(),
+  remaining: z.number().nullable().optional(),
+  is_unlimited: z.boolean(),
+})
+
 export const FreeTierAiLimitsSchema = z.object({
-  chat_messages_limit: z.number(),
-  context_token_limit: z.number(),
-  translation_quota_monthly: z.number(),
-  evaluation_quota_monthly: z.number(),
+  chat_quota_daily: z.number().default(5),
+  translation_quota_daily: z.number().default(5),
+  speaking_quota_daily: z.number().default(5),
+  writing_quota_daily: z.number().default(5),
+  listening_quota_daily: z.number().default(5),
+  reading_quota_daily: z.number().default(5),
+  grammar_quota_daily: z.number().default(5),
+  ipa_quota_daily: z.number().default(5),
+  diagnosis_quota_daily: z.number().default(3),
+  chat_messages_limit: z.number().default(30),
+  context_token_limit: z.number().default(1000),
+  translation_quota_monthly: z.number().default(5),
+  evaluation_quota_monthly: z.number().default(15),
   free_owned_decks_limit: z.number().default(2),
   free_saved_decks_limit: z.number().default(3),
 }).passthrough()
@@ -32,23 +48,23 @@ export const UserAiQuotaStatusSchema = z.object({
   is_premium: z.boolean(),
   plan_type: z.string(),
   period: z.string().optional(),
-  chat: z.object({
-    used: z.number(),
-    limit: z.number().nullable().optional(),
-    remaining: z.number(),
-    is_unlimited: z.boolean(),
-  }),
-  translation: z.object({
-    used: z.number(),
-    limit: z.number().nullable().optional(),
-    remaining: z.number(),
-    is_unlimited: z.boolean(),
-  }),
-  evaluation: z.object({
-    used: z.number(),
-    limit: z.number().nullable().optional(),
-    remaining: z.number(),
-    is_unlimited: z.boolean(),
+  chat: DailyQuotaBucketSchema,
+  translation: DailyQuotaBucketSchema,
+  evaluation: DailyQuotaBucketSchema.optional(),
+  practice_speaking: DailyQuotaBucketSchema.optional(),
+  practice_writing: DailyQuotaBucketSchema.optional(),
+  reading_explanation: DailyQuotaBucketSchema.optional(),
+  diagnosis: DailyQuotaBucketSchema.optional(),
+  practice_limits: z.object({
+    LISTENING: DailyQuotaBucketSchema.optional(),
+    READING: DailyQuotaBucketSchema.optional(),
+    GRAMMAR: DailyQuotaBucketSchema.optional(),
+    IPA: DailyQuotaBucketSchema.optional(),
+  }).optional(),
+  vocab_decks: z.object({
+    owned_limit: z.number().nullable().optional(),
+    saved_limit: z.number().nullable().optional(),
+    is_unlimited: z.boolean().optional(),
   }).optional(),
   context_token_limit: z.number(),
 }).passthrough()

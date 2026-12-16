@@ -467,5 +467,18 @@
   "Lỗi phát file audio": "Error playing the audio file",
   "Lỗi": "Error",
   "Để toàn bộ bằng 0 để dùng mặc định. Trọng số được áp dụng lên các tiêu chí AI đánh giá được; tiêu chí không áp dụng sẽ được loại và chuẩn hóa lại. Điểm tiến bộ dùng thang 100, điểm bài quy đổi theo điểm tối đa.": "Leave all at 0 to use the defaults. Weights apply to the criteria the AI can assess; non-applicable criteria are removed and the rest renormalized. Progress scores use a 100-point scale; task scores are converted against the maximum score.",
-  "Cần mô tả dữ kiện ảnh đã kiểm tra để chấm nội dung chính xác": "A verified description of the image is needed to grade content accurately"
+  "Cần mô tả dữ kiện ảnh đã kiểm tra để chấm nội dung chính xác": "A verified description of the image is needed to grade content accurately",
+  "Bạn có thay đổi chưa lưu": "You have unsaved changes",
+  "Quay lại sẽ bỏ các thay đổi chưa lưu của bài nghe này.": "Going back will discard your unsaved changes to this listening exercise.",
+  "Tiếp tục chỉnh sửa": "Continue editing",
+  "Bài đã lưu; hãy xác nhận media trước khi quay lại.": "The exercise is saved. Confirm its media before going back.",
+  "Có thay đổi chưa lưu": "Unsaved changes",
+  "Thông tin chung": "General information",
+  "Audio & hình ảnh": "Audio & images",
+  "Transcript & nội dung bài tập": "Transcript & exercise content",
+  "Quay lại": "Back",
+  "Quay lại sẽ bỏ các thay đổi chưa lưu của bài đọc này.": "Going back will discard your unsaved changes to this reading exercise.",
+  "Nội dung bài đọc & câu hỏi": "Reading content & questions",
+  "Thêm câu hỏi trắc nghiệm cho bài đọc trước khi xuất bản.": "Add multiple-choice questions to the reading exercise before publishing.",
+  "Quay lại sẽ bỏ các thay đổi chưa lưu trên trang này.": "Going back will discard the unsaved changes on this page."
 }

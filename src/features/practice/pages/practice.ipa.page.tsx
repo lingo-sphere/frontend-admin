@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
+import { usePracticeEditorNavigation } from '@/features/practice/hooks/use.practice.editor.navigation'
+import { ForbiddenPage } from '@/features/system/pages/status.result.page'
 import { useTranslation } from 'react-i18next'
 import { Button, Segmented, Space, Tag } from 'antd'
 import { AdminTabs } from '@/components/admin.tabs'
@@ -53,7 +55,7 @@ function SymbolsTable() {
 
   const state = useIpaTableState()
   const result = useIpaSymbols(state.query)
-  const [editor, setEditor] = useState<{ id: string; readOnly: boolean } | null>(null)
+  const { openEditor } = usePracticeEditorNavigation('ipa')
   const { updateSymbol } = useIpaMutations()
   const [working, setWorking] = useState<string | null>(null)
 
@@ -92,7 +94,7 @@ function SymbolsTable() {
     { key: 'status', label: isVi ? 'Trạng thái' : 'Status', width: 110, align: 'center', filterKind: 'enum', filterOptions: symbolStatuses, render: (_, record) => <TableStatusSwitch checked={record.status === 'ACTIVE'} loading={working === record.id} disabled={Boolean(working) || !canUpdateSymbol} checkedChildren={tUi('Bật')} unCheckedChildren={tUi('Ẩn')} ariaLabel={tUi('Trạng thái âm /{{v0}}/', { v0: record.symbol })} onChange={active => { if (canUpdateSymbol) void toggle(record, active) }} /> },
     { key: 'created_at', label: isVi ? 'Ngày tạo' : 'Created At', width: 105, filterKind: 'date', render: date, initiallyHidden: true },
     { key: 'updated_at', label: isVi ? 'Cập nhật' : 'Updated At', width: 105, filterKind: 'date', render: date, initiallyHidden: true },
-    { key: 'actions', label: isVi ? 'Thao tác' : 'Actions', width: 95, render: (_, record) => <IpaRowActions onView={() => setEditor({ id: record.id, readOnly: true })} onEdit={canUpdateSymbol ? () => setEditor({ id: record.id, readOnly: false }) : undefined} isVi={isVi} /> },
+    { key: 'actions', label: isVi ? 'Thao tác' : 'Actions', width: 95, render: (_, record) => <IpaRowActions onView={() => openEditor('symbols', { id: record.id, readOnly: true })} onEdit={canUpdateSymbol ? () => openEditor('symbols', { id: record.id, readOnly: false }) : undefined} isVi={isVi} /> },
   ]
 
   return <>
@@ -105,7 +107,6 @@ function SymbolsTable() {
       <CustomSelect mode="multiple" aria-label={tUi('Lọc CEFR')} placeholder="CEFR" className="w-28" allowClear options={levels} value={state.filters.cefr_min_level || []} onChange={values => state.setFilter('cefr_min_level', values)} />
       <CustomSelect mode="multiple" aria-label={isVi ? "Lọc trạng thái" : "Filter status"} placeholder={isVi ? "Trạng thái" : "Status"} className="w-36" allowClear options={symbolStatuses} value={state.filters.status || []} onChange={values => state.setFilter('status', values)} />
     </>} />
-    {editor && <IpaSymbolEditor key={editor.id} {...editor} onClose={() => setEditor(null)} />}
   </>
 }
 
@@ -137,7 +138,7 @@ function ExercisesTable() {
     value: item._id,
     label: isVi ? (item.name_vi || (item as typeof item & { name_en?: string }).name_en || item.name || item.code) : ((item as typeof item & { name_en?: string }).name_en || item.name_vi || item.name || item.code)
   }))
-  const [editor, setEditor] = useState<{ id: string | null; readOnly: boolean } | null>(null)
+  const { openEditor } = usePracticeEditorNavigation('ipa')
   const { saveExercise, deleteExercise, restoreExercise } = useIpaMutations()
   const [working, setWorking] = useState<string | null>(null)
   const trash = state.query.trash === 'true'
@@ -183,7 +184,7 @@ function ExercisesTable() {
   }
 
   const columns: IpaColumn<IpaExerciseRecord>[] = [
-    { key: 'title', label: isVi ? 'Tiêu đề' : 'Title', width: 160, filterKind: 'text', render: (_, record) => <Button type="link" style={{ padding: 0, textAlign: 'left', whiteSpace: 'normal', height: 'auto', lineHeight: '1.3' }} onClick={() => setEditor({ id: record._id, readOnly: true })}><span className="font-semibold text-xs text-indigo-600 dark:text-indigo-400 hover:underline">{record.title}</span></Button> },
+    { key: 'title', label: isVi ? 'Tiêu đề' : 'Title', width: 160, filterKind: 'text', render: (_, record) => <Button type="link" style={{ padding: 0, textAlign: 'left', whiteSpace: 'normal', height: 'auto', lineHeight: '1.3' }} onClick={() => openEditor('exercises', { id: record._id, readOnly: true })}><span className="font-semibold text-xs text-indigo-600 dark:text-indigo-400 hover:underline">{record.title}</span></Button> },
     { key: 'exercise_type', label: isVi ? 'Dạng bài' : 'Exercise Type', width: 140, filterKind: 'enum', filterOptions: ipaTypes.map(type => ({ value: type, label: isVi ? ipaTypeLabels[type] : (ipaEnTypes[type] || type) })), render: value => (isVi ? ipaTypeLabels[value as typeof ipaTypes[number]] || value : (ipaEnTypes[value as string] || value)) },
     { key: 'target_phoneme', label: isVi ? 'Âm mục tiêu' : 'Target Phoneme', width: 90, filterKind: 'text', render: value => <Tag color="indigo">/{value}/</Tag> },
     { key: 'context_id', label: isVi ? 'Chủ đề' : 'Context', width: 120, filterOptions: contextOptions, filterKind: 'enum', render: value => contextOptions.find(item => item.value === value)?.label || (isVi ? 'Chưa gán' : 'None') },
@@ -192,7 +193,7 @@ function ExercisesTable() {
     { key: 'status', label: isVi ? 'Trạng thái' : 'Status', width: 100, align: 'center', filterKind: 'enum', filterOptions: exerciseStatuses, render: (_, record) => trash ? <Tag>{isVi ? 'Đã xóa' : 'Deleted'}</Tag> : <TableStatusSwitch checked={record.status === 'PUBLISHED'} loading={working === record._id} disabled={Boolean(working) || !canUpdate} checkedChildren={tUi('Bật')} unCheckedChildren={tUi('Ẩn')} ariaLabel={tUi('Xuất bản bài tập {{v0}}', { v0: record.title })} onChange={checked => { if (canUpdate) void toggle(record, checked) }} /> },
     { key: 'created_at', label: isVi ? 'Ngày tạo' : 'Created At', width: 105, filterKind: 'date', render: date, initiallyHidden: true },
     { key: 'updated_at', label: isVi ? 'Cập nhật' : 'Updated At', width: 105, filterKind: 'date', render: date, initiallyHidden: true },
-    { key: 'actions', label: isVi ? 'Thao tác' : 'Actions', width: 85, render: (_, record) => <IpaRowActions onView={() => setEditor({ id: record._id, readOnly: true })} onEdit={!trash && canUpdate ? () => setEditor({ id: record._id, readOnly: false }) : undefined} onDeleteOrRestore={(trash ? canRestore : canDelete) ? () => removeOrRestore(record) : undefined} trash={trash} loading={working === record._id} disabled={Boolean(working)} isVi={isVi} deleteTitle={trash ? (isVi ? 'Khôi phục bài tập về nháp?' : 'Restore exercise to draft?') : (isVi ? 'Chuyển bài tập vào thùng rác?' : 'Move exercise to trash?')} /> },
+    { key: 'actions', label: isVi ? 'Thao tác' : 'Actions', width: 85, render: (_, record) => <IpaRowActions onView={() => openEditor('exercises', { id: record._id, readOnly: true })} onEdit={!trash && canUpdate ? () => openEditor('exercises', { id: record._id, readOnly: false }) : undefined} onDeleteOrRestore={(trash ? canRestore : canDelete) ? () => removeOrRestore(record) : undefined} trash={trash} loading={working === record._id} disabled={Boolean(working)} isVi={isVi} deleteTitle={trash ? (isVi ? 'Khôi phục bài tập về nháp?' : 'Restore exercise to draft?') : (isVi ? 'Chuyển bài tập vào thùng rác?' : 'Move exercise to trash?')} /> },
   ]
 
   return <>
@@ -200,7 +201,7 @@ function ExercisesTable() {
       <Segmented value={String(trash)} options={[{ value: 'false', label: isVi ? 'Bài tập' : 'Exercises' }, { value: 'true', label: isVi ? 'Thùng rác' : 'Trash' }]} onChange={value => state.change({ trash: value, page: '1' })} />
       <Space>
         <Button icon={<RotateCcw size={14} />} loading={result.isFetching} onClick={() => result.refetch()}>{isVi ? 'Làm mới' : 'Refresh'}</Button>
-        {!trash && canCreate && <Button type="primary" icon={<Plus size={15} />} onClick={() => setEditor({ id: null, readOnly: false })}>{isVi ? 'Thêm bài tập' : 'Add Exercise'}</Button>}
+        {!trash && canCreate && <Button type="primary" icon={<Plus size={15} />} onClick={() => openEditor('exercises', { id: null, readOnly: false })}>{isVi ? 'Thêm bài tập' : 'Add Exercise'}</Button>}
       </Space>
     </div>
     <DataTable columns={columns} items={result.data?.items || []} total={result.data?.pagination.total || 0} loading={result.isFetching} error={result.error} retry={result.refetch} state={state} searchLabel={isVi ? "Tìm kiếm bài tập" : "Search exercises"} searchPlaceholder={isVi ? "Tìm tiêu đề, từ, âm, mô tả..." : "Search title, word, phoneme, description..."} extraFilters={<>
@@ -208,11 +209,11 @@ function ExercisesTable() {
       <CustomSelect mode="multiple" aria-label={isVi ? "Lọc độ khó" : "Filter difficulty"} placeholder={isVi ? "Độ khó" : "Difficulty"} className="w-32" allowClear options={difficulties} value={state.filters.difficulty_level || []} onChange={values => state.setFilter('difficulty_level', values)} />
       <CustomSelect mode="multiple" aria-label={isVi ? "Lọc trạng thái" : "Filter status"} placeholder={isVi ? "Trạng thái" : "Status"} className="w-40" allowClear options={exerciseStatuses} value={state.filters.status || []} onChange={values => state.setFilter('status', values)} />
     </>} />
-    {editor && <IpaExerciseEditor key={editor.id || 'new'} {...editor} type={state.filters.exercise_type?.length === 1 ? state.filters.exercise_type[0] as typeof ipaTypes[number] : 'MINIMAL_PAIR_LISTEN'} trash={trash} onClose={() => setEditor(null)} />}
   </>
 }
 
 export function PracticeIpaPage() {
+  const { route, backToList } = usePracticeEditorNavigation('ipa')
   const [params] = useSearchParams()
   const state = useIpaTableState()
   const { i18n } = useTranslation()
@@ -230,6 +231,17 @@ export function PracticeIpaPage() {
       : canViewSymbols
         ? 'symbols'
         : 'exercises'
+  if (route) {
+    if (route.section === 'symbols') {
+      if (!canViewSymbols || !route.id) return <ForbiddenPage />
+      return <IpaSymbolEditor key={route.id} id={route.id} readOnly={route.readOnly} onClose={backToList} />
+    }
+    if (!canViewExercises) return <ForbiddenPage />
+    const filteredType = state.filters.exercise_type?.length === 1 ? state.filters.exercise_type[0] : ''
+    const initialType = ipaTypes.includes(filteredType as typeof ipaTypes[number]) ? filteredType as typeof ipaTypes[number] : 'MINIMAL_PAIR_LISTEN'
+    return <IpaExerciseEditor key={route.id || 'new'} id={route.id} type={initialType} readOnly={route.readOnly} trash={params.get('trash') === 'true'} onClose={backToList} />
+  }
+
   return (
     <div className="space-y-5">
       <div>

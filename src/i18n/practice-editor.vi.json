@@ -467,5 +467,18 @@
   "Lỗi phát file audio": "Lỗi phát file audio",
   "Lỗi": "Lỗi",
   "Để toàn bộ bằng 0 để dùng mặc định. Trọng số được áp dụng lên các tiêu chí AI đánh giá được; tiêu chí không áp dụng sẽ được loại và chuẩn hóa lại. Điểm tiến bộ dùng thang 100, điểm bài quy đổi theo điểm tối đa.": "Để toàn bộ bằng 0 để dùng mặc định. Trọng số được áp dụng lên các tiêu chí AI đánh giá được; tiêu chí không áp dụng sẽ được loại và chuẩn hóa lại. Điểm tiến bộ dùng thang 100, điểm bài quy đổi theo điểm tối đa.",
-  "Cần mô tả dữ kiện ảnh đã kiểm tra để chấm nội dung chính xác": "Cần mô tả dữ kiện ảnh đã kiểm tra để chấm nội dung chính xác"
+  "Cần mô tả dữ kiện ảnh đã kiểm tra để chấm nội dung chính xác": "Cần mô tả dữ kiện ảnh đã kiểm tra để chấm nội dung chính xác",
+  "Bạn có thay đổi chưa lưu": "Bạn có thay đổi chưa lưu",
+  "Quay lại sẽ bỏ các thay đổi chưa lưu của bài nghe này.": "Quay lại sẽ bỏ các thay đổi chưa lưu của bài nghe này.",
+  "Tiếp tục chỉnh sửa": "Tiếp tục chỉnh sửa",
+  "Bài đã lưu; hãy xác nhận media trước khi quay lại.": "Bài đã lưu; hãy xác nhận media trước khi quay lại.",
+  "Có thay đổi chưa lưu": "Có thay đổi chưa lưu",
+  "Thông tin chung": "Thông tin chung",
+  "Audio & hình ảnh": "Audio & hình ảnh",
+  "Transcript & nội dung bài tập": "Transcript & nội dung bài tập",
+  "Quay lại": "Quay lại",
+  "Quay lại sẽ bỏ các thay đổi chưa lưu của bài đọc này.": "Quay lại sẽ bỏ các thay đổi chưa lưu của bài đọc này.",
+  "Nội dung bài đọc & câu hỏi": "Nội dung bài đọc & câu hỏi",
+  "Thêm câu hỏi trắc nghiệm cho bài đọc trước khi xuất bản.": "Thêm câu hỏi trắc nghiệm cho bài đọc trước khi xuất bản.",
+  "Quay lại sẽ bỏ các thay đổi chưa lưu trên trang này.": "Quay lại sẽ bỏ các thay đổi chưa lưu trên trang này."
 }

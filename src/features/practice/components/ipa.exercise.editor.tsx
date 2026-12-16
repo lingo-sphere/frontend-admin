@@ -1,8 +1,11 @@
-// Drawer chỉnh sửa bài tập ngữ âm IPA (IpaExerciseEditor).
+// Trang chỉnh sửa bài tập ngữ âm IPA (IpaExerciseEditor).
 
 import { useCallback, useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Alert, Button, Divider, Drawer, Form, Input, Modal, Select, Space, Spin } from 'antd'
+import { AudioLines } from 'lucide-react'
+import { PracticeEditorPage } from '@/features/practice/components/practice.editor.page'
+import { usePracticeEditorExit } from '@/features/practice/hooks/use.practice.editor.exit'
+import { Alert, Button, Divider, Form, Input, Select, Spin } from 'antd'
 import { api } from '@/services/api.client'
 import { toast } from '@/store/toast.store'
 import { CustomSelect } from '@/components/custom.select'
@@ -21,7 +24,7 @@ export function IpaExerciseEditor({ id, type, readOnly, trash, onClose }: { id: 
   const { can } = usePermission()
   const canWrite = id ? can('PUT', '/practice/admin/ipa-exercises/:id') : can('POST', '/practice/admin/ipa-exercises')
   const [form] = Form.useForm<SaveIpaExercise>()
-  const [modal, contextHolder] = Modal.useModal()
+
   const [editing, setEditing] = useState(!readOnly && canWrite)
   const [dirty, setDirty] = useState(false)
   const [busy, setBusy] = useState(0)
@@ -38,40 +41,35 @@ export function IpaExerciseEditor({ id, type, readOnly, trash, onClose }: { id: 
   useEffect(() => {
     if (!dirty && (data || !id)) form.setFieldsValue(data ? exercisePayload(data) : { exercise_type: type, title: '', status: 'DRAFT', cefr_level: 'A1', difficulty_level: 'MEDIUM', target_phonemes: [], target_words: [], options: [], minimal_pair: { word_a: '', word_b: '', ipa_a: '', ipa_b: '', phoneme_contrast: '' } })
   }, [data, dirty, form, id, type])
-  const close = () => {
-    if (busy || saving) return
-    if (dirty) modal.confirm({ title: p("Bỏ thay đổi chưa lưu?"), okText: p("Bỏ thay đổi"), cancelText: p("Tiếp tục sửa"), onOk: onClose })
-    else onClose()
-  }
+  const { close, holder } = usePracticeEditorExit({ dirty, busy: busy > 0 || saving, unconfirmed: Boolean(unconfirmed), onClose })
   const confirm = async (item: { keys: string[]; id: string }) => {
     if (item.keys.length) await api.post('/media/confirm', { file_urls: item.keys, content_id: item.id })
-    setUnconfirmed(null); toast.success(p("Đã lưu bài tập IPA")); onClose()
+    setDirty(false); setUnconfirmed(null); toast.success(p("Đã lưu bài tập IPA")); onClose()
   }
   const save = async (status?: string) => {
-    if (busy || saving || unconfirmed) return
+    if (!editing || trash || busy || saving || unconfirmed || (id && !data)) return
     let values: SaveIpaExercise
     try { values = await form.validateFields() } catch { return }
     setSaving(true); setError('')
     const payload = exercisePayload({ ...data, ...values, _id: id || '', revision: form.getFieldValue('expected_revision') ?? data?.revision ?? 0, status: status || values.status } as IpaExerciseRecord)
     try {
       const result = await saveExercise.mutateAsync({ id, payload })
-      setDirty(false)
       const keys = [payload.audio_id, payload.minimal_pair?.audio_a, payload.minimal_pair?.audio_b].filter((key): key is string => Boolean(key))
       const item = { keys, id: result._id }
       try { await confirm(item) } catch { setUnconfirmed(item) }
     } catch (cause) { applyPracticeFormError(form, cause); setError(ipaError(cause)) } finally { setSaving(false) }
   }
+  const unavailable = !editing || trash || busy > 0 || saving || Boolean(unconfirmed) || Boolean(id && !data)
   const choices: string[] = selectedType === 'MINIMAL_PAIR_LISTEN' ? [pair?.word_a, pair?.word_b].filter((value): value is string => typeof value === 'string' && Boolean(value)) : options
-  return <Drawer open width="min(850px, calc(100vw - 16px))" maskClosable={false} title={id ? p("{{p0}} bài tập IPA", { p0: editing ? p("Sửa") : p("Chi tiết") }) : p("Thêm bài tập IPA")} onClose={close} footer={<Space wrap>
-    <Button onClick={close} disabled={busy > 0 || saving}>{p("Đóng")}</Button>
+  return <PracticeEditorPage title={id ? p("{{p0}} bài tập IPA", { p0: editing ? p("Sửa") : p("Chi tiết") }) : p("Thêm bài tập IPA")} icon={AudioLines} dirty={dirty} busy={busy > 0 || saving} onBack={close} actions={<>
     {!editing && !trash && canWrite && <Button type="primary" onClick={() => setEditing(true)}>{p("Chỉnh sửa")}</Button>}
-    {editing && <><Button disabled={busy > 0 || saving || Boolean(unconfirmed)} onClick={() => { void save('DRAFT') }}>{p("Lưu nháp")}</Button><Button loading={saving} disabled={busy > 0 || Boolean(unconfirmed)} onClick={() => { void save() }}>{p("Lưu thay đổi")}</Button><Button type="primary" disabled={busy > 0 || saving || Boolean(unconfirmed)} onClick={() => { void save('PUBLISHED') }}>{p("Lưu & xuất bản")}</Button></>}
-  </Space>}>
-    {contextHolder}
+    {editing && <><Button aria-label={p('Lưu thay đổi')} aria-busy={saving} loading={saving} disabled={unavailable} onClick={() => { void save() }}>{p("Lưu thay đổi")}</Button><Button type="primary" disabled={unavailable} onClick={() => { void save('PUBLISHED') }}>{p("Lưu & xuất bản")}</Button></>}
+  </>}>
+    {holder}
     {id && isPending ? <Spin /> : loadError ? <Alert type="error" title={loadError.message} action={<Button onClick={() => refetch()}>{p("Thử lại")}</Button>} /> : <>
       {error && <Alert type="error" showIcon title={error} style={{ marginBottom: 16 }} />}
       {unconfirmed && <Alert type="warning" title={p("Bài đã lưu, audio chưa được xác nhận lưu trữ.")} action={<Button onClick={() => { void confirm(unconfirmed).catch(() => toast.error(p("Chưa xác nhận được audio"))) }}>{p("Thử lại")}</Button>} style={{ marginBottom: 16 }} />}
-      <Form form={form} layout="vertical" disabled={!editing || trash || busy > 0 || saving || Boolean(unconfirmed)} onValuesChange={() => setDirty(true)}>
+      <Form form={form} layout="vertical" disabled={unavailable} onValuesChange={() => setDirty(true)}>
         <div className="grid grid-cols-1 gap-x-4 sm:grid-cols-2">
           <Form.Item name="title" label={p("Tiêu đề")} rules={[{ required: true, whitespace: true, max: 300 }]}><Input /></Form.Item>
           <Form.Item name="title_vi" label={p("Tiêu đề tiếng Việt")}><Input /></Form.Item>
@@ -94,13 +92,13 @@ export function IpaExerciseEditor({ id, type, readOnly, trash, onClose }: { id: 
           <div className="grid grid-cols-1 gap-x-4 sm:grid-cols-2">{(['a', 'b'] as const).map(side => <div key={side}>
             <Form.Item name={['minimal_pair', `word_${side}`]} label={p("Từ {{p0}}", { p0: side.toUpperCase() })}><Input /></Form.Item>
             <Form.Item name={['minimal_pair', `ipa_${side}`]} label={p("Phiên âm {{p0}}", { p0: side.toUpperCase() })}><Input /></Form.Item>
-            <Form.Item name={['minimal_pair', `audio_${side}`]} label={`Audio ${side.toUpperCase()}`} rules={[mediaKeyRule]}><IpaAudioField onBusy={onBusy} /></Form.Item>
+            <Form.Item name={['minimal_pair', `audio_${side}`]} label={`Audio ${side.toUpperCase()}`} rules={[mediaKeyRule]}><IpaAudioField disabled={unavailable} onBusy={onBusy} /></Form.Item>
           </div>)}</div>
           <Form.Item name={['minimal_pair', 'phoneme_contrast']} label={p("Cặp âm đối chiếu")}><Input placeholder={p("/ɪ/ – /iː/")} /></Form.Item>
         </> : <Form.Item name="options" label={p("Các lựa chọn (ít nhất 2 khi xuất bản)")}><Select mode="tags" placeholder={p("Nhập lựa chọn, nhấn Enter")} /></Form.Item>}
         <Form.Item name="correct_answer" label={p("Đáp án đúng")}><CustomSelect allowClear options={choices.map(value => ({ value }))} /></Form.Item>
-        <Form.Item name="audio_id" label={p("Audio mẫu")} rules={[mediaKeyRule]}><IpaAudioField onBusy={onBusy} /></Form.Item>
+        <Form.Item name="audio_id" label={p("Audio mẫu")} rules={[mediaKeyRule]}><IpaAudioField disabled={unavailable} onBusy={onBusy} /></Form.Item>
       </Form>
     </>}
-  </Drawer>
+  </PracticeEditorPage>
 }

@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useQuery, keepPreviousData } from '@tanstack/react-query'
 import { useSearchParams } from 'react-router-dom'
+import { usePracticeEditorNavigation } from '@/features/practice/hooks/use.practice.editor.navigation'
+import { ForbiddenPage } from '@/features/system/pages/status.result.page'
 import { useTranslation } from 'react-i18next'
 import { Alert, Button, Card, Segmented, Tag, Tree } from 'antd'
 import { TableStatusSwitch } from '@/components/table.status.switch'
@@ -78,7 +80,7 @@ function GrammarBank({ kind, tree = [] }: { kind: GrammarKind; tree?: GrammarTre
     queryFn: () => kind === 'topics' ? grammarAdminService.topics(state.query) : grammarAdminService.questions(state.query),
     placeholderData: keepPreviousData
   })
-  const [editor, setEditor] = useState<{ id: string | null; readOnly: boolean } | null>(null)
+  const { openEditor } = usePracticeEditorNavigation('grammar')
   const [working, setWorking] = useState<string | null>(null)
   const trash = state.query.trash === 'true'
   const topicOptions = useMemo(() => safeTree.map(row => ({ value: row._id, label: isVi ? (row.name_vi || row.name_en || row.code) : (row.name_en || row.name_vi || row.code), pId: row.parent_id })), [safeTree, isVi])
@@ -188,14 +190,14 @@ function GrammarBank({ kind, tree = [] }: { kind: GrammarKind; tree?: GrammarTre
 
   const columns: IpaColumn<GrammarRecord>[] = kind === 'topics' ? [
     { key: 'code', label: isVi ? 'Mã' : 'Code', width: 180, filterKind: 'text' },
-    { key: 'name_en', label: isVi ? 'Tên tiếng Anh' : 'English Name', fixed: 'left', width: 230, filterKind: 'text', render: (_, row) => <Button type="link" style={{ padding: 0, whiteSpace: 'normal', textAlign: 'left' }} onClick={() => setEditor({ id: row._id, readOnly: true })}>{(row as GrammarTopic).name_en}</Button> },
+    { key: 'name_en', label: isVi ? 'Tên tiếng Anh' : 'English Name', fixed: 'left', width: 230, filterKind: 'text', render: (_, row) => <Button type="link" style={{ padding: 0, whiteSpace: 'normal', textAlign: 'left' }} onClick={() => openEditor(kind, { id: row._id, readOnly: true })}>{(row as GrammarTopic).name_en}</Button> },
     { key: 'name_vi', label: isVi ? 'Tên tiếng Việt' : 'Vietnamese Name', width: 220, filterKind: 'text' },
     { key: 'category', label: isVi ? 'Nhóm' : 'Category', width: 140, filterKind: 'enum', filterOptions: categories, render: value => (isVi ? grammarCategoryLabels[value] : value) || value },
     { key: 'parent_id', label: isVi ? 'Chủ điểm cha' : 'Parent Topic', width: 140, filterKind: 'tree', filterOptions: topicSelectOptions, render: value => topicOptions.find(row => row.value === value)?.label || (isVi ? 'Gốc' : 'Root') },
     { key: 'level', label: isVi ? 'Cấp trong cây' : 'Level in Tree', width: 100, filterKind: 'number', initiallyHidden: true },
     { key: 'usage_count', label: isVi ? 'Câu liên kết' : 'Linked Questions', width: 115, filterKind: 'number' },
   ] : [
-    { key: 'question_text_en', label: isVi ? 'Câu hỏi (Anh)' : 'Question Text (EN)', width: 200, filterKind: 'text', render: (_, row) => <Button type="link" style={{ padding: 0, textAlign: 'left', whiteSpace: 'normal', height: 'auto', lineHeight: '1.3' }} onClick={() => setEditor({ id: row._id, readOnly: true })}><span className="font-semibold text-xs text-indigo-600 dark:text-indigo-400 hover:underline">{(row as GrammarQuestion).question_text_en || (isVi ? '(Chưa có nội dung)' : '(No content)')}</span></Button> },
+    { key: 'question_text_en', label: isVi ? 'Câu hỏi (Anh)' : 'Question Text (EN)', width: 200, filterKind: 'text', render: (_, row) => <Button type="link" style={{ padding: 0, textAlign: 'left', whiteSpace: 'normal', height: 'auto', lineHeight: '1.3' }} onClick={() => openEditor(kind, { id: row._id, readOnly: true })}><span className="font-semibold text-xs text-indigo-600 dark:text-indigo-400 hover:underline">{(row as GrammarQuestion).question_text_en || (isVi ? '(Chưa có nội dung)' : '(No content)')}</span></Button> },
     { key: 'question_text_vi', label: isVi ? 'Câu hỏi (Việt)' : 'Question Text (VI)', width: 180, filterKind: 'text', initiallyHidden: true },
     { key: 'grammar_knowledge_id', label: isVi ? 'Chủ điểm ngữ pháp' : 'Grammar Topic', width: 140, filterKind: 'tree', filterOptions: topicSelectOptions, render: value => topicOptions.find(row => row.value === value)?.label || (isVi ? 'Chưa gán' : 'None') },
     { key: 'context_id', label: isVi ? 'Chủ đề' : 'Context', width: 120, filterKind: 'tree', filterOptions: contextSelectOptions, render: value => contextOptions.find(row => row.value === value)?.label || (isVi ? 'Chưa gán' : 'None') },
@@ -210,7 +212,7 @@ function GrammarBank({ kind, tree = [] }: { kind: GrammarKind; tree?: GrammarTre
     { key: 'status', label: isVi ? 'Trạng thái' : 'Status', width: 110, align: 'center', filterKind: 'enum', filterOptions: statuses, render: (_, row) => trash ? <Tag>{isVi ? 'Đã xóa' : 'Deleted'}</Tag> : <TableStatusSwitch checked={kind === 'topics' ? (row as GrammarTopic).status === 'ACTIVE' : (row as GrammarQuestion).status === 'PUBLISHED'} disabled={Boolean(working) || !canUpdate} loading={working === row._id} checkedChildren={tUi('Bật')} unCheckedChildren={tUi('Ẩn')} ariaLabel={tUi('Trạng thái')} onChange={value => { if (canUpdate) void toggle(row, value) }} /> },
     { key: 'created_at', label: isVi ? 'Ngày tạo' : 'Created At', width: 115, filterKind: 'date', initiallyHidden: true, render: value => value ? <div className="font-mono text-xs leading-tight text-slate-600 dark:text-slate-400"><div className="whitespace-nowrap font-medium">{dayjs(value).format('DD/MM/YYYY')}</div><div className="text-[10px] text-slate-400 dark:text-slate-500 whitespace-nowrap">{dayjs(value).format('HH:mm')}</div></div> : '—' },
     { key: 'updated_at', label: isVi ? 'Cập nhật' : 'Updated At', width: 115, filterKind: 'date', render: value => value ? <div className="font-mono text-xs leading-tight text-slate-600 dark:text-slate-400"><div className="whitespace-nowrap font-medium">{dayjs(value).format('DD/MM/YYYY')}</div><div className="text-[10px] text-slate-400 dark:text-slate-500 whitespace-nowrap">{dayjs(value).format('HH:mm')}</div></div> : '—' },
-    { key: 'actions', label: isVi ? 'Thao tác' : 'Actions', width: 95, render: (_, row) => <IpaRowActions onView={() => setEditor({ id: row._id, readOnly: true })} onEdit={!trash && canUpdate ? () => setEditor({ id: row._id, readOnly: false }) : undefined} onDeleteOrRestore={(trash ? canRestore : canDelete) ? () => removeOrRestore(row) : undefined} trash={trash} loading={working === row._id} disabled={Boolean(working)} isVi={isVi} deleteTitle={trash ? (isVi ? 'Khôi phục bản ghi?' : 'Restore record?') : (isVi ? 'Chuyển vào thùng rác?' : 'Move to trash?')} deleteDescription={isVi ? 'Giữ lại lịch sử liên kết dữ liệu.' : 'Preserves linked attempt data.'} /> },
+    { key: 'actions', label: isVi ? 'Thao tác' : 'Actions', width: 95, render: (_, row) => <IpaRowActions onView={() => openEditor(kind, { id: row._id, readOnly: true })} onEdit={!trash && canUpdate ? () => openEditor(kind, { id: row._id, readOnly: false }) : undefined} onDeleteOrRestore={(trash ? canRestore : canDelete) ? () => removeOrRestore(row) : undefined} trash={trash} loading={working === row._id} disabled={Boolean(working)} isVi={isVi} deleteTitle={trash ? (isVi ? 'Khôi phục bản ghi?' : 'Restore record?') : (isVi ? 'Chuyển vào thùng rác?' : 'Move to trash?')} deleteDescription={isVi ? 'Giữ lại lịch sử liên kết dữ liệu.' : 'Preserves linked attempt data.'} /> },
   ]
 
   return <>
@@ -237,7 +239,7 @@ function GrammarBank({ kind, tree = [] }: { kind: GrammarKind; tree?: GrammarTre
           {!trash && canCreate && (
             <button
               type="button"
-              onClick={() => setEditor({ id: null, readOnly: false })}
+              onClick={() => openEditor(kind, { id: null, readOnly: false })}
               className="h-10 px-4 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white shadow-xs shadow-indigo-500/20 flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap"
             >
               <span>{kind === 'topics' ? (isVi ? '+ Thêm chủ điểm' : '+ Add Topic') : (isVi ? '+ Thêm câu hỏi' : '+ Add Question')}</span>
@@ -314,21 +316,11 @@ function GrammarBank({ kind, tree = [] }: { kind: GrammarKind; tree?: GrammarTre
         />
       </>}
     />
-    {editor && (kind === 'topics' ? (
-      <GrammarTopicEditor key={editor.id || 'new'} {...editor} trash={trash} onClose={() => setEditor(null)} />
-    ) : (
-      <GrammarQuestionEditor
-        key={editor.id || 'new'}
-        {...editor}
-        trash={trash}
-        initialTopic={state.filters.grammar_knowledge_id?.length === 1 ? state.filters.grammar_knowledge_id[0] : undefined}
-        onClose={() => setEditor(null)}
-      />
-    ))}
   </>
 }
 
 export function PracticeGrammarPage() {
+  const { route, backToList } = usePracticeEditorNavigation('grammar')
   const [params] = useSearchParams()
   const state = useIpaTableState()
   const { can } = usePermission()
@@ -343,7 +335,12 @@ export function PracticeGrammarPage() {
   const { i18n } = useTranslation()
   const isVi = i18n.language === 'vi'
 
-  const [mainTab, setMainTab] = useState<'handbook' | 'toeic_tips' | 'practice_bank'>('handbook')
+  const requestedMainTab = params.get('mainTab')
+  const mainTab = requestedMainTab === 'practice_bank' || requestedMainTab === 'toeic_tips'
+    ? requestedMainTab
+    : requestedMainTab === 'handbook' ? 'handbook'
+      : ['topics', 'questions'].includes(params.get('tab') || '') ? 'practice_bank' : 'handbook'
+  const setMainTab = (next: 'handbook' | 'toeic_tips' | 'practice_bank') => state.change({ mainTab: next })
   const defaultTab: 'handbook' | 'toeic_tips' | 'practice_bank' = canViewHandbook
     ? 'handbook'
     : canViewTips
@@ -356,6 +353,14 @@ export function PracticeGrammarPage() {
       ? defaultTab
       : mainTab
   const kind: GrammarKind = params.get('tab') === 'questions' ? 'questions' : 'topics'
+
+  if (route) {
+    if (!canViewBank) return <ForbiddenPage />
+    const editorProps = { id: route.id, readOnly: route.readOnly, trash: params.get('trash') === 'true', onClose: backToList }
+    return route.section === 'topics'
+      ? <GrammarTopicEditor key={route.id || 'new'} {...editorProps} />
+      : <GrammarQuestionEditor key={route.id || 'new'} {...editorProps} initialTopic={state.filters.grammar_knowledge_id?.length === 1 ? state.filters.grammar_knowledge_id[0] : undefined} />
+  }
 
   const allIds = new Set(tree.map(r => String(r._id)))
   const build = (parent = '', seen: string[] = []): TopicTreeData[] =>

@@ -1,8 +1,11 @@
-// Drawer chỉnh sửa chi tiết câu hỏi ngữ pháp (Grammar Question).
+// Trang chỉnh sửa chi tiết câu hỏi ngữ pháp (Grammar Question).
 
 import { useCallback, useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Alert, Button, Drawer, Form, Input, Modal, Select, Space, Spin, TreeSelect } from 'antd'
+import { BookOpen } from 'lucide-react'
+import { PracticeEditorPage } from '@/features/practice/components/practice.editor.page'
+import { usePracticeEditorExit } from '@/features/practice/hooks/use.practice.editor.exit'
+import { Alert, Button, Form, Input, Select, Spin, TreeSelect } from 'antd'
 import { api } from '@/services/api.client'
 import { toast } from '@/store/toast.store'
 import { CustomSelect } from '@/components/custom.select'
@@ -24,7 +27,7 @@ export function GrammarQuestionEditor({ id, readOnly, trash, initialTopic, onClo
   const { can } = usePermission()
   const canWrite = id ? can('PUT', '/practice/admin/grammar/:kind/:id') : can('POST', '/practice/admin/grammar/:kind')
   const [form] = Form.useForm<GrammarQuestionPayload>()
-  const [modal, holder] = Modal.useModal()
+
   const [editing, setEditing] = useState(!readOnly && canWrite)
   const [dirty, setDirty] = useState(false)
   const [busy, setBusy] = useState(0)
@@ -39,13 +42,13 @@ export function GrammarQuestionEditor({ id, readOnly, trash, initialTopic, onClo
   const mutations = useGrammarMutations()
   const onBusy = useCallback((delta: number) => setBusy(count => Math.max(0, count + delta)), [])
   useEffect(() => { if (!dirty && (result.data || !id)) form.setFieldsValue(grammarQuestionPayload(result.data || { grammar_knowledge_id: initialTopic || '' })) }, [result.data, dirty, form, id, initialTopic])
-  const close = () => { if (busy || saving) return; if (dirty) modal.confirm({ title: p("Bỏ thay đổi chưa lưu?"), okText: p("Bỏ thay đổi"), cancelText: p("Tiếp tục sửa"), onOk: onClose }); else onClose() }
+  const { close, holder } = usePracticeEditorExit({ dirty, busy: busy > 0 || saving, unconfirmed: Boolean(unconfirmed), onClose })
   const confirmMedia = async (item: { refs: string[]; id: string }) => {
     if (item.refs.length) {
       const files = await Promise.all(item.refs.map(ref => api.get<{ storage_key: string }>(`/media/files/${ref}`)))
       await api.post('/media/confirm', { file_urls: files.map(file => file.storage_key), content_id: item.id })
     }
-    setUnconfirmed(null); toast.success(p("Đã lưu câu hỏi Grammar")); onClose()
+    setDirty(false); setUnconfirmed(null); toast.success(p("Đã lưu câu hỏi Grammar")); onClose()
   }
   const save = async (status?: string) => {
     if (saving || busy || unconfirmed || (id && !result.data)) return
@@ -54,18 +57,17 @@ export function GrammarQuestionEditor({ id, readOnly, trash, initialTopic, onClo
     const payload = grammarQuestionPayload({ ...result.data, ...values, _id: id || '', revision: form.getFieldValue('expected_revision') ?? result.data?.revision ?? 0, status: status || values.status })
     setSaving(true); setError('')
     try {
-      const saved = await mutations.saveQuestion.mutateAsync({ id, payload }); setDirty(false)
+      const saved = await mutations.saveQuestion.mutateAsync({ id, payload })
       const item = { id: saved._id, refs: [...new Set([payload.media_id].filter(Boolean))] }
       try { await confirmMedia(item) } catch { setUnconfirmed(item) }
     } catch (cause) { applyPracticeFormError(form, cause); setError(ipaError(cause)) } finally { setSaving(false) }
   }
   const disabled = !editing || trash || busy > 0 || saving || Boolean(unconfirmed)
   const unavailable = disabled || Boolean(id && !result.data)
-  return <Drawer open width="min(1000px, calc(100vw - 16px))" maskClosable={false} title={`${id ? editing ? p("Sửa") : p("Xem") : p("Thêm")} · ${p(grammarLabels[type])}`} onClose={close} footer={<Space wrap>
-    <Button disabled={busy > 0 || saving} onClick={close}>{p("Đóng")}</Button>
+  return <PracticeEditorPage title={`${id ? editing ? p("Sửa") : p("Xem") : p("Thêm")} · ${p(grammarLabels[type])}`} icon={BookOpen} dirty={dirty} busy={busy > 0 || saving} onBack={close} actions={<>
     {!editing && !trash && canWrite && <Button type="primary" onClick={() => setEditing(true)}>{p("Chỉnh sửa")}</Button>}
-    {editing && <><Button disabled={unavailable} onClick={() => { void save('DRAFT') }}>{p("Lưu nháp")}</Button><Button aria-label={p("Lưu thay đổi")} aria-busy={saving} loading={saving} disabled={unavailable} onClick={() => { void save() }}>{p("Lưu thay đổi")}</Button><Button type="primary" disabled={unavailable} onClick={() => { void save('PUBLISHED') }}>{p("Lưu & xuất bản")}</Button></>}
-  </Space>}>
+    {editing && <><Button aria-label={p("Lưu thay đổi")} aria-busy={saving} loading={saving} disabled={unavailable} onClick={() => { void save() }}>{p("Lưu thay đổi")}</Button><Button type="primary" disabled={unavailable} onClick={() => { void save('PUBLISHED') }}>{p("Lưu & xuất bản")}</Button></>}
+  </>}>
     {holder}
     {id && result.isPending ? <Spin /> : result.error ? <Alert type="error" title={result.error.message} action={<Button onClick={() => result.refetch()}>{p("Thử lại")}</Button>} /> : <>
       {error && <Alert type="error" showIcon title={error} style={{ marginBottom: 16 }} />}
@@ -93,5 +95,5 @@ export function GrammarQuestionEditor({ id, readOnly, trash, initialTopic, onClo
         <Form.Item name="media_id" label={p("Media đính kèm (tùy chọn)")}><GrammarMediaField disabled={disabled} onBusy={onBusy} /></Form.Item>
       </Form>
     </>}
-  </Drawer>
+  </PracticeEditorPage>
 }

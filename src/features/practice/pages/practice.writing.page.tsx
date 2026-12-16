@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
+import { usePracticeEditorNavigation } from '@/features/practice/hooks/use.practice.editor.navigation'
 import { useTranslation } from 'react-i18next'
 import { Button, Segmented, Space, Tag } from 'antd'
 import { AdminTabs } from '@/components/admin.tabs'
@@ -95,7 +96,7 @@ function WritingTable({ type }: { type: WritingType }) {
       label: isVi ? (c.name_vi || c.name || c.code) : (c.name || c.name_vi || c.code),
     }))
   }, [contexts, isVi])
-  const [editor, setEditor] = useState<{ id: string | null; readOnly: boolean } | null>(null)
+  const { openEditor } = usePracticeEditorNavigation('writing')
   const [working, setWorking] = useState<string | null>(null)
   const trash = state.query.trash === 'true'
 
@@ -115,7 +116,7 @@ function WritingTable({ type }: { type: WritingType }) {
       const detail = await writingAdminService.detail(row._id)
       const payload = writingPayload(type, detail)
       if (published && payload.exercise_type === 'DESCRIBE_PICTURE' && !payload.image_description?.trim()) {
-        setEditor({ id: row._id, readOnly: false })
+        openEditor(type, { id: row._id, readOnly: false })
         throw new Error(isVi
           ? 'Cần kiểm tra ảnh và bổ sung dữ kiện ảnh trước khi xuất bản.'
           : 'Review the picture and add verified picture facts before publishing.')
@@ -142,7 +143,7 @@ function WritingTable({ type }: { type: WritingType }) {
   }
 
   const columns: IpaColumn<WritingRecord>[] = [
-    { key: 'title', label: isVi ? 'Tiêu đề' : 'Title', width: 220, filterKind: 'text', render: (_, row) => <Button type="link" style={{ padding: 0, textAlign: 'left', whiteSpace: 'normal', height: 'auto', lineHeight: '1.3' }} onClick={() => setEditor({ id: row._id, readOnly: true })}><span className="font-semibold text-xs text-indigo-600 dark:text-indigo-400 hover:underline">{row.title}</span></Button> },
+    { key: 'title', label: isVi ? 'Tiêu đề' : 'Title', width: 220, filterKind: 'text', render: (_, row) => <Button type="link" style={{ padding: 0, textAlign: 'left', whiteSpace: 'normal', height: 'auto', lineHeight: '1.3' }} onClick={() => openEditor(type, { id: row._id, readOnly: true })}><span className="font-semibold text-xs text-indigo-600 dark:text-indigo-400 hover:underline">{row.title}</span></Button> },
     { key: 'grading_standard', label: isVi ? 'Chuẩn chấm' : 'Grading standard', width: 130, filterKind: 'enum', filterOptions: [{ value: 'PRACTICAL', label: isVi ? 'Giao tiếp thực tế' : 'Practical' }, { value: 'TOEIC', label: 'TOEIC' }], render: value => value === 'TOEIC' ? <Tag color="blue">TOEIC</Tag> : <Tag>{isVi ? 'Thực tế' : 'Practical'}</Tag> },
     { key: 'title_vi', label: isVi ? 'Tiêu đề tiếng Việt' : 'Vietnamese Title', width: 180, filterKind: 'text', initiallyHidden: true },
     { key: 'context_id', label: isVi ? 'Chủ đề' : 'Context', width: 155, filterKind: 'tree', filterOptions: contextSelectOptions, render: value => contextOptions.find(context => context.value === value)?.label || (isVi ? 'Chưa gán' : 'None') },
@@ -154,7 +155,7 @@ function WritingTable({ type }: { type: WritingType }) {
     { key: 'status', label: isVi ? 'Trạng thái' : 'Status', width: 110, align: 'center', filterKind: 'enum', filterOptions: statuses, render: (_, row) => trash ? <Tag>{isVi ? 'Đã xóa' : 'Deleted'}</Tag> : <TableStatusSwitch checked={row.status === 'PUBLISHED'} disabled={Boolean(working) || !canUpdate} loading={working === row._id} checkedChildren={tUi('Bật')} unCheckedChildren={tUi('Ẩn')} ariaLabel={tUi('Xuất bản {{v0}}', { v0: row.title })} onChange={value => { if (canUpdate) void status(row, value) }} /> },
     { key: 'created_at', label: isVi ? 'Ngày tạo' : 'Created At', width: 115, filterKind: 'date', initiallyHidden: true, render: value => value ? <div className="font-mono text-xs leading-tight text-slate-600 dark:text-slate-400"><div className="whitespace-nowrap font-medium">{dayjs(value).format('DD/MM/YYYY')}</div><div className="text-[10px] text-slate-400 dark:text-slate-500 whitespace-nowrap">{dayjs(value).format('HH:mm')}</div></div> : '—' },
     { key: 'updated_at', label: isVi ? 'Cập nhật' : 'Updated At', width: 115, filterKind: 'date', render: value => value ? <div className="font-mono text-xs leading-tight text-slate-600 dark:text-slate-400"><div className="whitespace-nowrap font-medium">{dayjs(value).format('DD/MM/YYYY')}</div><div className="text-[10px] text-slate-400 dark:text-slate-500 whitespace-nowrap">{dayjs(value).format('HH:mm')}</div></div> : '—' },
-    { key: 'actions', label: isVi ? 'Thao tác' : 'Actions', width: 95, render: (_, row) => <IpaRowActions onView={() => setEditor({ id: row._id, readOnly: true })} onEdit={!trash && canUpdate ? () => setEditor({ id: row._id, readOnly: false }) : undefined} onDeleteOrRestore={(trash ? canRestore : canDelete) ? () => removeOrRestore(row) : undefined} trash={trash} loading={working === row._id} disabled={Boolean(working)} isVi={isVi} /> },
+    { key: 'actions', label: isVi ? 'Thao tác' : 'Actions', width: 95, render: (_, row) => <IpaRowActions onView={() => openEditor(type, { id: row._id, readOnly: true })} onEdit={!trash && canUpdate ? () => openEditor(type, { id: row._id, readOnly: false }) : undefined} onDeleteOrRestore={(trash ? canRestore : canDelete) ? () => removeOrRestore(row) : undefined} trash={trash} loading={working === row._id} disabled={Boolean(working)} isVi={isVi} /> },
   ]
 
   return <>
@@ -162,7 +163,7 @@ function WritingTable({ type }: { type: WritingType }) {
       <Segmented value={String(trash)} options={[{ value: 'false', label: isVi ? 'Bài viết' : 'Exercises' }, { value: 'true', label: isVi ? 'Thùng rác' : 'Trash' }]} onChange={value => state.change({ trash: value, page: '1' })} />
       <Space>
         <Button icon={<RotateCcw size={14} />} loading={result.isFetching} onClick={() => result.refetch()}>{isVi ? 'Làm mới' : 'Refresh'}</Button>
-        {!trash && canCreate && <Button type="primary" icon={<Plus size={15} />} onClick={() => setEditor({ id: null, readOnly: false })}>{isVi ? 'Thêm bài viết' : 'Add Exercise'}</Button>}
+        {!trash && canCreate && <Button type="primary" icon={<Plus size={15} />} onClick={() => openEditor(type, { id: null, readOnly: false })}>{isVi ? 'Thêm bài viết' : 'Add Exercise'}</Button>}
       </Space>
     </div>
     <DataTable columns={columns} items={result.data?.items || []} total={result.data?.pagination.total || 0} loading={result.isFetching} error={result.error} retry={result.refetch} state={state} searchLabel={isVi ? 'Tìm kiếm bài viết' : 'Search writing exercises'} searchPlaceholder={isVi ? 'Tìm tiêu đề, đề bài, gợi ý...' : 'Search title, prompt, hints...'} extraFilters={<>
@@ -171,17 +172,26 @@ function WritingTable({ type }: { type: WritingType }) {
       <CustomSelect aria-label={isVi ? 'Lọc độ khó' : 'Filter difficulty'} mode="multiple" placeholder={isVi ? 'Độ khó' : 'Difficulty'} allowClear className="w-32" options={difficulties} value={state.filters.difficulty_level || []} onChange={values => state.setFilter('difficulty_level', values)} />
       <CustomSelect aria-label={isVi ? 'Lọc trạng thái' : 'Filter status'} mode="multiple" placeholder={isVi ? 'Trạng thái' : 'Status'} allowClear className="w-40" options={statuses} value={state.filters.status || []} onChange={values => state.setFilter('status', values)} />
     </>} />
-    {editor && <WritingAdminEditor key={editor.id || 'new'} type={type} {...editor} trash={trash} onClose={() => setEditor(null)} />}
   </>
 }
 
 export function PracticeWritingPage() {
+  const { route, backToList } = usePracticeEditorNavigation('writing')
   const [params] = useSearchParams()
   const state = useIpaTableState()
   const { i18n } = useTranslation()
   const isVi = i18n.language === 'vi'
 
   const type = writingTypes.includes(params.get('tab') as WritingType) ? params.get('tab') as WritingType : 'DESCRIBE_PICTURE'
+  if (route) return <WritingAdminEditor
+    key={`${route.section}:${route.id || 'new'}`}
+    type={route.section as WritingType}
+    id={route.id}
+    readOnly={route.readOnly}
+    trash={params.get('trash') === 'true'}
+    onClose={backToList}
+  />
+
   return (
     <div className="space-y-5">
       <div>

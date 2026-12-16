@@ -15,7 +15,7 @@ export function ReadingQuestionsFields({ form, type, active, setActive, dirty, d
   const grammar = useQuery({ queryKey: ['reading-admin', 'grammar-options'], queryFn: readingAdminService.grammarOptions })
   return <Form.List name="questions">{(fields, { add, remove, move }) => <div className="space-y-3">
     <Space wrap>{fields.map(field => <Button key={field.key} disabled={false} type={active === field.name ? 'primary' : 'default'} aria-label={p("Chọn câu {{p0}}", { p0: field.name + 1 })} onClick={() => setActive(field.name)}>{p("Câu")} {field.name + 1}</Button>)}<Button disabled={disabled || fields.length >= 100} onClick={() => { add(newReadingQuestion(type, fields.length)); setActive(fields.length) }}>{p("Thêm câu hỏi")}</Button></Space>
-    {!fields.length && <Alert type="info" title={p("Thêm câu hỏi trắc nghiệm cho bài đọc. Có thể lưu nháp khi chưa hoàn thiện.")} />}
+    {!fields.length && <Alert type="info" title={p('Thêm câu hỏi trắc nghiệm cho bài đọc trước khi xuất bản.')} />}
     {fields.filter(field => field.name === active).map(field => {
       const index = field.name; const question = questions[index]
       const reorder = (to: number) => { const order = fields.map(item => item.name); const [old] = order.splice(index, 1); order.splice(to, 0, old); if (type === 'PART_6') form.setFieldValue('content', remapReadingMarkers(form.getFieldValue('content') || '', order)); move(index, to); setActive(to) }
