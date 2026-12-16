@@ -1,7 +1,7 @@
 import { tUi } from '@/i18n/ui.text'
-export const speakingTypes = ['READ_ALOUD', 'DESCRIBE_PICTURE', 'SHORT_DIALOGUE', 'ANSWER_QUESTION', 'OPINION_RESPONSE'] as const
+export const speakingTypes = ['READ_ALOUD', 'DESCRIBE_PICTURE', 'SHORT_DIALOGUE', 'ANSWER_QUESTION', 'OPINION_RESPONSE', 'REPEAT_AFTER_AUDIO', 'SHADOW_SPEAKING'] as const
 export type SpeakingType = typeof speakingTypes[number]
-export const speakingLabels: Record<SpeakingType, string> = { get READ_ALOUD() { return tUi('Đọc to') }, get DESCRIBE_PICTURE() { return tUi('Mô tả tranh') }, get SHORT_DIALOGUE() { return tUi('Hội thoại ngắn') }, get ANSWER_QUESTION() { return tUi('Hỏi đáp') }, get OPINION_RESPONSE() { return tUi('Trình bày ý kiến') } }
+export const speakingLabels: Record<SpeakingType, string> = { get READ_ALOUD() { return tUi('Đọc to') }, get DESCRIBE_PICTURE() { return tUi('Mô tả tranh') }, get SHORT_DIALOGUE() { return tUi('Hội thoại ngắn') }, get ANSWER_QUESTION() { return tUi('Hỏi đáp') }, get OPINION_RESPONSE() { return tUi('Trình bày ý kiến') }, get REPEAT_AFTER_AUDIO() { return tUi('Nghe và nhắc lại') }, get SHADOW_SPEAKING() { return tUi('Luyện nói đuổi') } }
 export const speakingVoices = [{ value: 'en-US-JennyNeural', get label() { return tUi('Anh Mỹ · Jenny') } }, { value: 'en-GB-SoniaNeural', label: 'Anh Anh · Sonia' }, { value: 'en-AU-NatashaNeural', get label() { return tUi('Anh Úc · Natasha') } }]
 export interface SpeakingGuidance { goal_vi: string; turn_goal_vi: string; suggested_phrases: string[]; expected_keywords: string[] }
 export interface SpeakingTurn { turn_id?: string; turn_number: number; speaker: 'AI' | 'USER'; speaker_name: string; text_en: string; text_vi: string; prompt_audio_id: string; tts_voice: string; tts_text_hash: string; user_guidance?: SpeakingGuidance | null }

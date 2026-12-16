@@ -83,9 +83,9 @@ export function SpeakingAdminEditor({ type, id, readOnly, trash, onClose }: { ty
         </div>
         <Form.Item name="description" label={p("Mô tả (Anh)")}><Input.TextArea rows={2} /></Form.Item><Form.Item name="description_vi" label={p("Mô tả (Việt)")}><Input.TextArea rows={2} /></Form.Item>
         <Form.Item name="prompt_text_en" label={p("Đề bài (Anh)")}><Input.TextArea rows={3} /></Form.Item><Form.Item name="prompt_text_vi" label={p("Đề bài (Việt)")}><Input.TextArea rows={2} /></Form.Item>
-        {type === 'READ_ALOUD' && <><Form.Item name="source_text" label={p("Văn bản đọc to (Anh)")}><Input.TextArea rows={6} /></Form.Item><Form.Item name="source_text_vi" label={p("Bản dịch văn bản đọc")}><Input.TextArea rows={4} /></Form.Item></>}
+        {['READ_ALOUD', 'REPEAT_AFTER_AUDIO', 'SHADOW_SPEAKING'].includes(type) && <><Form.Item name="source_text" label={p(type === 'READ_ALOUD' ? "Văn bản đọc to (Anh)" : "Văn bản mẫu (Anh)")}><Input.TextArea rows={6} /></Form.Item><Form.Item name="source_text_vi" label={p("Bản dịch văn bản đọc")}><Input.TextArea rows={4} /></Form.Item></>}
         {type === 'DESCRIBE_PICTURE' && <Form.Item name="prompt_media_id" label={p("Ảnh đề bài")}><SpeakingMediaField kind="image" disabled={disabled} onBusy={onBusy} /></Form.Item>}
-        <Form.Item name="reference_media_id" label={p("Audio mẫu (tùy chọn)")}><SpeakingMediaField kind="audio" disabled={disabled} onBusy={onBusy} /></Form.Item>
+        <Form.Item name="reference_media_id" label={p(['REPEAT_AFTER_AUDIO', 'SHADOW_SPEAKING'].includes(type) ? "Audio mẫu (cần khi xuất bản)" : "Audio mẫu (tùy chọn)")}><SpeakingMediaField kind="audio" disabled={disabled} onBusy={onBusy} /></Form.Item>
         {type === 'SHORT_DIALOGUE' && <><Divider>{p("Kịch bản & nghe thử thoại AI")}</Divider><SpeakingDialogueFields form={form} disabled={disabled} onBusy={onBusy} dirty={() => setDirty(true)} /></>}
         <Form.Item name="expected_keywords" label={p("Từ khóa mong đợi")}><Select mode="tags" /></Form.Item><Form.Item name="expected_structure" label={p("Cấu trúc/ý mong đợi")}><Select mode="tags" /></Form.Item>
         <Divider>{p("Mục tiêu kiến thức")}</Divider>

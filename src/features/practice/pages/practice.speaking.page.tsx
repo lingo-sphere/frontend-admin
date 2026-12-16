@@ -31,7 +31,9 @@ const speakingEnLabels: Record<SpeakingType, string> = {
   DESCRIBE_PICTURE: 'Describe Picture',
   SHORT_DIALOGUE: 'Short Dialogue',
   ANSWER_QUESTION: 'Answer Questions',
-  OPINION_RESPONSE: 'Express Opinion'
+  OPINION_RESPONSE: 'Express Opinion',
+  REPEAT_AFTER_AUDIO: 'Listen and Repeat',
+  SHADOW_SPEAKING: 'Shadow Speaking'
 }
 
 function SpeakingTable({ type }: { type: SpeakingType }) {
