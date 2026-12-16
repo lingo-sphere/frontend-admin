@@ -10,6 +10,8 @@ import { ChapterSpeakingWritingCard } from '@/features/courses/components/chapte
 import { ChapterAssessmentSummary } from '@/features/courses/components/chapter.assessment.summary'
 import { tUi, useUiLanguage } from '@/i18n/ui.text'
 
+const SHOW_LEGACY_SPEAKING_WRITING_SECTION: boolean = false
+
 interface ChapterAssessmentCardProps {
   module: CourseModule
   chapterIndex?: number
@@ -234,7 +236,7 @@ export function ChapterAssessmentCard({
 
           {questionEditor}
 
-          {is4Skills && (
+          {SHOW_LEGACY_SPEAKING_WRITING_SECTION && is4Skills && (
             <ChapterSpeakingWritingCard
               module={module}
               chapterIndex={chapterIndex}

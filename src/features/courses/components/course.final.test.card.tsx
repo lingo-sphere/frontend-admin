@@ -18,6 +18,8 @@ import type { CourseFormData } from '@/features/courses/components/course.basic.
 import { CourseFinalTestSkillsSection } from '@/features/courses/components/course.final.test.skills.section'
 import type { ExamQuestionItem } from '@/features/courses/hooks/use.exam.question.editor'
 
+const SHOW_LEGACY_SPEAKING_WRITING_SECTION: boolean = false
+
 interface CourseFinalTestCardProps {
   formData: CourseFormData
   onChange: (updated: Partial<CourseFormData>) => void
@@ -178,7 +180,7 @@ export function CourseFinalTestCard({
             </div>
           </div>
 
-          {formData.category === 'TOEIC_4_SKILLS' && (
+          {SHOW_LEGACY_SPEAKING_WRITING_SECTION && formData.category === 'TOEIC_4_SKILLS' && (
             <CourseFinalTestSkillsSection
               formData={formData}
               onChange={onChange}
