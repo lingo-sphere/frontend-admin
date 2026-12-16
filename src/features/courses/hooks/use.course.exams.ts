@@ -55,7 +55,10 @@ export function useCourseExams() {
       })
     },
     placeholderData: keepPreviousData,
-    staleTime: 60_000,
+    staleTime: 10_000,
+    refetchOnWindowFocus: true,
+    refetchInterval: 10_000,
+    refetchIntervalInBackground: false,
   })
 
   const courses: CourseSelectItem[] = useMemo(() => aggregatedData?.allowedCourses || [], [aggregatedData])

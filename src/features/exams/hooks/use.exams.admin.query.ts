@@ -12,6 +12,9 @@ export const adminExamQueries = {
       enabled,
       placeholderData: keepPreviousData,
       staleTime: 0,
+      refetchOnWindowFocus: true,
+      refetchInterval: 5000,
+      refetchIntervalInBackground: false,
     }),
 }
 
