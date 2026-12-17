@@ -7,7 +7,6 @@ import type { LearnerPlanSlug } from '@/features/users/hooks/use.learners.query'
 import type { DataTableColumn } from '@/components/data.table'
 import { TableRowActions, ActionPopconfirmButton } from '@/components/table.row.actions'
 import { resolveMediaUrl } from '@/lib/media.utils'
-import { tUi } from '@/i18n/ui.text'
 
 export const LEARNER_PLAN_OPTIONS: Array<{ value: LearnerPlanSlug; labelVi: string; labelEn: string }> = [
   { value: 'free', labelVi: 'Miễn phí', labelEn: 'Free' },
@@ -87,26 +86,158 @@ export function getLearnerColumns({
       key: 'target',
       sortable: true,
       title: isVi ? 'Mục tiêu & Trình độ' : 'Target & Level',
-      width: 180,
-      align: 'center',
-      render: (u) => (
-        <div className="space-y-1">
-          <div className="flex items-center gap-1 text-xs font-bold text-teal-600 dark:text-teal-400">
-            <Target className="w-3.5 h-3.5" />
-            <span>Target {u.target_toeic_score ? `${u.target_toeic_score}+` : 0}</span>
-          </div>
-          {u.placement_test_score !== undefined && u.placement_test_score > 0 ? (
-            <div className="flex items-center gap-1 text-[11px] font-semibold text-blue-600 dark:text-blue-400">
-              <Trophy className="w-3 h-3 text-blue-500" />
-              <span>{tUi('Test đầu vào:')} {u.placement_test_score}{tUi('đ')}</span>
+      width: 245,
+      minWidth: 235,
+      align: 'left',
+      render: (u) => {
+        const storedIs4Skills = String(u.placement_skills_type || '').toUpperCase() === '4SKILLS'
+
+        const p4Listening = Math.max(
+          0,
+          Number(
+            u.placement_4skills_listening_score ??
+              (storedIs4Skills ? u.placement_listening_score : 0) ??
+              0,
+          ),
+        )
+        const p4Reading = Math.max(
+          0,
+          Number(
+            u.placement_4skills_reading_score ??
+              (storedIs4Skills ? u.placement_reading_score : 0) ??
+              0,
+          ),
+        )
+        const p4Speaking = Math.max(
+          0,
+          Number(
+            u.placement_4skills_speaking_score ??
+              (storedIs4Skills ? u.placement_speaking_score : 0) ??
+              0,
+          ),
+        )
+        const p4Writing = Math.max(
+          0,
+          Number(
+            u.placement_4skills_writing_score ??
+              (storedIs4Skills ? u.placement_writing_score : 0) ??
+              0,
+          ),
+        )
+        const p4ExplicitLr = Math.max(
+          0,
+          Number(
+            u.placement_4skills_test_score ??
+              (storedIs4Skills ? u.placement_test_score : 0) ??
+              0,
+          ),
+        )
+        const p4Lr = p4Listening + p4Reading > 0 ? Math.min(990, p4Listening + p4Reading) : Math.min(990, p4ExplicitLr)
+        const p4Sw = Math.min(400, p4Speaking + p4Writing)
+        const p4Total = p4Lr + p4Sw
+        const has4Placement = p4Total > 0
+
+        const p2Listening = Math.max(
+          0,
+          Number(
+            u.placement_2skills_listening_score ??
+              (!storedIs4Skills && !has4Placement ? u.placement_listening_score : 0) ??
+              0,
+          ),
+        )
+        const p2Reading = Math.max(
+          0,
+          Number(
+            u.placement_2skills_reading_score ??
+              (!storedIs4Skills && !has4Placement ? u.placement_reading_score : 0) ??
+              0,
+          ),
+        )
+        const p2ExplicitLr = Math.max(
+          0,
+          Number(
+            u.placement_2skills_test_score ??
+              (!storedIs4Skills && !has4Placement ? u.placement_test_score : 0) ??
+              0,
+          ),
+        )
+        const p2Lr = p2Listening + p2Reading > 0 ? Math.min(990, p2Listening + p2Reading) : Math.min(990, p2ExplicitLr)
+        const has2Placement = p2Lr > 0
+
+        const target2 = Math.max(0, Number(u.target_toeic_2skills_score ?? 0))
+        const target4Lr = Math.max(0, Number(u.target_toeic_4skills_score ?? 0))
+        const target4Sw = Math.max(0, Number(u.target_toeic_4skills_sw_score ?? 0))
+        const fallbackTarget = Math.max(0, Number(u.target_toeic_score ?? 0))
+
+        const targetLabel =
+          target2 > 0 || target4Lr > 0
+            ? [
+                target2 > 0 ? `2KN ${target2}+` : null,
+                target4Lr > 0
+                  ? `4KN ${target4Lr}+${target4Sw > 0 ? ` · S&W ${target4Sw}+` : ''}`
+                  : null,
+              ]
+                .filter(Boolean)
+                .join(' | ')
+            : fallbackTarget > 0
+              ? `Target ${fallbackTarget}+`
+              : isVi
+                ? 'Chưa đặt mục tiêu'
+                : 'No target set'
+
+        return (
+          <div className="space-y-1.5">
+            <div className="flex items-center gap-1 text-[11px] font-bold text-teal-600 dark:text-teal-400 tabular-nums">
+              <Target className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate" title={targetLabel}>
+                {targetLabel}
+              </span>
             </div>
-          ) : (
-            <p className="text-[11px] text-slate-400 dark:text-slate-500 italic">
-              {isVi ? 'Chưa test đầu vào' : 'No placement test'}
-            </p>
-          )}
-        </div>
-      ),
+
+            <div className="space-y-1 text-[11px] tabular-nums">
+              <div className="flex items-center gap-1.5">
+                <Trophy className="w-3 h-3 shrink-0 text-blue-500" />
+                <span className="font-bold text-slate-600 dark:text-slate-300 shrink-0">
+                  {isVi ? '2KN:' : '2S:'}
+                </span>
+                {has2Placement ? (
+                  <span className="font-semibold text-blue-600 dark:text-blue-400">
+                    {p2Lr}
+                    <span className="text-[10px] font-normal text-slate-400">/990</span>
+                  </span>
+                ) : (
+                  <span className="text-slate-400 dark:text-slate-500 italic">
+                    {isVi ? 'Chưa test' : 'Not tested'}
+                  </span>
+                )}
+              </div>
+
+              <div className="flex items-center gap-1.5">
+                <Trophy className="w-3 h-3 shrink-0 text-violet-500" />
+                <span className="font-bold text-slate-600 dark:text-slate-300 shrink-0">
+                  {isVi ? '4KN:' : '4S:'}
+                </span>
+                {has4Placement ? (
+                  <span
+                    className="font-semibold text-violet-600 dark:text-violet-400 truncate"
+                    title={`L&R ${p4Lr}/990 · S&W ${p4Sw}/400 (L ${p4Listening}, R ${p4Reading}, S ${p4Speaking}, W ${p4Writing})`}
+                  >
+                    {p4Total}
+                    <span className="text-[10px] font-normal text-slate-400">/1390</span>
+                    <span className="ml-1 text-[10px] font-medium text-slate-500 dark:text-slate-400">
+                      ({p4Lr} + {p4Sw})
+                    </span>
+                  </span>
+                ) : (
+                  <span className="text-slate-400 dark:text-slate-500 italic">
+                    {isVi ? 'Chưa test' : 'Not tested'}
+                  </span>
+                )}
+              </div>
+            </div>
+          </div>
+        )
+      },
     },
     {
       key: 'gamification',
