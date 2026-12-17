@@ -75,10 +75,9 @@ export function CustomAudioPlayer({
   const resolvedSrc = src ? resolveMediaUrl(src) : ''
 
   const syncDuration = useCallback(() => {
-    if (audioRef.current && Number.isFinite(audioRef.current.duration)) {
-      const boundDuration = endTime && endTime > 0 ? endTime : audioRef.current.duration
+    if (audioRef.current && Number.isFinite(audioRef.current.duration) && audioRef.current.duration > 0) {
+      const boundDuration = endTime && endTime > 0 ? Math.min(endTime, audioRef.current.duration) : audioRef.current.duration
       setDuration(boundDuration)
-      setIsLoading(false)
     }
   }, [endTime])
 
@@ -87,22 +86,42 @@ export function CustomAudioPlayer({
     setCurrentTime(0)
     setDuration(0)
     setIsError(false)
-    setIsLoading(Boolean(resolvedSrc))
-  }, [resolvedSrc])
+    setIsLoading(Boolean(resolvedSrc) && preload !== 'none')
+  }, [resolvedSrc, preload])
 
   useEffect(() => {
     const audio = audioRef.current
     if (!audio) return
+    let probingDuration = false
+    let restoreTime = 0
+
+    const handleDurationChange = () => syncDuration()
+    const handleSeeked = () => {
+      if (!probingDuration) return
+      probingDuration = false
+      syncDuration()
+      audio.currentTime = restoreTime
+      setCurrentTime(restoreTime)
+      setIsLoading(false)
+    }
 
     const handleLoadedMetadata = () => {
       syncDuration()
-      if (startTime && startTime > 0) {
+      // MediaRecorder WebM files can omit duration. Seeking to the end lets
+      // the browser discover it; restore the intended position before playback.
+      if (!Number.isFinite(audio.duration) && audio.paused && !autoPlay) {
+        restoreTime = startTime || 0
+        probingDuration = true
+        audio.currentTime = 1e10
+      } else if (startTime && startTime > 0) {
         audio.currentTime = startTime
         setCurrentTime(startTime)
       }
     }
 
     const handleTimeUpdate = () => {
+      if (probingDuration) return
+      syncDuration()
       const current = audio.currentTime
       if (endTime && endTime > 0 && current >= endTime) {
         audio.pause()
@@ -114,9 +133,25 @@ export function CustomAudioPlayer({
     }
 
     const handleWaiting = () => setIsLoading(true)
-    const handleCanPlay = () => setIsLoading(false)
+    const handleCanPlay = () => {
+      syncDuration()
+      if (!probingDuration) setIsLoading(false)
+    }
+    const handlePlay = () => {
+      setIsPlaying(true)
+      onPlay?.()
+    }
+    const handlePlaying = () => {
+      setIsPlaying(true)
+      setIsLoading(false)
+    }
+    const handlePause = () => {
+      setIsPlaying(false)
+      onPause?.()
+    }
 
     const handleEnded = () => {
+      if (probingDuration) return
       setIsPlaying(false)
       if (startTime && startTime > 0) {
         audio.currentTime = startTime
@@ -133,21 +168,34 @@ export function CustomAudioPlayer({
     }
 
     audio.addEventListener('loadedmetadata', handleLoadedMetadata)
+    audio.addEventListener('durationchange', handleDurationChange)
+    audio.addEventListener('seeked', handleSeeked)
+    audio.addEventListener('play', handlePlay)
+    audio.addEventListener('playing', handlePlaying)
+    audio.addEventListener('pause', handlePause)
     audio.addEventListener('timeupdate', handleTimeUpdate)
     audio.addEventListener('waiting', handleWaiting)
     audio.addEventListener('canplay', handleCanPlay)
     audio.addEventListener('ended', handleEnded)
     audio.addEventListener('error', handleError)
+    if (audio.readyState >= 1) handleLoadedMetadata()
+    if (audio.readyState >= 3) handleCanPlay()
+    setIsPlaying(!audio.paused && !audio.ended)
 
     return () => {
       audio.removeEventListener('loadedmetadata', handleLoadedMetadata)
+      audio.removeEventListener('durationchange', handleDurationChange)
+      audio.removeEventListener('seeked', handleSeeked)
+      audio.removeEventListener('play', handlePlay)
+      audio.removeEventListener('playing', handlePlaying)
+      audio.removeEventListener('pause', handlePause)
       audio.removeEventListener('timeupdate', handleTimeUpdate)
       audio.removeEventListener('waiting', handleWaiting)
       audio.removeEventListener('canplay', handleCanPlay)
       audio.removeEventListener('ended', handleEnded)
       audio.removeEventListener('error', handleError)
     }
-  }, [endTime, startTime, syncDuration, onEnded, onError])
+  }, [resolvedSrc, isError, autoPlay, endTime, startTime, syncDuration, onPlay, onPause, onEnded, onError])
 
   const togglePlay = () => {
     const audio = audioRef.current
@@ -155,18 +203,12 @@ export function CustomAudioPlayer({
 
     if (isPlaying) {
       audio.pause()
-      setIsPlaying(false)
-      onPause?.()
     } else {
       if (endTime && endTime > 0 && audio.currentTime >= endTime) {
         audio.currentTime = startTime || 0
       }
       audio
         .play()
-        .then(() => {
-          setIsPlaying(true)
-          onPlay?.()
-        })
         .catch(() => {
           setIsPlaying(false)
         })
@@ -190,10 +232,6 @@ export function CustomAudioPlayer({
     if (!isPlaying) {
       audio
         .play()
-        .then(() => {
-          setIsPlaying(true)
-          onPlay?.()
-        })
         .catch(() => {})
     }
   }
@@ -280,7 +318,7 @@ export function CustomAudioPlayer({
         <button
           type="button"
           onClick={togglePlay}
-          disabled={isLoading}
+          disabled={isLoading && !isPlaying}
           aria-label={isPlaying ? tUi('Tạm dừng') : tUi('Phát audio')}
           className="flex h-6 w-6 items-center justify-center rounded bg-emerald-600 text-white hover:bg-emerald-700 active:scale-95 transition-all shadow-xs cursor-pointer shrink-0 disabled:opacity-60"
         >
@@ -318,7 +356,7 @@ export function CustomAudioPlayer({
           </div>
 
           <span className="text-[10px] font-mono font-medium text-slate-500 select-none shrink-0 w-7">
-            {formatTime(duration)}
+            {duration > 0 ? formatTime(duration) : '—'}
           </span>
         </div>
 
@@ -377,7 +415,7 @@ export function CustomAudioPlayer({
         <button
           type="button"
           onClick={togglePlay}
-          disabled={isLoading}
+          disabled={isLoading && !isPlaying}
           aria-label={isPlaying ? tUi('Tạm dừng') : tUi('Phát audio')}
           className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 active:scale-95 transition-all shadow-xs cursor-pointer shrink-0 disabled:opacity-60"
         >
@@ -424,7 +462,7 @@ export function CustomAudioPlayer({
 
           <div className="flex items-center justify-between text-[10px] font-mono font-medium text-slate-400 select-none px-0.5">
             <span>{formatTime(currentTime)}</span>
-            <span>{formatTime(duration)}</span>
+            <span>{duration > 0 ? formatTime(duration) : '—'}</span>
           </div>
         </div>
 
