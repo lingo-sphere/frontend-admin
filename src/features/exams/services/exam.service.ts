@@ -24,10 +24,16 @@ export interface PlacementAttemptItem {
   exam_code: string
   exam_type: string
   skills_enabled?: string
+  placement_type?: string
   attempt_type: string
   total_scaled_score: number
   listening_scaled_score: number
   reading_scaled_score: number
+  speaking_scaled_score?: number
+  writing_scaled_score?: number
+  sw_total_scaled_score?: number
+  speaking_raw_score?: number
+  writing_raw_score?: number
   listening_raw_score: number
   reading_raw_score: number
   correct_questions: number
@@ -49,6 +55,8 @@ export interface UpdateAttemptScoreDto {
   total_scaled_score?: number
   listening_scaled_score?: number
   reading_scaled_score?: number
+  speaking_scaled_score?: number
+  writing_scaled_score?: number
   teacher_feedback?: string
   send_email?: boolean
 }
@@ -140,6 +148,8 @@ export interface AdminAttemptResultDetail {
     code: string
     duration_minutes: number
     total_questions: number
+    skills_enabled?: string
+    placement_type?: string
   }
 }
 

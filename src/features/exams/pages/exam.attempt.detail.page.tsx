@@ -68,6 +68,8 @@ export function ExamAttemptDetailPage({
   const [isEditingScore, setIsEditingScore] = useState(false)
   const [editListeningScore, setEditListeningScore] = useState<number>(0)
   const [editReadingScore, setEditReadingScore] = useState<number>(0)
+  const [editSpeakingScore, setEditSpeakingScore] = useState<number>(0)
+  const [editWritingScore, setEditWritingScore] = useState<number>(0)
   const [editTotalScore, setEditTotalScore] = useState<number>(0)
   const [editFeedback, setEditFeedback] = useState<string>('')
   const [editSendEmail, setEditSendEmail] = useState<boolean>(true)
@@ -80,11 +82,48 @@ export function ExamAttemptDetailPage({
   const partAnalysis = data?.part_analysis || []
   const learner = data?.learner
 
+  const isFourSkillAttempt = useMemo(() => {
+    if (!attempt) return false
+    const skillsEnabled = String(attempt.skills_enabled || data?.exam?.skills_enabled || '').toUpperCase()
+    const placementType = String(attempt.placement_type || data?.exam?.placement_type || '').toUpperCase()
+    if (skillsEnabled === 'ALL' || skillsEnabled === '4SKILLS' || skillsEnabled === 'SW') return true
+    if (placementType === '4SKILLS') return true
+    if (
+      typeof attempt.speaking_scaled_score === 'number' ||
+      typeof attempt.writing_scaled_score === 'number' ||
+      typeof attempt.sw_total_scaled_score === 'number' ||
+      typeof attempt.speaking_raw_score === 'number' ||
+      typeof attempt.writing_raw_score === 'number'
+    ) {
+      return true
+    }
+    if (answers.some((a) => Number(a.part_number) >= 8)) return true
+    const meta = `${attempt.exam_code || data?.exam?.code || ''} ${attempt.exam_title || data?.exam?.title || ''}`.toLowerCase()
+    return /4\s*k[ỹy]\s*năng|4skills|lr\s*\+\s*sw|full\s*skills/.test(meta)
+  }, [attempt, data?.exam, answers])
+
+  const attemptLrTotal = useMemo(() => {
+    if (!attempt) return 0
+    const l = Math.max(0, Number(attempt.listening_scaled_score ?? 0))
+    const r = Math.max(0, Number(attempt.reading_scaled_score ?? 0))
+    return l + r > 0 ? Math.min(990, l + r) : Math.min(990, Math.max(0, Number(attempt.total_scaled_score ?? 0)))
+  }, [attempt])
+
+  const attemptSpeakingScore = Math.max(0, Number(attempt?.speaking_scaled_score ?? 0))
+  const attemptWritingScore = Math.max(0, Number(attempt?.writing_scaled_score ?? 0))
+  const attemptSwTotal =
+    typeof attempt?.sw_total_scaled_score === 'number' && attempt.sw_total_scaled_score > 0
+      ? Math.min(400, attempt.sw_total_scaled_score)
+      : Math.min(400, attemptSpeakingScore + attemptWritingScore)
+  const attemptTotal4Skills = attemptLrTotal + attemptSwTotal
+
   const handleOpenEditScore = () => {
     if (!attempt) return
     setEditListeningScore(attempt.listening_scaled_score ?? 0)
     setEditReadingScore(attempt.reading_scaled_score ?? 0)
-    setEditTotalScore(attempt.total_scaled_score ?? 0)
+    setEditSpeakingScore(attempt.speaking_scaled_score ?? 0)
+    setEditWritingScore(attempt.writing_scaled_score ?? 0)
+    setEditTotalScore(attemptLrTotal)
     setEditFeedback(attempt.teacher_feedback || '')
     setEditSendEmail(true)
     setIsEditingScore(true)
@@ -102,6 +141,16 @@ export function ExamAttemptDetailPage({
     setEditTotalScore(editListeningScore + clamped)
   }
 
+  const handleSpeakingChange = (val: number) => {
+    const clamped = Math.max(0, Math.min(200, isNaN(val) ? 0 : val))
+    setEditSpeakingScore(clamped)
+  }
+
+  const handleWritingChange = (val: number) => {
+    const clamped = Math.max(0, Math.min(200, isNaN(val) ? 0 : val))
+    setEditWritingScore(clamped)
+  }
+
   const handleSaveScore = async () => {
     if (!attemptId) return
     try {
@@ -110,11 +159,21 @@ export function ExamAttemptDetailPage({
         listening_scaled_score: editListeningScore,
         reading_scaled_score: editReadingScore,
         total_scaled_score: editTotalScore,
+        ...(isFourSkillAttempt
+          ? {
+              speaking_scaled_score: editSpeakingScore,
+              writing_scaled_score: editWritingScore,
+            }
+          : {}),
         teacher_feedback: editFeedback.trim(),
         send_email: editSendEmail,
       })
       await queryClient.invalidateQueries({ queryKey: ['admin-attempt-result', attemptId] })
       await queryClient.invalidateQueries({ queryKey: ['admin-placement-attempts'] })
+      if (userId || attempt?.user_id) {
+        await queryClient.invalidateQueries({ queryKey: ['admin-user-attempts'] })
+        await queryClient.invalidateQueries({ queryKey: ['learner-profile', userId || attempt?.user_id] })
+      }
       toast.success(
         editSendEmail
           ? tUi('Đã cập nhật điểm bài thi và gửi email thông báo thành công cho học viên!')
@@ -424,17 +483,24 @@ export function ExamAttemptDetailPage({
                           </span>
                         )}
                       </div>
-                      <div className="flex items-baseline gap-2 mt-1">
-                        <span className="text-3xl font-black text-slate-900 dark:text-slate-100">
-                          {attempt.total_scaled_score}
+                      <div className="flex flex-wrap items-baseline gap-2 mt-1">
+                        <span className="text-3xl font-black text-slate-900 dark:text-slate-100 tabular-nums">
+                          {isFourSkillAttempt ? attemptTotal4Skills : attemptLrTotal}
                         </span>
-                        <span className="text-xs font-semibold text-slate-400">{tUi('/ 990 điểm')}</span>
+                        <span className="text-xs font-semibold text-slate-400">
+                          {isFourSkillAttempt ? tUi('/ 1390 điểm') : tUi('/ 990 điểm')}
+                        </span>
+                        {isFourSkillAttempt && (
+                          <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 tabular-nums">
+                            (L&R {attemptLrTotal}/990 · S&W {attemptSwTotal}/400)
+                          </span>
+                        )}
                       </div>
                     </div>
 
                     <div className="flex items-center gap-2">
-                      <div className={`px-3 py-1 rounded-xl text-xs font-bold border ${getScoreBand(attempt.total_scaled_score).color}`}>
-                        {getScoreBand(attempt.total_scaled_score).text}
+                      <div className={`px-3 py-1 rounded-xl text-xs font-bold border ${getScoreBand(attemptLrTotal).color}`}>
+                        {getScoreBand(attemptLrTotal).text}
                       </div>
                       {canOverrideScore && (
                         <button
@@ -493,7 +559,7 @@ export function ExamAttemptDetailPage({
 
                         <div>
                           <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-400 uppercase mb-1">
-                            {tUi('Tổng Điểm Quy Đổi (0 - 990)')}
+                            {tUi('Tổng Điểm L&R (0 - 990)')}
                           </label>
                           <input
                             type="number"
@@ -505,6 +571,47 @@ export function ExamAttemptDetailPage({
                           />
                         </div>
                       </div>
+
+                      {isFourSkillAttempt && (
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                          <div>
+                            <label className="block text-[11px] font-bold text-amber-600 dark:text-amber-400 uppercase mb-1">
+                              {tUi('Điểm Speaking (0 - 200)')}
+                            </label>
+                            <input
+                              type="number"
+                              min={0}
+                              max={200}
+                              value={editSpeakingScore}
+                              onChange={(e) => handleSpeakingChange(Number(e.target.value))}
+                              className="w-full h-9 px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-bold text-slate-900 dark:text-slate-100 focus:outline-none focus:border-amber-500"
+                            />
+                          </div>
+
+                          <div>
+                            <label className="block text-[11px] font-bold text-purple-600 dark:text-purple-400 uppercase mb-1">
+                              {tUi('Điểm Writing (0 - 200)')}
+                            </label>
+                            <input
+                              type="number"
+                              min={0}
+                              max={200}
+                              value={editWritingScore}
+                              onChange={(e) => handleWritingChange(Number(e.target.value))}
+                              className="w-full h-9 px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-bold text-slate-900 dark:text-slate-100 focus:outline-none focus:border-purple-500"
+                            />
+                          </div>
+
+                          <div>
+                            <label className="block text-[11px] font-bold text-indigo-600 dark:text-indigo-400 uppercase mb-1">
+                              {tUi('Tổng 4 Kỹ Năng (0 - 1390)')}
+                            </label>
+                            <div className="flex h-9 items-center px-3 rounded-xl border border-indigo-300 dark:border-indigo-700 bg-indigo-50/50 dark:bg-indigo-950/30 text-sm font-black text-indigo-700 dark:text-indigo-300 tabular-nums">
+                              {editTotalScore + editSpeakingScore + editWritingScore} / 1390
+                            </div>
+                          </div>
+                        </div>
+                      )}
 
                       <div>
                         <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-400 uppercase mb-1">
@@ -570,13 +677,13 @@ export function ExamAttemptDetailPage({
                         </div>
                       )}
 
-                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-3 mt-3 border-t border-slate-200/60 dark:border-slate-800">
+                      <div className={`grid grid-cols-2 ${isFourSkillAttempt ? 'sm:grid-cols-3 lg:grid-cols-6' : 'sm:grid-cols-4'} gap-3 pt-3 mt-3 border-t border-slate-200/60 dark:border-slate-800`}>
                         <div className="p-2.5 rounded-xl bg-white/80 dark:bg-slate-800/80 border border-slate-200/60 dark:border-slate-700/60">
                           <div className="flex items-center gap-1.5 text-[11px] font-semibold text-blue-600 dark:text-blue-400">
                             <Headphones className="w-3.5 h-3.5" />
                             <span>Listening</span>
                           </div>
-                          <p className="text-base font-bold text-slate-900 dark:text-slate-100 mt-0.5">
+                          <p className="text-base font-bold text-slate-900 dark:text-slate-100 mt-0.5 tabular-nums">
                             {attempt.listening_scaled_score} <span className="text-[10px] font-normal text-slate-400">/ 495</span>
                           </p>
                         </div>
@@ -586,10 +693,34 @@ export function ExamAttemptDetailPage({
                             <BookOpen className="w-3.5 h-3.5" />
                             <span>Reading</span>
                           </div>
-                          <p className="text-base font-bold text-slate-900 dark:text-slate-100 mt-0.5">
+                          <p className="text-base font-bold text-slate-900 dark:text-slate-100 mt-0.5 tabular-nums">
                             {attempt.reading_scaled_score} <span className="text-[10px] font-normal text-slate-400">/ 495</span>
                           </p>
                         </div>
+
+                        {isFourSkillAttempt && (
+                          <>
+                            <div className="p-2.5 rounded-xl bg-white/80 dark:bg-slate-800/80 border border-slate-200/60 dark:border-slate-700/60">
+                              <div className="flex items-center gap-1.5 text-[11px] font-semibold text-amber-600 dark:text-amber-400">
+                                <Mic className="w-3.5 h-3.5" />
+                                <span>Speaking</span>
+                              </div>
+                              <p className="text-base font-bold text-slate-900 dark:text-slate-100 mt-0.5 tabular-nums">
+                                {attemptSpeakingScore} <span className="text-[10px] font-normal text-slate-400">/ 200</span>
+                              </p>
+                            </div>
+
+                            <div className="p-2.5 rounded-xl bg-white/80 dark:bg-slate-800/80 border border-slate-200/60 dark:border-slate-700/60">
+                              <div className="flex items-center gap-1.5 text-[11px] font-semibold text-purple-600 dark:text-purple-400">
+                                <PenTool className="w-3.5 h-3.5" />
+                                <span>Writing</span>
+                              </div>
+                              <p className="text-base font-bold text-slate-900 dark:text-slate-100 mt-0.5 tabular-nums">
+                                {attemptWritingScore} <span className="text-[10px] font-normal text-slate-400">/ 200</span>
+                              </p>
+                            </div>
+                          </>
+                        )}
 
                         <div className="p-2.5 rounded-xl bg-white/80 dark:bg-slate-800/80 border border-slate-200/60 dark:border-slate-700/60">
                           <div className="flex items-center gap-1.5 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
