@@ -74,6 +74,8 @@ export function ExamAttemptDetailPage({
   const [editFeedback, setEditFeedback] = useState<string>('')
   const [editSendEmail, setEditSendEmail] = useState<boolean>(true)
   const [isSubmittingScore, setIsSubmittingScore] = useState<boolean>(false)
+  const [downloadingQuestion, setDownloadingQuestion] = useState<number | null>(null)
+  const downloadInProgress = useRef(false)
 
   const { data, isLoading } = useAdminAttemptResultQuery(attemptId)
 
@@ -200,6 +202,41 @@ export function ExamAttemptDetailPage({
       }
     }
     return resolveMediaUrl(trimmed)
+  }
+
+  const downloadRecording = async (recording: string, questionNumber: number) => {
+    if (downloadInProgress.current) return
+    downloadInProgress.current = true
+    setDownloadingQuestion(questionNumber)
+    try {
+      const response = await fetch(getAudioSrc(recording))
+      if (!response.ok) throw new Error('Audio download failed')
+      const blob = await response.blob()
+      if (!blob.size || /(?:json|text\/html)/i.test(blob.type)) {
+        throw new Error('Invalid audio response')
+      }
+      const extension = /wav/i.test(blob.type) ? 'wav'
+        : /mpeg|mp3/i.test(blob.type) ? 'mp3'
+        : /ogg/i.test(blob.type) ? 'ogg'
+        : /mp4|m4a/i.test(blob.type) ? 'm4a' : 'webm'
+      const objectUrl = URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      try {
+        link.href = objectUrl
+        const examCode = (attempt?.exam_code || 'placement').replace(/[^a-z0-9_-]/gi, '_')
+        link.download = `speaking_q${questionNumber}_${examCode}.${extension}`
+        document.body.appendChild(link)
+        link.click()
+      } finally {
+        link.remove()
+        window.setTimeout(() => URL.revokeObjectURL(objectUrl), 60_000)
+      }
+    } catch {
+      toast.error(tUi('Không thể tải tệp âm thanh.'))
+    } finally {
+      downloadInProgress.current = false
+      setDownloadingQuestion(null)
+    }
   }
 
   const isAudioContent = (str?: string): boolean => {
@@ -984,15 +1021,16 @@ export function ExamAttemptDetailPage({
                                 <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20">
                                   Audio Recording
                                 </span>
-                                <a
-                                  href={getAudioSrc(rawSelectedOption)}
-                                  download={`speaking_q${ans.question_number}_${attempt?.exam_code || 'placement'}.webm`}
-                                  className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 transition-colors"
-                                  target="_blank"
-                                  rel="noreferrer"
+                                <button
+                                  type="button"
+                                  onClick={() => void downloadRecording(rawSelectedOption, ans.question_number)}
+                                  disabled={downloadingQuestion !== null}
+                                  aria-busy={downloadingQuestion === ans.question_number}
+                                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-wait"
                                 >
+                                  {downloadingQuestion === ans.question_number && <Loader2 size={12} className="animate-spin" />}
                                   {tUi('Tải Audio')}
-                                </a>
+                                </button>
                               </div>
                             </div>
                             <CustomAudioPlayer
