@@ -27,17 +27,21 @@ export function getCourseExamColumns({
     {
       key: 'exam_info',
       title: isVi ? 'Tên Bài Thi & Đánh Giá' : 'Exam Title & Details',
-      width: '280px',
-      minWidth: 240,
+      width: '340px',
+      minWidth: 280,
+      ellipsis: true,
+      onCell: () => ({ style: { overflow: 'hidden', whiteSpace: 'normal', verticalAlign: 'middle' } }),
       sortable: true,
       render: (exam) => (
-        <div className="flex flex-col gap-1 min-w-0">
+        <div className="flex w-full max-w-full flex-col gap-1 min-w-0 overflow-hidden">
           <TableTextCell
             text={exam.title}
-            className="font-bold text-slate-900 dark:text-slate-100 text-xs sm:text-sm"
+            multiline
+            maxLines={2}
+            className="whitespace-normal [overflow-wrap:anywhere] font-bold leading-relaxed text-slate-900 dark:text-slate-100 text-xs sm:text-sm"
           />
           {(exam.active_learner_count ?? 0) > 0 && (
-            <span className="inline-flex w-fit items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800 whitespace-nowrap">
+            <span className="inline-flex w-fit max-w-full items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800 whitespace-normal">
               <span className="h-1.5 w-1.5 rounded-full bg-rose-500 animate-pulse" />
               <span>
                 {isVi
@@ -52,12 +56,14 @@ export function getCourseExamColumns({
     {
       key: 'course',
       title: isVi ? 'Khóa Học Áp Dụng' : 'Applied Course',
-      width: '190px',
-      minWidth: 160,
+      width: '240px',
+      minWidth: 190,
+      ellipsis: true,
+      onCell: () => ({ style: { overflow: 'hidden', whiteSpace: 'normal', verticalAlign: 'middle' } }),
       sortable: true,
       render: (exam) =>
         exam.is_system_placement || exam.type === 'DIAGNOSTIC_TEST' || (!exam.course_id && !exam.course_title) ? (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-bold bg-violet-50 dark:bg-violet-950/60 text-violet-700 dark:text-violet-300 border border-violet-200 dark:border-violet-800 whitespace-nowrap">
+          <span className="inline-flex max-w-full items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-bold bg-violet-50 dark:bg-violet-950/60 text-violet-700 dark:text-violet-300 border border-violet-200 dark:border-violet-800 whitespace-normal">
             <Sparkles className="w-3.5 h-3.5 text-violet-500 shrink-0" />
             <span>{tUi('Toàn Hệ Thống (')}{exam.skills_enabled === 'ALL' || exam.placement_type === '4SKILLS' ? tUi('4 Kỹ năng') : tUi('2 Kỹ năng')})</span>
           </span>
@@ -67,7 +73,7 @@ export function getCourseExamColumns({
             title={exam.course_title}
           >
             <BookOpen className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
-            <span className="truncate min-w-0">{exam.course_title}</span>
+            <span className="min-w-0 line-clamp-2 whitespace-normal break-words [overflow-wrap:anywhere]">{exam.course_title}</span>
           </span>
         ) : (
           <span className="text-slate-400 text-xs italic whitespace-nowrap">{tUi('Toàn hệ thống')}</span>
