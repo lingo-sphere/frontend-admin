@@ -74,7 +74,8 @@ const PRESETS = [
 ]
 
 export function LearnerReminderModal({ isOpen, onClose, user, onSuccess }: LearnerReminderModalProps) {
-  useUiLanguage()
+  const { i18n } = useUiLanguage()
+  const isVi = !i18n.language?.toLowerCase().startsWith('en')
   const [title, setTitle] = useState('Mục tiêu học tiếng Anh hôm nay đang chờ bạn! 🎯')
   const [content, setContent] = useState('Dành ra 15 phút luyện tập hôm nay để giữ vững phong độ và bảo vệ chuỗi ngày học nhé!')
   const [selectedChannels, setSelectedChannels] = useState<ReminderChannel[]>(['IN_APP', 'PUSH', 'EMAIL'])
@@ -144,12 +145,23 @@ export function LearnerReminderModal({ isOpen, onClose, user, onSuccess }: Learn
 
       const channelDetails = [
         res.sent_count ? `${res.sent_count} web` : null,
-        res.push_sent_count ? `${res.push_sent_count} push` : null,
+        res.push_sent_count ? `${res.push_sent_count} push (${isVi ? 'Expo tiếp nhận' : 'accepted by Expo'})` : null,
         res.email_sent_count ? `${res.email_sent_count} email` : null,
       ].filter(Boolean).join(', ')
 
       const countMsg = channelDetails ? ` (${channelDetails})` : ''
-      toast.success(
+      const totalSent = (res.sent_count || 0) + (res.push_sent_count || 0) + (res.email_sent_count || 0)
+      if (totalSent === 0) {
+        toast.warning(
+          (res.skipped_reminder_count || 0) > 0
+            ? (isVi ? 'Chưa gửi thông báo: học viên đã tắt nhắc học trong Cài đặt. Cần bật nhắc học trước khi gửi lại.' : 'No reminders sent: the learner has disabled study reminders in Settings. Enable reminders before retrying.')
+            : (isVi ? 'Chưa gửi được thông báo qua các kênh đã chọn. Với Push, hãy kiểm tra học viên đã đăng nhập ứng dụng, bật quyền thông báo và cho phép nhận Push.' : 'No notifications were sent through the selected channels. For Push, check app sign-in, notification permission and Push preferences.'),
+        )
+        return
+      }
+      if (selectedChannels.includes('PUSH') && !res.push_sent_count) {
+        toast.warning(isVi ? `Đã xử lý${countMsg}, nhưng chưa gửi được Push đến thiết bị học viên.` : `Processed${countMsg}, but no Push notification was accepted for the learner's device.`)
+      } else toast.success(
         isAll
           ? tUi('Đã gửi thông báo nhắc học đến toàn bộ học viên thành công!{{v0}}', { v0: countMsg })
           : tUi('Đã gửi thông báo nhắc học đến {{v0}} thành công!{{v1}}', { v0: targetName, v1: countMsg })

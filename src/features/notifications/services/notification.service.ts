@@ -5,6 +5,16 @@ import type { AppNotification } from '@/types/api.types'
 
 export type NotificationChannel = 'IN_APP' | 'PUSH' | 'EMAIL'
 
+export interface DailyReminderResult {
+  success?: boolean
+  message: string
+  sent_count?: number
+  push_sent_count?: number
+  email_sent_count?: number
+  skipped_reminder_count?: number
+  channels?: string[]
+}
+
 export interface NotificationDeliverySummary {
   channels: NotificationChannel[]
   in_app_sent: number
@@ -125,13 +135,13 @@ export const notificationService = {
     userIds?: string[],
     customMessage?: { title?: string; content?: string },
     channels?: string[],
-  ): Promise<{ message: string; sent_count?: number; push_sent_count?: number; email_sent_count?: number; channels?: string[] }> {
+  ): Promise<DailyReminderResult> {
     const payload: Record<string, unknown> = {}
     if (userIds && userIds.length > 0) payload.user_ids = userIds
     if (customMessage?.title) payload.title = customMessage.title
     if (customMessage?.content) payload.content = customMessage.content
     if (channels && channels.length > 0) payload.channels = channels
-    return api.post<{ message: string; sent_count?: number; push_sent_count?: number; email_sent_count?: number; channels?: string[] }>(
+    return api.post<DailyReminderResult>(
       API_CONFIG.ENDPOINTS.NOTIFICATIONS.CRON_DAILY_REMINDERS,
       payload,
     )
